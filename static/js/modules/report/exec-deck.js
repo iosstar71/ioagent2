@@ -217,7 +217,7 @@ var ExecDeck = {
     known[last] = parseFloat(c.m.totalActual) || 0;
     const idx = Object.keys(known).map(Number).sort((a, b) => a - b);
     // 저장한 보고서가 없는 주는 Task 의 실적 날짜로 되짚은 값 (화면 S-커브와 같은 계산), 앞뒤 저장본의 값 사이로 — 직선으로 이으면 초반 달성률이 크게 틀어짐
-    const back = WbsWeight.curve(this._weekEnds(plan.map(x => x.w)), c.data.reportDate || projectConfig.reportDate);
+    const back = WBSEngine.curve(this._weekEnds(plan.map(x => x.w)), c.data.reportDate || projectConfig.reportDate);
     const actual = plan.map((x, i) => {
       if (i > last) return null;
       if (known[i] !== undefined) return known[i];
@@ -239,7 +239,7 @@ var ExecDeck = {
   },
   // 서브시스템 하나의 S-커브 — 그 서브시스템의 Task 로 계산(화면 S-커브와 같은 함수), 기준 주차는 그 보고서의 계획 · 실적 값
   sysCurve(sc, sys, plan, actual, refDate) {
-    const pts = WbsWeight.curve(this._weekEnds(sc.weeks), refDate, sys), now = parseFloat(actual) || 0;
+    const pts = WBSEngine.curve(this._weekEnds(sc.weeks), refDate, sys), now = parseFloat(actual) || 0;
     return {
       plan: this._fitPlan(pts.map(v => v.plan), sc.repIndex, plan),
       actual: pts.map((v, i) => i > sc.last ? null : i === sc.last || v.actual === null ? now : Math.min(now, v.actual))

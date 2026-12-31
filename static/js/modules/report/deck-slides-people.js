@@ -81,7 +81,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   domains(K) {
     const { c } = K;
-    const { W, on, TYPO, CLR, T, p, num, rateLevel, rateColor, statusInfo, headA4, drawTable, addSlide, mark, rows } = K;
+    const { W, on, TYPO, CLR, T, p, rateLevel, rateColor, statusInfo, headA4, drawTable, addSlide, mark, rows } = K;
     // 도메인별 서브시스템 요약: 서브시스템 한 줄씩 (진척 · 상태 · 지연 · 금주 요약 · 현안) — 도메인마다 묶음 머리 줄, 넘치면 (계속) 장
     //  서브시스템이 25개면 서브시스템별 장 25장 대신 2 ~ 3장
     if (on("domains") && rows.length) {
@@ -98,7 +98,7 @@ Object.assign(ExecDeck.SLIDES, {
         const del = list.reduce((a, r) => a + (parseInt(r[9], 10) || 0), 0);
         tRows.push([{ text: `■ ${d} — 서브시스템 ${list.length} · 지연 Task ${del}건`, bold: true, align: "l", color: CLR.INK, fill: CLR.BG_TH, span: cols.length }]);
         list.forEach(r => {
-          const sp = num(r[6]), sa = num(r[7]), sr = Metrics.achv(sp, sa), sDel = parseInt(r[9], 10) || 0, st = statusInfo(sr, sDel);
+          const { plan: sp, actual: sa, rate: sr, late: sDel } = WBSEngine.rowProgress(r), st = statusInfo(sr, sDel);
           if (st.label !== "정상") nWarn++;
           nDel += sDel;
           const rep = c.sysReps.find(x => x.scopeValue === r[1]) || {};
@@ -119,13 +119,13 @@ Object.assign(ExecDeck.SLIDES, {
   },
   // 서브시스템별 주간보고 (한 서브시스템 = 한 장, 넘치면 (계속) 장)
   sys(K) {
-    const { c, on, toc, slides, rows, num } = K;
+    const { c, on, toc, slides, rows } = K;
     if (!on("sys")) return;
     if (c.sysReps.length) toc.push(["서브시스템별 주간보고", slides.length + 1]);
     c.sysReps.forEach(rep => {
       const sys = rep.scopeValue, row = rows.find(r => r[1] === sys) || [];
-      const sp = num(row[6]), sa = num(row[7]), issues = String(rep.issuesNotes || "").trim();
-      const S = { rep, sys, row, sp, sa, sr: Metrics.achv(sp, sa), sDel: parseInt(row[9], 10) || 0, dy: SysPage.extraH(K, sys), hasIssue: issues && issues !== "특이사항 없음" };
+      const { plan: sp, actual: sa, rate: sr, late: sDel } = WBSEngine.rowProgress(row), issues = String(rep.issuesNotes || "").trim();
+      const S = { rep, sys, row, sp, sa, sr, sDel, dy: SysPage.extraH(K, sys), hasIssue: issues && issues !== "특이사항 없음" };
       // 현안이 맨 아래 띠에 다 들어가지 않으면 금주 실적 칸의 글로 (넘친 줄은 (계속) 장에)
       S.issue = S.hasIssue ? K.brief(`⚠ 현안 · 지원 요청 : ${issues}`, K.TYPO.BODY, K.W - 0.94, 0.34, { bold: true, color: K.CLR.WARN }) : null;
       if (S.issue && S.issue.cut) S.longIssue = issues;
@@ -180,12 +180,11 @@ const SysPage = {
       return Metrics.isProg(ph) || ph.status === "지연" || (pp > 0 && pa < 100) || (pa > 0 && pa < 100);
     });
     // 자리가 세 줄뿐이라 넘으면 많이 밀린 단계부터 셋 (순서는 WBS 순서 그대로), 나머지는 건수로
-    const lag = ph => (parseFloat(ph.aProg) || 0) - (parseFloat(ph.pProg) || 0);
+    const lag = ph => WBSEngine.taskProgress(ph).gap;
     const phAll = activeSysPhases.length ? activeSysPhases : allSysPhases.slice(-1), phTop = phAll.slice().sort((a, b) => lag(a) - lag(b)).slice(0, 3);
     const sysPhases = phAll.filter(ph => phTop.indexOf(ph) !== -1), phMore = phAll.length - sysPhases.length;
     const phRows = sysPhases.map(ph => {
-      const pp = parseFloat(ph.pProg) || 0, pa = parseFloat(ph.aProg) || 0;
-      const pr = pp > 0 ? Metrics.achv(pp, pa) : null;
+      const { plan: pp, actual: pa, rate: pr } = WBSEngine.taskProgress(ph);
       const period = `${String(ph.pStart || "").slice(5).replace(/-/g, ".")}~${String(ph.pEnd || "").slice(5).replace(/-/g, ".")}`;
       return [{ text: ph.name, align: "l", bold: true }, period, `${Metrics.f1(pp)}%`, `${Metrics.f1(pa)}%`, pr === null ? "-" : { text: `${Metrics.f1(pr)}%`, bold: rateLevel(pr) !== "ok", color: rateColor(pr) }];
     });

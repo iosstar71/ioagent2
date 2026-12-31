@@ -137,8 +137,8 @@ var WbsTemplate = {
     const s = new Date((projectConfig.projectStartDate || projectConfig.reportDate || iso(new Date())) + "T00:00:00");
     let e = new Date((projectConfig.projectEndDate || "") + "T00:00:00");
     if (isNaN(e) || e < s) { e = new Date(s); e.setMonth(e.getMonth() + 6); }
-    const days = Math.max(phases.length, Math.round((e - s) / 86400000) + 1);
-    const total = phases.reduce((a, p) => a + (parseFloat(p.weight) || 1), 0) || 1;
+    const days = Math.max(phases.length, DayUtil.diff(DayUtil.iso(s), DayUtil.iso(e)) + 1);
+    const total = phases.reduce((a, p) => a + (parseFloat(p.weight) || 1), 0) || 1;   // debt-ok: 기간을 나누는 비율 (가중치가 없는 단계도 1)
     let cur = new Date(s), acc = 0;
     return phases.map((p, i) => {
       acc += parseFloat(p.weight) || 1;

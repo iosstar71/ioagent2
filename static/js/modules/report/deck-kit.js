@@ -50,10 +50,8 @@ Object.assign(ExecDeck, {
     const rateLevel = r => Metrics.rateLevel(r, rateRule);   // 그 보고서의 기준
     const rateColor = r => ({ bad: CLR.RED, warn: CLR.WARN, ok: CLR.INK })[rateLevel(r)];
     const statusInfo = (rate, delCnt) => {
-      const lv = rateLevel(rate);
-      if (lv === "bad" || delCnt >= 3) return { label: "지연", fg: CLR.RED, bg: CLR.RED_BG };
-      if (lv === "warn" || delCnt >= 1) return { label: "주의", fg: CLR.WARN, bg: CLR.ORG_BG };
-      return { label: "정상", fg: CLR.INK, bg: CLR.OK_BG };
+      const label = Metrics.sysStatus(rate, delCnt, rateRule), look = { [Metrics.SYS_ST.BAD]: [CLR.RED, CLR.RED_BG], [Metrics.SYS_ST.WARN]: [CLR.WARN, CLR.ORG_BG] }[label] || [CLR.INK, CLR.OK_BG];
+      return { label, fg: look[0], bg: look[1] };
     };
 
     const pStart = (projectConfig.projectStartDate) || `${refDate.slice(0, 4)}-01-01`;
@@ -302,7 +300,7 @@ Object.assign(ExecDeck, {
     const wkShort = `W${String(c.wObj.weekNum).padStart(2, "0")}`;
     const rangeFull = `${c.wObj.startDate || ""} ~ ${c.wObj.endDate || ""}`;
     const slides = [], toc = [], agendaSlide = { name: "목차", els: [] };
-    const K = { gapOf: t => Math.round(((parseFloat(t.aProg) || 0) - (parseFloat(t.pProg) || 0)) * 10) / 10 };   // 실적 − 계획 (%p)
+    const K = { gapOf: t => WBSEngine.taskProgress(t).gap };   // 실적 − 계획 (%p)
     Object.assign(K, this._paint(D, refDate, opt.roadmapStyle || "bracket", opt.roadmapLevel, c.data.rateRule), {
       c, opt, D, W: this.AW, Hh: this.AH,   // 부품은 A4 가로 폭으로 그림 — 16:9 는 다 그린 뒤 _widen 이 가로로 넓힘
       BOT: this.AH - 0.42,

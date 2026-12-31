@@ -108,10 +108,9 @@ var DefectList = {
 
     const all = (GridPaste.ensureUids(DefectList.list()));
     const f = ListKit.apply("defect", all.filter(Boolean));   // 필터 줄 · 상태 버튼 (목록 정의 표 LISTS.defect)
-    const active = f.all.filter(v => !Metrics.isDel(DefectList._getDefectStatus(v)));
-    const total = active.length, doneCnt = active.filter(v => Metrics.isDone(DefectList._getDefectStatus(v))).length;
+    const c = Metrics.countOf(f.all);
     const sumEl = document.getElementById("defectListSummary");
-    if (sumEl) sumEl.textContent = I18N.tf("전체 {n}건 · 미결 {o}건 · 조치율 {r}", { n: total, o: total - doneCnt, r: Metrics.pctText(doneCnt, total) });
+    if (sumEl) sumEl.textContent = I18N.tf("전체 {n}건 · 미결 {o}건 · 조치율 {r}", { n: c.total, o: c.open, r: c.rateText });
     const filtered = f.rows.slice(), fSort = ListKit.fv("defect", "sort");
     if (fSort === "judge") {
       const rank = { "결함(심각)": 0, "결함(일반)": 1, "미판정": 2, "결함 아님": 3 };

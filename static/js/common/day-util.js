@@ -75,6 +75,26 @@ var DayUtil = {
     d.setDate(d.getDate() + n);
     return this.iso(d);
   },
+  // from → to 의 달력 일수 (뒤가 늦으면 +), 읽을 수 없으면 null — 날짜끼리 빼는 곳은 모두 이것만 (서머타임이 있는 곳도 하루 = 1)
+  diff(from, to) { const a = this.day(from).getTime(), b = this.day(to).getTime(); return isNaN(a) || isNaN(b) ? null : Math.round((b - a) / 86400000); },
+  // 근무일(주말 · 공휴일 뺀 날) — holidays: Set · ["YYYY-MM-DD"] · [{ date }] 모두 받음
+  _holidays(h) { return h instanceof Set ? h : new Set((h || []).map(x => typeof x === "string" ? x : x && x.date).filter(Boolean)); },
+  isWorkDay(d, holidays) { const w = d.getDay(); return w !== 0 && w !== 6 && !holidays.has(this.iso(d)); },
+  // [from, to) 의 근무일 수 (to 는 세지 않음)
+  workDays(from, to, holidays) {
+    const d = this.day(from), end = this.day(to), hs = this._holidays(holidays);
+    let n = 0;
+    for (; d < end; d.setDate(d.getDate() + 1)) if (this.isWorkDay(d, hs)) n++;
+    return n;
+  },
+  // iso 에서 근무일 n 일 앞
+  workDaysBefore(iso, n, holidays) {
+    const d = this.day(iso), hs = this._holidays(holidays);
+    if (isNaN(d.getTime())) return "";
+    for (let left = n; left > 0;) { d.setDate(d.getDate() - 1); if (this.isWorkDay(d, hs)) left--; }
+    return this.iso(d);
+  },
+  serial(iso) { return this.diff("1899-12-30", iso); },   // 엑셀 날짜 숫자
   rep() { return (projectConfig.reportDate) || this.today(); },
   // 프로젝트 시작 · 종료일 — 아직 정하지 않았거나 날짜가 아니면 기준일이 있는 해의 처음 · 끝
   _iso(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "").trim()) ? String(v).trim() : ""; },
@@ -89,10 +109,7 @@ var DayUtil = {
     return val;
   },
   // 기준일 기준 마감까지 남은 날 (음수 = 지남)
-  daysLeft(iso) {
-    if (!iso) return null;
-    return Math.round((new Date(iso + "T00:00:00").getTime() - new Date(this.rep() + "T00:00:00").getTime()) / 86400000);
-  },
+  daysLeft(iso) { return iso ? this.diff(this.rep(), iso) : null; },
   dueText(iso) {
     const n = this.daysLeft(iso);
     if (n === null) return "";

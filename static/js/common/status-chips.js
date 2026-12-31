@@ -39,7 +39,6 @@ var WbsStatusChips = {
 //  - 「지연」 같은 표시는 목록의 of 함수가 줌 (VOC = 완료 예정일 지남 + 미완료 …)
 var StatusChips = {
   _v: {},
-  _late(date, done) { const rep = (projectConfig.reportDate) || ""; return !!(date && rep && date < rep && !done); },
   def(k) { return LISTS[k] && LISTS[k].chips; },
   box(k) { return document.getElementById(k + "StatusChips"); },
   get(k) { return this._v[k] || "ALL"; },

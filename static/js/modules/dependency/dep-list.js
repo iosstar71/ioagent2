@@ -186,7 +186,7 @@ var DepList = {
     const all = this.views(), esc = s => this._esc(s);
     this._vmap = new Map(all.map(v => [v.dep, v]));
     const stat = Metrics.depStats(all);
-    const soon = all.filter(v => v.warn.code !== "none" && v.need && Metrics._dayDiff(DayUtil.rep(), v.need) <= this.rules().reportDays).length;
+    const soon = all.filter(v => v.warn.code !== "none" && v.need && DayUtil.diff(DayUtil.rep(), v.need) <= this.rules().reportDays).length;
     const detailOpen = RecordPanel.isDetailOpen(this.TABLE);
     pane.innerHTML = `
       <div class="sub-header-bar">

@@ -11,7 +11,7 @@ const JS = p => fs.readFileSync(path.join(ROOT, "static/js", p), "utf8").replace
 function load(globals) {
   const ctx = Object.assign({ window: {}, console, projectConfig: {}, subsystemsMeta: [] }, globals || {});
   vm.createContext(ctx);
-  ["common/day-util.js", "common/num-util.js", "core/permissions.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/day-util.js", "common/num-util.js", "core/permissions.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "modules/wbs/progress.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -217,11 +217,21 @@ function eq(name, got, want) {
     [true, false, true, false, false, false]);
   eq("achv: actual / plan", M.achv(40, 30), 75);
   eq("achv: plan 0 -> none, shown as a dash and not judged late", [M.achv(0, 0), M.achv(0, 5), M.rateText(M.achv(0, 5)), M.rateLevel(M.achv(0, 5)), M.rateText(87.9), M.rateText(0)], [null, null, "-", "ok", "87.9%", "0.0%"]);
-  eq("achv of a saved report: as saved, a dash when its plan was 0 (older reports hold 100)", [M.savedRate("100.0%", "0.0%", "0.0%"), M.savedRate("91.8%", "49.0%", "45.0%"), M.savedRate(undefined, 50, 45)], [null, 91.8, 90]);
+  eq("achv of a saved report: as saved, a dash when its plan was 0 (older reports hold 100)", (E => [E.progressOf("0.0%", "0.0%", "100.0%").rate, E.progressOf("49.0%", "45.0%", "91.8%").rate, E.progressOf(50, 45).rate])(load().WBSEngine), [null, 91.8, 90]);
   eq("achv: 1 decimal", M.achv(3, 1, 1), 33.3);
   eq("achv: strings", M.achv("50", "45"), 90);
   eq("pct: total 0 -> 0", M.pct(3, 0), 0);
   eq("pct: one decimal, text always shows it (0.0% · 100.0%), nothing to count is -", [M.pct(1, 3), M.pctText(1, 3), M.pctText(0, 3), M.pctText(3, 3), M.pctText(0, 0), M.f1("45%")], [33.3, "33.3%", "0.0%", "100.0%", "-", "45.0"]);
+  // ---- 공통 계산 (한 곳): 건수 · 기한 · 상태 · 날짜 ----
+  const cl = [{ status: "완료", dueDate: "2027-01-01" }, { status: "진행", dueDate: "2027-01-31" }, { status: "보류", dueDate: "2027-02-01" }, { status: "대기", dueDate: "" }, { status: "삭제", dueDate: "2027-01-01" }, null], cn = M.countOf(cl), an = M.actionStats(cl, "2027-02-01");
+  eq("countOf: deleted rows are not counted; done + in progress + waiting = total", [cn.total, cn.done, cn.prog, cn.wait, cn.hold, cn.ready, cn.open, cn.openList.length, cn.rateText], [4, 1, 1, 2, 1, 1, 3, 3, "25.0%"]);
+  eq("isPast: the due day itself is not past; blank is never past", [M.isPast("2027-01-31", "2027-02-01"), M.isPast("2027-02-01", "2027-02-01"), M.isPast("", "2027-02-01")], [true, false, false]);
+  eq("actionStats: open and past the due day", [an.total, an.open, an.late], [4, 3, 1]);
+  const dl = [["보완완료", "1차", "2027-01-01"], ["작성중", "1차", "2027-01-01"], ["검토요청", "1차", "2027-01-01", "2027-01-05"], ["작성전", "2차", "2027-03-01"], ["작성전", "9차", "2027-01-01"]].map(x => ({ status: x[0], round: x[1], dueDate: x[2], doneDate: x[3] })), dn = M.delivStats(dl, ["1차", "2차"], "2027-02-01");
+  eq("delivStats: rounds in use only; late = not handed in and past the due day", [dn.total, dn.done, dn.draft, dn.review, dn.ing, dn.ready, dn.late], [4, 1, 1, 1, 2, 1, 1]);
+  eq("taskDueSoon: open and ending within the days, the last day included", [["2027-02-01", 0], ["2027-02-08", 99], ["2027-02-09", 0], ["2027-01-31", 0], ["2027-02-03", 100]].map(x => M.taskDueSoon({ pEnd: x[0], aProg: x[1] }, "2027-02-01", 7)), [true, true, false, false, false]);
+  eq("sysStatus: rate level and late Tasks (1 = caution, 3 = late)", [[null, 0], [95, 0], [85, 0], [95, 1], [95, 2], [95, 3], [70, 0]].map(x => M.sysStatus(x[0], x[1], M.RATE_RULE)), ["정상", "정상", "주의", "주의", "주의", "지연", "지연"]);
+  eq("weightSum: one decimal, blanks are 0", M.weightSum([{ weight: "33.3" }, { weight: 33.3 }, { weight: 33.4 }, {}]), 100);
   const reqs = [{ status: "완료" }, { status: "진행" }, { status: "삭제" }, { status: "대기" }];
   const r = M.reqStats(reqs);
   eq("reqStats: deleted excluded", [r.total, r.done, r.prog, r.rate], [3, 1, 1, 33.3]);
@@ -283,9 +293,10 @@ function eq(name, got, want) {
     { id: "B-1", system: "B", level: 1, weight: 1, pProg: 50, aProg: 50 }
   ];
   eq("sysWeight", [E.sysWeight("A"), E.sysWeight("B"), E.sysWeight("X")], [60, 40, 0]);
-  eq("weightedProgress = subsystem progress x subsystem weight", E.weightedProgress(roots), { plan: 80, actual: 50, raw: { p: 80, a: 50 } });
+  eq("weightedProgress = subsystem progress x subsystem weight", E.weightedProgress(roots), { plan: 80, actual: 50, rate: 62.5, gap: -30, raw: { p: 80, a: 50 } });
+  eq("mixProgress: a subsystem that has not started still counts in the group", (v => [v.plan, v.actual])(E.mixProgress([{ sys: "A", raw: { p: 50, a: 40 } }, { sys: "B", raw: { p: 0, a: 0 } }])), [30, 24]);
   subs[0].weight = 0; subs[1].weight = 0;
-  eq("weightedProgress: all weights 0 -> equal share", E.weightedProgress(roots), { plan: 75, actual: 50, raw: { p: 75, a: 50 } });
+  eq("weightedProgress: all weights 0 -> equal share", E.weightedProgress(roots), { plan: 75, actual: 50, rate: 66.7, gap: -25, raw: { p: 75, a: 50 } });
 }
 
 // ---- WBSEngine: 단계(L1 · L2) 가중치 점검 · 유형 단계 가중치로 다시 정하기 ----
@@ -555,14 +566,14 @@ function eq(name, got, want) {
     [g.total, M.REQ_STATES.reduce((a, k) => a + g[k], 0), g.none, g.unlinked], [7, 7, 1, 3]);
   eq("reqProgress: weighted average; no Task → null (not 0%)", [g.rows[0].p, g.rows[0].a, g.rows[6].p, g.p, g.a], [100, 62.5, null, 68.8, 50]);
   eq("reqProgress: nothing to count", [M.reqProgress([], [], "2027-03-01")].map(x => [x.total, x.unlinked, x.p]), [[0, 0, null]]);
-  eq("leafProgress: no Tasks → 0", E.leafProgress([]), { p: 0, a: 0, all: 0, raw: { p: 0, a: 0 } });
+  eq("leafProgress: no Tasks → 0", E.leafProgress([]), { plan: 0, actual: 0, rate: null, gap: 0, raw: { p: 0, a: 0 } });
   // 형제가 모두 점수 0 (제외): 그 묶음의 상위도 하위를 따라감 (모두 끝났는데 0% 로 보이던 것), 위 단계에서는 그대로 제외. 일부만 0 이면 0 은 제외
   const z = (id, level, aProg, weightScore, days) => ({ id, level, system: "A", weight: 1, aProg, weightScore, pStart: "2027-01-01", pEnd: `2027-01-${String(days || 10).padStart(2, "0")}` });
   const rz = (rows, cfg) => { const { WBSEngine: Q } = load({ projectConfig: cfg || {} }); Q.markLeafNodes(rows); Q.calculatePlanProgress(rows, "2027-02-01"); Q.rollup(rows); return rows; };
   const zero = () => [z("1", 1), z("1.1", 2), z("1.1.1", 3), z("1.1.1.1", 4, 100, 0), z("1.1.1.2", 4, 100, 0), z("1.1.2", 3, 40, 1)];
   eq("score 0 for all siblings: the parent follows its children (100%), and stays out of the level above", rz(zero()).slice(0, 3).map(x => x.aProg), [40, 40, 100]);
   eq("score 0 for all siblings: by planned days; a single 0 still means left out", [rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 0, 15)])[1].aProg, rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 1, 15)])[1].aProg], [25, 0]);
-  eq("score 0 for all siblings: average by Task (requirement · phase table) agrees with the WBS", load().WBSEngine.leafProgress(rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 0, 15)]).slice(2)).a, 25);
+  eq("score 0 for all siblings: average by Task (requirement · phase table) agrees with the WBS", load().WBSEngine.leafProgress(rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 0, 15)]).slice(2)).actual, 25);
   const { WBSEngine: P } = load({ subsystemsMeta: [{ name: "사업관리", type: "SDLC", sdlcCode: "SDLC_PMO" }, { name: "PMO", code: "PMO", sdlcCode: "X1" }, { name: "MES", code: "MES", sdlcCode: "SDLC_WATERFALL" }] });
   eq("isMgmtSystem: PMO type or PMO code — left out of progress by requirement", ["사업관리", "PMO", "MES"].map(s => P.isMgmtSystem(s)), [true, true, false]);
   const W0 = [{ level: 1, system: "PMO", weight: 0, pProg: 100, aProg: 100 }, { level: 1, system: "MES", weight: 20, pProg: 50, aProg: 40 }];
@@ -890,7 +901,7 @@ async function zipPackTests() {
 // ---- 외부 의존 (Metrics.depView · depWarn · depRelink) ----
 {
   const ctx = load({});
-  vm.runInContext(JS("modules/wbs/metrics.js") + ";this.Metrics = Metrics;", ctx, { filename: "metrics.js" });
+  vm.runInContext(JS("common/day-util.js") + JS("modules/wbs/metrics.js") + ";this.Metrics = Metrics;", ctx, { filename: "metrics.js" });
   const M = ctx.Metrics;
   const wbs = [{ id: "2.3.2.2", pStart: "2027-08-02", _uid: "u1" }, { id: "4.3.2.1", pStart: "2027-08-09", _uid: "u2" }];
   const cfg = { holidays: [{ date: "2027-07-30" }] };
@@ -1049,7 +1060,7 @@ require("./invariants.js").run().forEach(x => eq("rule: " + x.name, x.bad, null)
   const at = id => rows.find(t => t.id === id);
   eq("answer sheet: plan, actual and status of every row", Object.fromEntries(Object.keys(WANT).map(id => { const t = at(id); return [id, [t.pProg, t.aProg, E.getTaskStatus(t, D).label]]; })), WANT);
   const wp = E.weightedProgress(rows.filter(t => t.level === 1));
-  eq("answer sheet: total plan, actual, rate; subsystem rates; delayed Tasks", [wp.plan, wp.actual, M.achv(wp.plan, wp.actual), ...["MES", "QMS", "PMO"].map(n => { const p = E.sysProgress(n, rows); return M.achv(p.plan, p.actual); }),
+  eq("answer sheet: total plan, actual, rate; subsystem rates; delayed Tasks", [wp.plan, wp.actual, wp.rate, ...["MES", "QMS", "PMO"].map(n => E.sysProgress(n, rows).rate),
     rows.filter(t => t.isLeaf && E.getTaskStatus(t, D).code === "delayed").length], [55.2, 48, 87, 87.1, 86.9, 88.7, 7]);
 }
 

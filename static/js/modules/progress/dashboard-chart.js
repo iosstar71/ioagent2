@@ -32,33 +32,32 @@ const DashboardChart = {
   },
 
   // 주차마다 계획 · 실적 · 달성률 (보고 기준일 뒤의 실적은 비움)
-  _series({ targetTasks, share, repDate, weeks, now, currentActual }) {
+  _series({ roots, repDate, weeks, now, currentActual }) {
     const planCurve = [];
     const actualCurve = [];
     const achieveRates = [];
 
     // 최하위 Task 기준으로 주차마다 계획 · 실적을 다시 계산 (실적은 실적시작 · 완료일로 되짚음 — 지난 주 실제 흐름)
-    const leaves = WbsWeight.leafShares(new Map(targetTasks.map(t => [t, share(t)])));
+    const leaves = WBSEngine.leafShares(WBSEngine.rootShares(roots));
     const isoOf = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
     const repIso = isoOf(repDate);
     const ends = weeks.map(wk => isoOf(wk.end));
     const repIdx = weeks.reduce((n, wk, i) => (wk.start <= repDate ? i : n), -1);   // 기준일이 든 주 (기간이 지났으면 마지막 주)
     const liveRef = repIso === projectConfig.reportDate;   // 지난 주차 보기면 Task 의 계획(%)이 그날 값이 아니므로 날짜로 계산
     const ats = weeks.map((wk, i) => wk.start <= repDate ? (ends[i] < repIso ? ends[i] : repIso) : null);
-    const [repPlan] = WbsWeight.planSums(leaves, [repIso]);
-    const pSums = WbsWeight.planSums(leaves, ends), aSums = WbsWeight.actualSums(leaves, ats, repIso);
+    const [repPlan] = WBSEngine.planSums(leaves, [repIso]);
+    const pSums = WBSEngine.planSums(leaves, ends), aSums = WBSEngine.actualSums(leaves, ats, repIso);
     weeks.forEach((wk, idx) => {
       // 기준일이 든 주는 계획도 기준일까지 — 실적은 기준일, 계획은 주말로 견주면 달성률이 배너보다 낮게 나옴
       //  정수로 만든 뒤 나누지 않음 — 초반에는 계획 1.4 → 1, 실적 1.6 → 2 가 되어 달성률이 150% 로 뜀
-      const weekPlan = idx !== repIdx ? pSums[idx] : liveRef ? now.plan : WBSEngine.roundProg(repPlan);
+      const weekPlan = idx !== repIdx ? pSums[idx] : liveRef ? now.plan : repPlan;
       planCurve.push(weekPlan);
 
       if (wk.start <= repDate) {
         const at = ats[idx];
         const actVal = at === repIso ? currentActual : Math.min(currentActual, aSums[idx]);
         actualCurve.push(actVal);
-        const rate = Metrics.achv(weekPlan, actVal);
-        achieveRates.push(rate);
+        achieveRates.push(WBSEngine.progressOf(weekPlan, actVal).rate);
       } else {
         actualCurve.push(null);
         achieveRates.push(null);
@@ -281,16 +280,12 @@ const DashboardChart = {
     const w = Math.max(120, canvas.width - pad.left - pad.right);
     const h = Math.max(90, canvas.height - pad.top - pad.bottom);
 
-    // 과업별 비중 (합 1): L1 이면 서브시스템 가중치 × L1 비율, 서브시스템 안이면 가중치 비율
-    const shares = targetTasks.length && targetTasks.every(t => t.level === 1) ? WBSEngine.rootShares(targetTasks) : null;
-    const totalW = targetTasks.reduce((acc, d) => acc + WBSEngine.wOf(d), 0);
-    const share = d => shares ? (shares.get(d) || 0) : (totalW > 0 ? WBSEngine.wOf(d) / totalW : 1 / (targetTasks.length || 1));
     // 지금 값 = 현황 배너 · 표와 같은 함수 (서브시스템 하나면 그 L1)
-    const roots = shares ? targetTasks : wbsData.filter(d => d.system === selectedSystem && d.level === 1);
-    const now = WBSEngine.weightedProgress(roots.length ? roots : targetTasks);
+    const roots = targetTasks.length && targetTasks.every(t => t.level === 1) ? targetTasks : wbsData.filter(d => d.system === selectedSystem && d.level === 1);
+    const now = WBSEngine.weightedProgress(roots);
     const currentActual = now.actual;
 
-    const { achieveRates, repIdx, planCurve, actualCurve } = this._series({ targetTasks, share, repDate, weeks, now, currentActual });
+    const { achieveRates, repIdx, planCurve, actualCurve } = this._series({ roots, repDate, weeks, now, currentActual });
 
     const C = ChartTheme.get();
     this._drawAxes(ctx, C, pad, h, w);

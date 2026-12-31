@@ -1050,7 +1050,7 @@ module.exports = async () => {
           if (Math.abs(own.plan[i] - ui.v.planCurve[j]) > 1 || (own.actual[i] === null) !== (ui.v.actualCurve[j] === null) || Math.abs(own.actual[i] - ui.v.actualCurve[j]) > 1) bad.push([r[1], w, own.plan[i], ui.v.planCurve[j], own.actual[i], ui.v.actualCurve[j]]);
         });
         // 달성률은 반올림 전 값으로 — 초반 주에 계획 1.4 · 실적 1.6 을 1 · 2 로 만들어 나누면 150% 로 뜀
-        const lv = WbsWeight.leafShares(WBSEngine.rootShares(wbsData.filter(t => t.system === r[1] && t.level === 1))), P = WbsWeight.planSums(lv, ui.ends), A = WbsWeight.actualSums(lv, ui.ends, at);
+        const lv = WBSEngine.leafShares(WBSEngine.rootShares(wbsData.filter(t => t.system === r[1] && t.level === 1))), P = WBSEngine.planSums(lv, ui.ends), A = WBSEngine.actualSums(lv, ui.ends, at);
         ui.v.achieveRates.forEach((v, j) => { const want = Metrics.achv(P[j], A[j]); if (v !== null && ui.ends[j] < at && Math.abs(v - want) > 3) bad.push([r[1], j, "rate", v, want]); });
         // 마지막 Task 가 끝나기 전에 계획이 100% 가 되지 않음 (전체 곡선을 비율로 늘리면 앞 단계에서 이미 100% 를 찍음)
         const lastEnd = wbsData.filter(t => t.system === r[1] && t.isLeaf).map(t => t.pEnd || "").sort().pop(), full = own.plan.findIndex(v => v >= 100), fe = (ends.find(x => x.weekNum === sc.weeks[full]) || {}).endDate;
@@ -1072,7 +1072,7 @@ module.exports = async () => {
       const same = (where, p, a, w = want) => { if (`${f(p)}/${f(a)}` !== w) bad.push([at, where, `${f(p)}/${f(a)}`, w]); };
       const c = ExecDeck.collect(ExecDeck.week()), ms = MilestoneDeck.collect(), mail = MailReport._collect(ExecDeck.week()), base = Baseline.measure(wbsData, { baselines: [] }, day).cur;
       same("weekly report", c.m.totalPlan, c.m.totalActual); same("final report", ms.totalPlan, ms.totalAct); same("mail", mail.totalPlan, mail.totalAct); same("baseline", base.plan, base.actual);
-      const sc = WbsWeight.curve([day], day)[0]; if (Math.abs(sc.plan - W.raw.p) > 0.011 || Math.abs(sc.actual - W.raw.a) > 0.011) bad.push([at, "S-curve", sc, W.raw]);
+      const sc = WBSEngine.curve([day], day)[0]; if (Math.abs(sc.plan - W.raw.p) > 0.011 || Math.abs(sc.actual - W.raw.a) > 0.011) bad.push([at, "S-curve", sc, W.raw]);
       SimpleDashboardV2.renderProgress(); const hero = document.getElementById("progressV2Root").textContent; if (!hero.includes(`${f(W.actual)}%`) || !hero.includes(`${f(W.plan)}%`)) bad.push([at, "banner", want]);
       mail.domainRows.forEach(d => { const v = WBSEngine.weightedProgress(roots.filter(t => d.subs.some(s => s.code === t.system))); same("mail " + d.domain, d.pProg, d.aProg, `${f(v.plan)}/${f(v.actual)}`); });
       const cell = new Map(ReportExporter._collectMetrics().sdlcGroups.flatMap(g => g.rows.map(r => [r[1], { r, ph: g.spec.phases }])));
@@ -1085,6 +1085,24 @@ module.exports = async () => {
     }));
     [projectConfig.progressBasis, projectConfig.wbsWeightMode] = was;
     if (bad.length) return { n: bad.length, first: bad.slice(0, 8) };
+  });
+  await T("one count everywhere: requirement, VOC, defect, Action Item and deliverable counts and the subsystem status agree on screens, weekly report, mail and final report", () => {
+    const bad = [], ref = projectConfig.reportDate, same = (w, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) bad.push([w, got, want]); };
+    weeklyReportsData = []; rebuildAll();
+    const ms = MilestoneDeck.collect(), mail = MailReport._collect(ExecDeck.week()), c = ExecDeck.collect(ExecDeck.week()), ops = SimpleDashboardV2._collectOpsData({ domain: "ALL", system: "ALL" });
+    const rq = Metrics.reqStats(reqMasterData), vc = Metrics.countOf(vocData), df = Metrics.defectStats(defectData, ref), ac = Metrics.actionStats(MeetingManager.getAllActionItems(), ref);
+    same("requirements", [[ms.reqN.total, ms.reqN.done], [mail.reqTot, mail.reqDoneTot], [ops.reqs.length, ops.reqDone]], Array(3).fill([rq.total, rq.done]));
+    same("VOC open", [Metrics.countOf(ms.vocs).open, ops.vocOpen, CheckList.collect(null, false).vocs.length], Array(3).fill(vc.open));
+    same("defects open", [ms.allDefsOpen.length, ops.defOpen], Array(2).fill(df.open));
+    same("Action Items", [ops.acts.length, ops.actOpen, ops.actDelayed.length], [ac.total, ac.open, ac.late]);
+    const rounds = getActiveDeliverableRounds(), dv = Metrics.delivStats(deliverablesData, rounds, ref), byRound = rounds.map(r => Metrics.delivStats(deliverablesData, [r], ref));
+    same("deliverables by round add up", ["total", "done", "late"].map(k => byRound.reduce((a, x) => a + x[k], 0)), [dv.total, dv.done, dv.late]);
+    ms.subStats.forEach(s => { const row = c.m.subsystemRows.find(r => r[1] === s.code); if (!row) return;
+      same("status " + s.code, s.status, Metrics.sysStatus(WBSEngine.rowProgress(row).rate, c.data.delayed.filter(t => t.system === s.code).length, Metrics.rateRule(projectConfig)));
+      const own = Metrics.reqProgress(reqMasterData.filter(r => r.system === s.code), wbsData.filter(t => t.isLeaf && t.system === s.code), ref), again = WBSEngine.leafProgress(wbsData.filter(t => t.isLeaf && t.system === s.code));
+      const all = WBSEngine.sysProgress(s.code); if (Math.abs(again.actual - all.actual) > 0.11 || Math.abs(again.plan - all.plan) > 0.11) bad.push(["Tasks add up " + s.code, again.plan, again.actual, all.plan, all.actual]);
+      if (own.total && own.p !== null && !(own.a >= 0 && own.a <= 100)) bad.push(["requirement " + s.code, own.a]); });
+    if (bad.length) return { n: bad.length, first: bad.slice(0, 6) };
   });
   await T("weekly PPT S-curve: 100% of progress and of achievement at one height, achievement over the axis stops there but keeps its real number; subsystem charts carry plan, actual and rate of the reference date", () => {
     wbsData.filter(t => t.isLeaf && t.pStart <= projectConfig.reportDate).forEach(t => { t.pStart = projectConfig.projectStartDate; t.pEnd = projectConfig.projectEndDate; t.aProg = 100; }); weeklyReportsData = []; rebuildAll();

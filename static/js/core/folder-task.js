@@ -90,7 +90,7 @@ var FolderTask = {
     if (text !== undefined) el.querySelector(".ft-step").textContent = n ? `${text} (${i}/${n})` : text;
     const bar = el.querySelector(".ft-bar");
     bar.hidden = !n;
-    if (n) bar.value = Math.round(Math.min(1, i / n) * 100);
+    if (n) bar.value = Metrics.pct(Math.min(i, n), n, 0);
     const btn = el.querySelector(".ft-cancel");
     btn.disabled = !t || t.locked || t.cancelled;
     btn.title = t && t.locked ? I18N.t("되돌릴 수 없는 단계입니다 — 곧 끝납니다") : "";

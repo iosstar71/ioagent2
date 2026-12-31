@@ -13,7 +13,7 @@ function rnd(seed) { let s = seed >>> 0 || 1; const f = () => { s ^= s << 13; s 
 function engine() {
   const ctx = { window: {}, console, projectConfig: { reportDate: "2027-06-15", projectStartDate: "2027-01-01", projectEndDate: "2027-12-31", holidays: [{ date: "2027-05-05" }] }, subsystemsMeta: [{ name: "A", code: "A" }, { name: "B", code: "B" }], APP_CONFIG: {} };
   vm.createContext(ctx);
-  ["common/day-util.js", "common/num-util.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-weight.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/row-merge.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/day-util.js", "common/num-util.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-weight.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "modules/wbs/progress.js", "core/row-merge.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -83,7 +83,7 @@ const RULES = {
       for (const basis of ["CALENDAR", "BUSINESS"]) {
         P.progressBasis = basis; P.reportDate = ctx.DayUtil.addDays("2027-01-01", r.int(364));
         const a = calc(ctx, cp(src)), roots = a.filter(t => t.level === 1), want = ctx.WBSEngine.weightedProgress(roots).raw.p;
-        const [got] = ctx.WbsWeight.planSums(ctx.WbsWeight.leafShares(ctx.WBSEngine.rootShares(roots), a), [P.reportDate]);
+        const [got] = ctx.WBSEngine.planSums(ctx.WBSEngine.leafShares(ctx.WBSEngine.rootShares(roots), a), [P.reportDate]);
         if (Math.abs(got - want) > 1e-6) return `${basis} ${P.reportDate}: curve ${got}, banner ${want}`;
       }
     } finally { [P.reportDate, P.progressBasis] = was; }
@@ -99,7 +99,7 @@ const RULES = {
         ctx.wbsData = a;
         for (let i = 0; i < a.length; i++) {
           if (a[i].level !== 2 || a[i].isLeaf) continue;
-          const v = ctx.WBSEngine.leafProgress(childrenOf(a, i).filter(t => t.isLeaf), ctx.WbsWeight.sysLeafShares(a[i].system)), at = `${basis} ${mode} ${a[i].id}`;
+          const v = ctx.WBSEngine.leafProgress(childrenOf(a, i).filter(t => t.isLeaf)), at = `${basis} ${mode} ${a[i].id}`;
           if (a[i].weight > 0 && ["p", "a"].some(k => Math.abs(v.raw[k] - ctx.WBSEngine.rawOf(a[i], k + "Prog")) > 0.02)) return `${at}: phase ${v.raw.p}/${v.raw.a}, WBS ${a[i].pProg}/${a[i].aProg}`;
         }
       }
@@ -107,7 +107,7 @@ const RULES = {
   },
   "S-curve: a finished Task's past actual moves only on working days when the plan counts working days"(r, ctx) {
     const P = ctx.projectConfig, was = P.progressBasis, s = ctx.DayUtil.addDays("2027-01-04", 7 * r.int(20)), L = new Map([[{ aStart: s, aEnd: ctx.DayUtil.addDays(s, 18), aProg: 100 }, 1]]);
-    const at = d => ctx.WbsWeight.actualSums(L, [ctx.DayUtil.addDays(s, d)], "2027-12-31")[0];
+    const at = d => ctx.WBSEngine.actualSums(L, [ctx.DayUtil.addDays(s, d)], "2027-12-31")[0];
     try {
       P.progressBasis = "BUSINESS"; if (at(4) !== at(6) || !(at(7) >= at(6)) || at(18) !== 100) return `${s}: Fri ${at(4)}, Sun ${at(6)}`;
       P.progressBasis = "CALENDAR"; if (!(at(6) > at(4))) return `${s}: calendar Fri ${at(4)}, Sun ${at(6)}`;

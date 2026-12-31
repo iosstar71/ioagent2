@@ -156,7 +156,7 @@ var MeetingTemplate = {
   // YYYY-MM-DD → 엑셀 날짜 값 (칸의 날짜 서식으로 보임). 날짜가 아니면 글 그대로
   excelDate(v) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ""));
-    return m ? (Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(1899, 11, 30)) / 86400000 : (v || "");
+    return m ? DayUtil.serial(m[0]) : (v || "");
   },
 
   // 지금 쓰는 양식 → { name, bytes, custom, at, by }

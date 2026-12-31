@@ -127,18 +127,8 @@ var WeeklyView = {
   _delayedCnt(d) { return WeeklyExport.delayedCount(d.metrics, this.sys === "ALL" ? "" : this.sys); },
   _progNums(d) {
     const rows = (d.metrics && d.metrics.subsystemRows) || [];
-    let plan, act, achv;
-    if (this.sys === "ALL") {
-      plan = parseFloat(d.metrics.totalPlan) || 0;
-      act = parseFloat(d.metrics.totalActual) || 0;
-      achv = Metrics.savedRate(d.metrics.achieveRate, plan, act);
-    } else {
-      const r = rows.find(x => x[1] === this.sys) || [];
-      plan = parseFloat(r[6]) || 0;
-      act = parseFloat(r[7]) || 0;
-      achv = Metrics.savedRate(r[8], plan, act);
-    }
-    return { plan, act, achv };
+    const v = this.sys === "ALL" ? WBSEngine.totalProgress(d.metrics) : WBSEngine.rowProgress(rows.find(x => x[1] === this.sys) || []);
+    return { plan: v.plan, act: v.actual, achv: v.rate };
   },
 
   // ---- 핵심 숫자 4칸 (화면 · Word 공통 값) ----
@@ -335,7 +325,7 @@ var WeeklyView = {
   },
   _patches(d) {
     const w = this._patchRows(d), cols = this._patchCols();
-    const pDone = w.cur.filter(x => Metrics.isDone(x)).length;
+    const pDone = Metrics.countOf(w.cur).done;
     const curTxt = pDone ? I18N.tf("금주 {c}건 · 완료 {d}", { c: w.cur.length, d: pDone }) : I18N.tf("금주 {c}건", { c: w.cur.length });
     const brief = escapeHtml(`${curTxt} · ${I18N.tf("이후 계획 {n}건", { n: w.next.length })}`);
     const body = `<div class="wv-sub">${escapeHtml(I18N.tf("금주 패치 {n}", { n: w.cur.length }))}</div>${this._table(cols, w.cur, I18N.t("금주 패치가 없습니다."))}

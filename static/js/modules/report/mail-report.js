@@ -17,7 +17,7 @@ var MailReport = {
       return a > 0 && a < 100;
     });
     if (byProg.length) return byProg.map(p => p.name).join(" · ");
-    if (phases.every(ph => (parseFloat(ph.aProg) || 0) >= 100)) return "전체 완료";
+    if (phases.every(ph => Metrics.taskDone(ph))) return "전체 완료";
     return phases[0].name + " (착수 전)";
   },
 
@@ -48,29 +48,25 @@ var MailReport = {
 
     // 테스트 결함 = 결함 목록만 (VOC 는 판정이 오류여도 VOC 로 셈)
     const reqs = data.reqs, vocOnlyAll = data.vocs, allDefects = Metrics.defectStats(data.defects, refDate).list;
-    const pct = v => parseFloat(v) || 0;
 
     const subRows = d.order.map(sys => {
       const row = (d.metrics.subsystemRows || []).find(r => r[1] === sys) || [];   // 서브시스템별 진척 (PPT · 보기와 같은 값)
       const meta = subs.find(s => (s.name || s.code) === sys) || {};
       const lv1 = wbs.find(t => t.system === sys && t.level === 1);
       const leaves = wbs.filter(t => t.system === sys && t.isLeaf);
-      const pProg = pct(row[6]), aProg = pct(row[7]), rate = Metrics.savedRate(row[8], pProg, aProg);
+      const { plan: pProg, actual: aProg, rate } = WBSEngine.rowProgress(row);
       const delayed = (data.delayed || []).filter(t => t.system === sys);
       const rep = sysReps[sys] || null;
 
       const sReqs = reqs.filter(r => r.system === sys);
-      const reqDone = sReqs.filter(r => Metrics.isDone(r)).length;
-      const reqProg = sReqs.filter(r => Metrics.isProg(r)).length;
-      const reqWait = Math.max(0, sReqs.length - reqDone - reqProg);
+      const { done: reqDone, prog: reqProg, wait: reqWait } = Metrics.reqStats(sReqs);
 
       const sVocs = vocOnlyAll.filter(v => v.system === sys);
-      const vocDone = sVocs.filter(v => Metrics.isDone(v)).length;
+      const vocDone = Metrics.countOf(sVocs).done;
       const vocOpen = sVocs.filter(v => !Metrics.isDone(v) && !Metrics.isHold(v));
 
       const sDefs = allDefects.filter(d => d.system === sys);
-      const defDone = sDefs.filter(d => Metrics.isDone(d)).length;
-      const defOpen = sDefs.filter(d => !Metrics.isDone(d));
+      const { done: defDone, openList: defOpen } = Metrics.countOf(sDefs);
 
       // 회의: 금주/최근 실적(완료·진행) & 차주 예정(예정)
       const isMyMtg = m => m && !Metrics.isCancel(m) && (m.system === sys || (sys === "PMO" && m.system === "ALL"));
@@ -105,26 +101,20 @@ var MailReport = {
     });
 
     // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
-    const avgOf = (list, k) => { const sh = WBSEngine.sysShares(list.map(s => s.code)); return WBSEngine.roundProg(list.reduce((a, s, i) => a + s.raw[k] * sh[i], 0)); };
     const domainNames = Array.from(new Set(subRows.map(s => s.domain)));
     const domainRows = domainNames.map(dom => {
       const list = subRows.filter(s => s.domain === dom);
-      const pProg = avgOf(list, "p"), aProg = avgOf(list, "a");
-      const rate = Metrics.achv(pProg, aProg);
+      const { plan: pProg, actual: aProg, rate } = WBSEngine.mixProgress(list.map(s => ({ sys: s.code, raw: s.raw })));
       const phases = Array.from(new Set(list.map(s => s.curPhase).filter(Boolean))).join(", ");
       return { domain: dom, pProg, aProg, rate, curPhase: phases || "진행 중", subs: list };
     });
 
-    const totalPlan = pct(d.metrics.totalPlan), totalAct = pct(d.metrics.totalActual), totalRate = Metrics.savedRate(d.metrics.achieveRate, totalPlan, totalAct);
+    const { plan: totalPlan, actual: totalAct, rate: totalRate } = WBSEngine.totalProgress(d.metrics);
     const totalPhase = Array.from(new Set(subRows.map(s => s.curPhase).filter(Boolean))).slice(0, 3).join(", ") || "진행 중";
 
-    const reqTot = reqs.length;
-    const reqDoneTot = reqs.filter(r => Metrics.isDone(r)).length;
-    const reqProgTot = reqs.filter(r => Metrics.isProg(r)).length;
-    const vocDoneTot = vocOnlyAll.filter(v => Metrics.isDone(v)).length;
-    const vocProgTot = vocOnlyAll.filter(v => Metrics.isProg(v)).length;
-    const defDoneTot = allDefects.filter(d => Metrics.isDone(d)).length;
-    const defOpenTot = allDefects.length - defDoneTot;
+    const { total: reqTot, done: reqDoneTot, prog: reqProgTot } = Metrics.reqStats(reqs);
+    const { done: vocDoneTot, prog: vocProgTot } = Metrics.countOf(vocOnlyAll);
+    const { done: defDoneTot, open: defOpenTot } = Metrics.countOf(allDefects);
 
     const pmSrc = pmRep || integ || {};
     return {

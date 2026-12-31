@@ -14,14 +14,13 @@ var VocBoard = {
   stageTable(list) {
     const valid = (list || []).filter(v => v && !Metrics.isDel(v));
     const st = Metrics.vocStats(valid);
-    const open = st.total - st.done;
+    const open = st.open;
     const kpi = (label, val, cls) => `<div class="df-kpi${cls ? " " + cls : ""}"><span>${label}</span><b>${val}</b></div>`;
     const sysNames = Array.from(new Set(valid.map(v => v.system || "공통")));
     const sysRows = sysNames.length
       ? sysNames.map(sys => {
           const sub = valid.filter(v => (v.system || "공통") === sys);
-          const done = sub.filter(v => Metrics.VOC_DONE.indexOf(v.status) !== -1).length;
-          const op = sub.length - done;
+          const { done, open: op } = Metrics.countOf(sub);
           return `<tr><td class="u-tl"><b data-i18n-skip>${escapeHtml(sys)}</b></td><td>${sub.length}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${done}</td><td>${this._bar(done, sub.length)}</td></tr>`;
         }).join("")
       : `<tr><td colspan="5" class="u-tc u-c-muted u-p-12">등록된 VOC가 없습니다.</td></tr>`;
@@ -39,9 +38,8 @@ var VocBoard = {
           <thead><tr><th>판정</th><th>전체</th><th>미결</th><th>처리율</th></tr></thead>
           <tbody>${Metrics.VOC_JUDGE.map(j => {
             const sub = valid.filter(v => Metrics.judgeOf(v) === j);
-            const tot = sub.length;
-            const op = sub.filter(v => Metrics.VOC_DONE.indexOf(v.status) === -1).length;
-            return `<tr><td class="u-tl">${escapeHtml(j)}</td><td>${tot}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${Metrics.pctText(tot - op, tot)}</td></tr>`;
+            const { total: tot, open: op, rateText } = Metrics.countOf(sub);
+            return `<tr><td class="u-tl">${escapeHtml(j)}</td><td>${tot}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${rateText}</td></tr>`;
           }).join("")}</tbody>
         </table>
       </div>`;
@@ -57,8 +55,7 @@ var VocBoard = {
     const kpi = (label, val, cls) => `<div class="df-kpi${cls ? " " + cls : ""}"><span>${label}</span><b>${val}</b></div>`;
     const stageRows = stages.map(st => {
       const sub = allDef.filter(x => stageOf(x) === st);
-      const done = sub.filter(x => Metrics.VOC_DONE.indexOf(x.status) !== -1 || Metrics.isDone(x)).length;
-      const open = sub.length - done;
+      const { done, open } = Metrics.countOf(sub);
       return `<tr><td class="u-tl"><b>${escapeHtml(st)}</b></td><td>${sub.length}</td><td>${open ? `<b class="u-c-danger">${open}</b>` : 0}</td><td>${done}</td><td>${this._bar(done, sub.length)}</td></tr>`;
     }).join("");
 

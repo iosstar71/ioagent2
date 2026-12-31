@@ -256,7 +256,7 @@ Object.assign(ExcelSync, {
         const sAttr = cellStyle ? ` s="${cellStyle}"` : "";
         const isoMatch = (typeof cellVal === "string" && styleId === 2) ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(cellVal.trim()) : null;
         if (isoMatch) {
-          const serial = Math.round((Date.UTC(+isoMatch[1], +isoMatch[2] - 1, +isoMatch[3]) - Date.UTC(1899, 11, 30)) / 86400000);
+          const serial = DayUtil.serial(isoMatch[0]);
           sheetDataXml += `<c r="${ref}" s="4"><v>${serial}</v></c>`;
         } else if (typeof cellVal === "number" && !isNaN(cellVal)) {
           sheetDataXml += `<c r="${ref}"${sAttr}><v>${cellVal}</v></c>`;

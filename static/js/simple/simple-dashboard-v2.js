@@ -16,13 +16,7 @@ var SimpleDashboardV2 = {
     return DayUtil.rep();
   },
 
-  _diffDays(dueDate, refDate) {
-    if (!dueDate) return null;
-    const t0 = new Date(String(refDate).slice(0, 10) + "T00:00:00");
-    const t1 = new Date(String(dueDate).slice(0, 10) + "T00:00:00");
-    if (isNaN(t0.getTime()) || isNaN(t1.getTime())) return null;
-    return Math.round((t1 - t0) / 86400000);
-  },
+  _diffDays(dueDate, refDate) { return dueDate ? DayUtil.diff(refDate, dueDate) : null; },
 
   // 서브시스템을 정하지 않은 기록(회의 「전체」 · 빈칸)은 「공통」
   _sysName(sys) { return !sys || sys === "ALL" ? "공통" : sys; },
@@ -213,30 +207,25 @@ var SimpleDashboardV2 = {
     const leaves = tasks.filter(t => t.isLeaf !== false);
     const roots = tasks.filter(t => t.level === 1);
     const wp = WBSEngine.weightedProgress(roots);
-    const achv = Metrics.achv(wp.plan, wp.actual, 1);
-    const gap = Math.round((wp.actual - wp.plan) * 10) / 10;
+    const achv = wp.rate, gap = wp.gap;
 
     // WBS와 동일한 지연 기준 적용
     const delayed = leaves.filter(t => this._isWbsDelayed(t, refDate)).map(t => {
       const pEndDiff = t.pEnd ? this._diffDays(t.pEnd, refDate) : null;
       const overdueDays = (pEndDiff !== null && pEndDiff < 0) ? Math.abs(pEndDiff) : 0;
-      const progGap = Math.round(((parseFloat(t.aProg) || 0) - (parseFloat(t.pProg) || 0)) * 10) / 10;
-      return { ...t, overdueDays, progGap };
+      return { ...t, overdueDays, progGap: WBSEngine.taskProgress(t).gap };
     }).sort((a, b) => (b.overdueDays - a.overdueDays) || (a.progGap - b.progGap));
 
     // 마감 임박 = 프로젝트 설정의 임박 일수 (확인 알림과 같은 목록)
     const dueDays = WBSEngine.dueDays(), upcoming = leaves.filter(t => {
-      if (!t.pEnd || (parseFloat(t.aProg) || 0) >= 100) return false;
-      const d = this._diffDays(t.pEnd, refDate);
-      return d !== null && d >= 0 && d <= dueDays;
+      return Metrics.taskDueSoon(t, refDate, dueDays);
     });
 
     const sysRows = systems.map(sys => {
       const sLeaves = leaves.filter(t => t.system === sys);
       const swp = WBSEngine.sysProgress(sys, tasks);
-      const sRate = Metrics.achv(swp.plan, swp.actual, 1), sGap = Math.round((swp.actual - swp.plan) * 10) / 10;
-      const sDel = sLeaves.filter(t => this._isWbsDelayed(t, refDate)).length;
-      const sDone = sLeaves.filter(t => (parseFloat(t.aProg) || 0) >= 100).length;
+      const sRate = swp.rate, sGap = swp.gap;
+      const { done: sDone, late: sDel } = Metrics.taskStats(sLeaves, refDate);
       return `<tr>
         <td class="u-tl" data-i18n-skip><b>${esc(this._domOf(sys) || "-")}</b></td>
         <td class="u-tl"><b data-i18n-skip>${esc(sys)}</b></td>
@@ -335,8 +324,7 @@ var SimpleDashboardV2 = {
 
     const reqs = (Array.isArray(reqMasterData) ? reqMasterData : [])
       .filter(r => r && !Metrics.isDel(r) && inScope(r.system));
-    const reqDone = reqs.filter(r => Metrics.isDone(r)).length;
-    const reqOpen = reqs.length - reqDone;
+    const { done: reqDone, open: reqOpen } = Metrics.countOf(reqs);
     const wbsAll = (Array.isArray(wbsData) ? wbsData : []);
     // 지연에서 보류는 뺌 — 요구사항 · VOC · 결함 모두 (목록의 「지연」 단추 · 단계별 진척 · 보고서와 같음, Metrics.vocLate)
     const reqDelayed = reqs.filter(r => {
@@ -347,8 +335,7 @@ var SimpleDashboardV2 = {
 
     const vocs = (Array.isArray(vocData) ? vocData : [])
       .filter(v => v && !Metrics.isDel(v) && inScope(v.system));
-    const vocDone = vocs.filter(v => Metrics.isDone(v)).length;
-    const vocOpen = vocs.length - vocDone;
+    const { done: vocDone, open: vocOpen } = Metrics.countOf(vocs);
     const vocDelayed = vocs.filter(v => Metrics.vocLate(v, refDate));
 
     // 테스트 결함은 기준일까지 접수된 것 (단계별 진척 · 보고서와 같은 집계)
@@ -357,9 +344,7 @@ var SimpleDashboardV2 = {
     const defDelayed = defs.filter(d => Metrics.vocLate(d, refDate));
 
     const acts = SimpleEnhancements.collectAllActions().filter(a => inScope(a.system));
-    const actDone = acts.filter(a => a.done).length;
-    const actOpen = acts.length - actDone;
-    const actDelayed = acts.filter(a => !a.done && a.dueDate && a.dueDate < refDate);
+    const { done: actDone, open: actOpen, lateList: actDelayed } = Metrics.actionStats(acts, refDate);
 
     const delayItems = [];
     reqDelayed.forEach(r => {
@@ -458,16 +443,15 @@ var SimpleDashboardV2 = {
     const sysRows = d.systems.concat(rest ? [null] : []).map(name => {
       const of = l => l.filter(x => name === null ? !all.includes(x.system) : x.system === name), sys = name === null ? I18N.t("공통") : name;
       const sr = of(d.reqs), srDel = of(d.reqDelayed).length;
-      const srDone = sr.filter(x => Metrics.isDone(x)).length;
+      const srDone = Metrics.countOf(sr).done;
       const sv = of(d.vocs);
-      const svOpen = sv.filter(x => !Metrics.isDone(x)).length;
+      const svOpen = Metrics.countOf(sv).open;
       const svDel = of(d.vocDelayed).length;
       const sd = of(d.defs);
-      const sdOpen = sd.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x)))).length;
-      const sdSev = sd.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x))) && (Metrics.defectJudgeOf(x) === "결함(심각)")).length;
+      const { open: sdOpen, severeOpen: sdSev } = Metrics.defectStats(sd, d.refDate);
       const sdDel = of(d.defDelayed).length;
       const sa = of(d.acts);
-      const saOpen = sa.filter(x => !x.done).length;
+      const saOpen = Metrics.countOf(sa).open;
       const saDel = of(d.actDelayed).length;
       const totDel = srDel + svDel + sdDel + saDel;
       subsysDelayTotal += totDel;

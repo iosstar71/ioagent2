@@ -114,7 +114,7 @@ Object.assign(WeeklyReportManager, {
     const curArr = rep.currentWeekTasks || [];
     if (!curArr.length) setB("curTasks", "0건");
     else {
-      const cDone = curArr.filter(x => Metrics.isDone(x)).length;
+      const cDone = Metrics.countOf(curArr).done;
       const cDel = curArr.filter(x => x.status === "지연").length;
       const sub = [];
       if (cDone) sub.push(`완료 ${cDone}`);
@@ -125,7 +125,7 @@ Object.assign(WeeklyReportManager, {
     const nxtArr = rep.nextWeekTasks || [];
     if (!nxtArr.length) setB("nxtTasks", "0건");
     else {
-      const nIng = nxtArr.filter(x => Metrics.isProg(x)).length;
+      const nIng = Metrics.countOf(nxtArr).prog;
       setB("nxtTasks", nIng ? `${nxtArr.length}건 · 진행 ${nIng}` : `${nxtArr.length}건`);
     }
     // 4~5. 회의
@@ -145,7 +145,7 @@ Object.assign(WeeklyReportManager, {
     }
     // 7~8. 패치
     if (s.curPatch !== undefined) {
-      const pDone = s.curPatch.filter(x => Metrics.isDone(x)).length;
+      const pDone = Metrics.countOf(s.curPatch).done;
       setB("curPatch", !s.curPatch.length ? "0건" : (pDone ? `${s.curPatch.length}건 · 완료 ${pDone}` : `${s.curPatch.length}건`));
     }
     if (s.planPatch !== undefined) {
@@ -222,7 +222,7 @@ Object.assign(WeeklyReportManager, {
     const el = document.getElementById("wrSizeMeter");
     if (!el || !this.currentWeekReport) return;
     const size = this.reportSize();
-    const pct = Math.min(100, Math.round(size / this.MAX_REPORT_CHARS * 100));
+    const pct = Math.min(100, Metrics.pct(size, this.MAX_REPORT_CHARS, 0));
     el.className = "wr-size-meter" + (pct >= 100 ? " over" : pct >= 85 ? " warn" : "");
     el.innerHTML = `📏 보고서 크기 <b>${size.toLocaleString()}</b> / ${this.MAX_REPORT_CHARS.toLocaleString()}자 <span class="wr-size-bar"><span style="width:${pct}%"></span></span>`;
     el.title = "엑셀 셀 최대 32,767자 제한에 맞춰 주간보고 1건의 전체 내용을 32,000자 이내로 제한합니다.";
@@ -427,25 +427,19 @@ Object.assign(WeeklyReportManager, {
         rvdBody.innerHTML = `<tr><td colspan="5" class="u-tc u-p-12 u-c-muted">조회할 서브시스템이 없습니다.</td></tr>`;
       } else {
         rvdBody.innerHTML = sysList.map(sys => {
-          const rS = reqs.filter(x => x.system === sys && !Metrics.isDel(x));
-          const rDone = rS.filter(x => Metrics.isDone(x)).length;
-          const rProg = rS.filter(x => Metrics.isProg(x)).length;
-          const vS = vocs.filter(x => x.system === sys && !Metrics.isDel(x));
-          const vDone = vS.filter(x => Metrics.isDone(x) || x.status === "반영완료").length;
-          const vOpen = vS.filter(x => !Metrics.isDone(x) && x.status !== "반영완료");
-          const dS = defs.filter(x => x.system === sys && !Metrics.isDel(x));
-          const dDone = dS.filter(x => Metrics.isDone(x) || x.status === "종결").length;
-          const dOpen = dS.filter(x => !Metrics.isDone(x) && x.status !== "종결");
-          briefStats.rvd.reqTotal += rS.length;
+          const of = l => l.filter(x => x && x.system === sys);
+          const rS = Metrics.reqStats(of(reqs)), vS = Metrics.vocStats(of(vocs)), dS = Metrics.defectStats(of(defs), DayUtil.rep());
+          const vOpen = vS.openList, dOpen = dS.openList;
+          briefStats.rvd.reqTotal += rS.total;
           briefStats.rvd.vocOpen += vOpen.length;
           briefStats.rvd.defOpen += dOpen.length;
           const openList = vOpen.slice(0, 2).map(x => `[VOC] ${x.title || x.id}`)
             .concat(dOpen.slice(0, 2).map(x => `[결함] ${x.title || x.id}`));
           return `<tr>
             <td class="u-tc"><b data-i18n-skip>${escapeHtml(sys)}</b></td>
-            <td class="u-tc">${rDone} / ${rProg} / ${rS.length}건</td>
-            <td class="u-tc">${vDone} / <b class="${vOpen.length ? "u-c-danger" : ""}">${vOpen.length}</b> / ${vS.length}건</td>
-            <td class="u-tc">${dDone} / <b class="${dOpen.length ? "u-c-danger" : ""}">${dOpen.length}</b> / ${dS.length}건</td>
+            <td class="u-tc">${rS.done} / ${rS.prog} / ${rS.total}건</td>
+            <td class="u-tc">${vS.done} / <b class="${vOpen.length ? "u-c-danger" : ""}">${vOpen.length}</b> / ${vS.total}건</td>
+            <td class="u-tc">${dS.closed} / <b class="${dOpen.length ? "u-c-danger" : ""}">${dOpen.length}</b> / ${dS.total}건</td>
             <td class="u-tl u-fs-xs">${openList.length ? escapeHtml(openList.join(" · ")) : '<span class="u-c-muted">미결 항목 없음</span>'}</td>
           </tr>`;
         }).join("");

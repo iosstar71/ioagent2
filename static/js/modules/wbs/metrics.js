@@ -18,8 +18,6 @@ var Metrics = {
     const p = parseFloat(plan) || 0, a = parseFloat(actual) || 0;
     return p > 0 ? this._round(a / p * 100, digits) : null;
   },
-  // 저장한 보고서의 달성률: 적힌 값 그대로, 계획이 0 이면 null (예전 보고서에는 100 으로 적혀 있음)
-  savedRate(saved, plan, actual) { const v = this.achv(plan, actual); return v === null ? null : parseFloat(saved) || v; },
   // 달성률을 보이는 글자 — 화면 · 보고서가 모두 이것만
   rateText(rate) { return rate === null || rate === undefined ? "-" : `${this.f1(rate)}%`; },
   // 달성률 판정 기준(%) — 정상 ok 이상 · 주의 warn 이상 · 그 아래 지연. 화면 · 주간보고 · PPT · 종합보고서가 모두 이것만 읽음
@@ -35,6 +33,13 @@ var Metrics = {
     if (rate === null) return "ok";
     const r = rule || this.rateRule(typeof projectConfig !== "undefined" ? projectConfig : null), v = parseFloat(rate) || 0;
     return v >= r.ok ? "ok" : v >= r.warn ? "warn" : "bad";
+  },
+  // 서브시스템 상태 (정상 · 주의 · 지연) — 달성률 판정과 지연 Task 건수. 주간보고 PPT · 종합보고서 공통 (2026-12-31 사용자, 결함 건수는 보지 않음)
+  SYS_ST: { OK: "정상", WARN: "주의", BAD: "지연" },
+  LATE_BAD: 3,   // 지연 Task 가 이만큼이면 「지연」, 한 건이라도 있으면 「주의」
+  sysStatus(rate, lateCount, rule) {
+    const lv = this.rateLevel(rate, rule);
+    return lv === "bad" || lateCount >= this.LATE_BAD ? this.SYS_ST.BAD : lv === "warn" || lateCount >= 1 ? this.SYS_ST.WARN : this.SYS_ST.OK;
   },
   // 비율 (%): 전체가 0 이면 0
   //  화면 · 보고서에 쓸 글자는 pctText — 셀 것이 없으면(전체 0) 0% 가 아니라 「-」 (아무것도 못 한 것처럼 보이지 않게)
@@ -55,12 +60,34 @@ var Metrics = {
   isReady(x) { const s = this._st(x); return s === this.ST.READY || s === "대기";   // debt-ok: 예전 이름 「대기」도 진행전으로 읽음
   },
 
-  REQ_DONE: ["완료"],
-  VOC_DONE: ["완료"],
+  // ---- 건수 · 기한 (한 곳): 화면 · 보고서는 목록을 넘기고 받은 숫자를 그리기만 함 (구조 검사 calc) ----
+  // 상태가 있는 목록의 건수 (삭제 제외) — 요구사항 · VOC · 결함 · Action Item · 패치 · 마일스톤 · 주간보고 Task 공통. wait = 완료 · 진행이 아닌 것(진행전 · 보류)
+  countOf(list) {
+    const v = (list || []).filter(x => x && !this.isDel(x)), openList = v.filter(x => !this.isDone(x)), n = f => v.filter(f).length;
+    const total = v.length, open = openList.length, done = total - open, prog = n(x => this.isProg(x));
+    return { list: v, total, done, prog, hold: n(x => this.isHold(x)), ready: n(x => this.isReady(x)), wait: open - prog, open, openList, rate: this.pct(done, total), rateText: this.pctText(done, total) };
+  },
+  // 기한이 지났나 — 그날까지는 지나지 않은 것. 끝났는지는 부르는 곳의 목록(openList)이나 vocLate · actionLate · delivLate 로
+  isPast(due, refDate) { return !!(due && refDate && due < refDate); },
+  // 회의 Action Item: 지남 = 남은 것 중 완료 예정일이 기준일보다 앞
+  actionLate(a, refDate) { return !!a && !this.isDone(a) && !this.isDel(a) && this.isPast(a.dueDate, refDate); },
+  actionStats(list, refDate) { const c = this.countOf(list), lateList = c.openList.filter(a => this.actionLate(a, refDate)); return Object.assign(c, { late: lateList.length, lateList }); },
+  // 최하위 Task: 완료(실적 100%) · 지연 · 진행 · 진행전 건수와 임박 목록 (임박 = 완료 전이고 계획 종료가 기준일 ~ days 일 안)
+  taskDone(t) { return (parseFloat(t && t.aProg) || 0) >= 100; },
+  taskDueSoon(t, refDate, days) { return !!t.pEnd && !this.taskDone(t) && t.pEnd >= refDate && t.pEnd <= DayUtil.addDays(refDate, days); },
+  taskStats(leaves, refDate) {
+    const by = { completed: 0, delayed: 0, progress: 0, ready: 0 }, lateList = [];
+    (leaves || []).forEach(t => { const c = WBSEngine.getTaskStatus(t, refDate).code; by[c]++; if (c === "delayed") lateList.push(t); });
+    return { total: (leaves || []).length, done: by.completed, late: by.delayed, prog: by.progress, ready: by.ready, lateList };
+  },
+  // 가중치 칸의 합 (서브시스템 · 단계 — 100 이어야 함), 소수 첫째 자리
+  weightSum(list) { return this._round((list || []).reduce((a, x) => a + (parseFloat(x && x.weight) || 0), 0), 1); },
+
   VOC_WAIT: ["진행전", "대기", "보류", ""],
   DELIV_DONE: ["보완완료"],
   // 아직 내지 않은 산출물 (지연 · 임박 알림의 대상) — 실제 제출일이 있으면 검토 중이어도 낸 것
   delivWaiting(d) { return this.DELIV_DONE.indexOf(d.status) === -1 && !d.doneDate; },
+  delivLate(d, refDate) { return this.delivWaiting(d) && this.isPast(d.dueDate, refDate); },
   // Task 가 끝난 날 — 완료는 실적 100% 하나로 판정 (100% 가 아니면 실제 종료일이 적혀 있어도 "", 100% 인데 종료일이 비면 계획 종료일)
   taskDoneDay(t) { return (parseFloat(t && t.aProg) || 0) >= 100 ? String(t.aEnd || t.pEnd || "").trim() : ""; },
   // 실제로 시작했나 — 실적(%)으로만 판정 (2026-12-30 사용자: 실제 시작일을 적었어도 실적이 0 이면 시작한 것이 아님)
@@ -114,12 +141,10 @@ var Metrics = {
     return this.stageGuess(best);
   },
 
+  isAdded(r) { return !!r && r.origin === "추가"; },   // 추가 요구사항(변경) — VOC 에서 등록했거나 구분을 「추가」로 둔 것
   reqStats(list) {
-    const v = (list || []).filter(r => r && !this.isDel(r));
-    const done = v.filter(r => this.REQ_DONE.indexOf(r.status) !== -1).length;
-    const prog = v.filter(r => this.isProg(r)).length;
-    const added = v.filter(r => r.origin === "추가").length;
-    return { list: v, total: v.length, done, prog, rate: this.pct(done, v.length), rateText: this.pctText(done, v.length), initial: v.length - added, added };
+    const c = this.countOf(list), addedList = c.list.filter(r => this.isAdded(r)), added = addedList.length;
+    return Object.assign(c, { added, addedList, initial: c.total - added });
   },
   // 요구사항별 진척 (한 서브시스템): 요구사항 하나는 위에서부터 처음 맞는 한 상태에만 — 삭제는 세지 않음
   //  완료(요구사항 상태) → 보류(요구사항 상태) → none 연결 Task 없음 → late 지연 Task 있음 (WBS 와 같은 지연 — reqLateTask) → prog 시작한 Task 있음 → ready
@@ -131,10 +156,10 @@ var Metrics = {
     const live = (reqs || []).filter(r => r && !this.isDel(r)), by = new Map(live.map(r => [r.id, []]));
     let unlinked = 0;
     (leaves || []).forEach(t => { const l = by.get(t.reqId); if (l) l.push(t); else unlinked++; });
-    const part = ts => { const v = WBSEngine.leafProgress(ts); return ts.length ? { p: v.p, a: v.a } : { p: null, a: null }; };
+    const part = ts => { const v = WBSEngine.leafProgress(ts); return ts.length ? { p: v.plan, a: v.actual } : { p: null, a: null }; };
     const rows = live.map(req => {
       const ts = by.get(req.id);
-      const state = this.REQ_DONE.indexOf(req.status) !== -1 ? "done" : this.isHold(req) ? "hold" : !ts.length ? "none"
+      const state = this.isDone(req) ? "done" : this.isHold(req) ? "hold" : !ts.length ? "none"
         : ts.some(t => this.reqLateTask(t, refDate)) ? "late"
         : ts.some(t => WBSEngine.getTaskStatus(t, refDate).code !== "ready") ? "prog" : "ready";
       return Object.assign({ req, state, n: ts.length }, part(ts));
@@ -146,9 +171,7 @@ var Metrics = {
   },
   // byJudge: 판정별, byStage: 단계별 × 판정별 (단계 빈 값은 "")
   vocStats(list) {
-    const v = (list || []).filter(r => r && !this.isDel(r));
-    const done = v.filter(r => this.VOC_DONE.indexOf(r.status) !== -1).length;
-    const prog = v.filter(r => this.isProg(r)).length;
+    const c = this.countOf(list), v = c.list;
     const wait = v.filter(r => this.VOC_WAIT.indexOf(r.status || "") !== -1).length;
     const byJudge = {}, byStage = {};
     this.VOC_JUDGE.forEach(j => { byJudge[j] = 0; });
@@ -158,11 +181,10 @@ var Metrics = {
       const row = byStage[st] || (byStage[st] = Object.assign({ total: 0 }, ...this.VOC_JUDGE.map(x => ({ [x]: 0 }))));
       row.total++; row[j]++;
     });
-    return { list: v, total: v.length, done, prog, wait, rate: this.pct(done, v.length), rateText: this.pctText(done, v.length), byJudge, byStage,
-      undecided: byJudge["미판정"], improve: byJudge["개선 요청"] };
+    return Object.assign(c, { wait, byJudge, byStage, undecided: byJudge["미판정"], improve: byJudge["개선 요청"] });
   },
   // 아직 조치가 끝나지 않은 VOC (삭제 · 완료가 아닌 것) — My Work · 주간보고 · 종합보고서가 같은 기준으로 셈
-  vocOpen(list) { return (list || []).filter(v => v && !this.isDel(v) && this.VOC_DONE.indexOf(v.status) === -1); },
+  vocOpen(list) { return (list || []).filter(v => v && !this.isDel(v) && !this.isDone(v)); },
   // 심각한 VOC: 결함(심각) 판정 또는 우선순위 긴급 · 상
   vocSevere(v) { return !!v && (this.defectJudgeOf(v) === "결함(심각)" || v.priority === "긴급" || v.priority === "상"); },
   // 심각도 순위 (작을수록 먼저): 결함 심각도 · 우선순위 중 높은 쪽
@@ -180,18 +202,18 @@ var Metrics = {
     const open = this.vocOpen(live).sort(order), fresh = live.filter(isNew).sort(order);
     const progAll = open.filter(v => this.isProg(v));
     return { fresh, prog: progAll.slice(0, max), progMore: Math.max(0, progAll.length - max), next: open.slice(0, max), nextMore: Math.max(0, open.length - max),
-      newN: fresh.length, progN: progAll.length, restN: open.length - progAll.length, doneN: live.filter(v => this.VOC_DONE.indexOf(v.status) !== -1 && inWeek(v.doneDate)).length,
+      newN: fresh.length, progN: progAll.length, restN: open.length - progAll.length, doneN: live.filter(v => this.isDone(v) && inWeek(v.doneDate)).length,
       openN: open.length, total: fresh.length + open.length };
   },
   // 지연: 목표일이 기준일보다 앞 + 끝나지 않음 (보류 제외)
-  vocLate(v, refDate) { return !!(v && v.dueDate && refDate && v.dueDate < refDate && this.VOC_DONE.concat(["삭제", "보류"]).indexOf(v.status) === -1); },
+  vocLate(v, refDate) { return !!v && this.isPast(v.dueDate, refDate) && !this.isDone(v) && !this.isDel(v) && !this.isHold(v); },
   // 테스트 결함 = 결함 목록(defectData)의 행만 — 테스트에서 찾은 것. VOC 는 판정이 오류여도 넣지 않음
   //  refDate(기준일)를 주면 그날까지 접수된 것만 — 다른 지표처럼 "기준일 시점" (지난 주를 다시 볼 때 뒤에 들어온 결함이 섞이지 않게)
   _byRef(v, refDate) { const d = v && v.regDate; return !refDate || !d || d <= refDate; },   // 접수일을 적지 않은 결함은 셈 (빼면 어디에도 안 나옴)
   // 결함 목록(defectData) 의 행 = 시험 구분(testStage)을 가짐 (VOC 는 단계 stage) — 삭제만 빼고 모두 결함 집계 대상
   isDefectRow(v) { return !!v && "testStage" in v; },
   isTestDefect(v, refDate) { return !!v && !this.isDel(v) && this.isDefectRow(v) && this._byRef(v, refDate); },
-  defectDone(v) { return this.VOC_DONE.indexOf(v && v.status) !== -1; },
+  defectDone(v) { return this.isDone(v); },
   // 결함 현황을 보여 줄지: 기준일까지 접수된 테스트 결함이 있을 때만
   hasTestStage(list, refDate) { return (list || []).some(v => this.isTestDefect(v, refDate)); },
   // 결함 현황 + 소진 추이 — 준 목록만 셈 (서브시스템을 고른 화면에 전체 건수가 섞이지 않게) (일별 누적 발생 · 해결 · 잔여). 해결일(doneDate)이 없는 끝난 건은 추이에서 빼고 noDate 로 셈
@@ -237,7 +259,7 @@ var Metrics = {
         series.push({ date: day, opened, closed, remain: opened - closed });
       }
     }
-    return { list: d, total: d.length, open: open.length, closed: d.length - open.length, rate: this.pct(d.length - open.length, d.length), rateText: this.pctText(d.length - open.length, d.length),
+    return { list: d, openList: open, total: d.length, open: open.length, closed: d.length - open.length, rate: this.pct(d.length - open.length, d.length), rateText: this.pctText(d.length - open.length, d.length),
       byJudge, openByJudge, severeOpen, normalOpen, critOpen: severeOpen, undecided, series, noDate };
   },
   // 단계별 산출물 제출 (Phase 진척): 단계 순서는 order(표준 산출물 단계 순서)를 따르고 그 밖은 뒤에
@@ -251,7 +273,7 @@ var Metrics = {
       const byRound = {};
       (rounds || []).forEach(r => { const rr = rows.filter(d => d.round === r); byRound[r] = { total: rr.length, done: rr.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length }; });
       const done = rows.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length;
-      const late = rows.filter(d => d.dueDate && refDate && d.dueDate < refDate && this.delivWaiting(d)).length;
+      const late = rows.filter(d => this.delivLate(d, refDate)).length;
       return { phase, total: rows.length, done, late, rate: this.pct(done, rows.length), rateText: this.pctText(done, rows.length), byRound };
     });
   },
@@ -271,17 +293,7 @@ var Metrics = {
     return out;
   },
   // [from, to] (둘 다 포함) 평일 수 — 주말 · 공휴일(holidays: "YYYY-MM-DD" 목록) 제외
-  _workdays(from, to, holidays) {
-    const hs = new Set(holidays || []);
-    let d = new Date(from + "T00:00:00Z"), n = 0;
-    const end = new Date(to + "T00:00:00Z");
-    if (isNaN(d.getTime()) || isNaN(end.getTime())) return 0;
-    for (; d <= end; d = new Date(d.getTime() + 86400000)) {
-      const w = d.getUTCDay(), iso = d.toISOString().slice(0, 10);
-      if (w !== 0 && w !== 6 && !hs.has(iso)) n++;
-    }
-    return n;
-  },
+  _workdays(from, to, holidays) { return DayUtil.workDays(from, DayUtil.addDays(to, 1), holidays); },
   // 그 달 중 투입 기간에 든 근무일 비율 (꽉 찬 달 = 1.00)
   monthRatio(month, inDate, outDate, holidays) {
     const [y, m] = month.split("-").map(Number);
@@ -337,11 +349,11 @@ var Metrics = {
     });
     return seen.size + open;
   },
-  delivStats(list, rounds) {
-    const v = (list || []).filter(d => d && (!rounds || rounds.indexOf(d.round) !== -1));
-    const done = v.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length;
-    const ing = v.filter(d => this.DELIV_ING.indexOf(d.status) !== -1).length;
-    return { list: v, total: v.length, done, ing, rate: this.pct(done, v.length), rateText: this.pctText(done, v.length) };
+  // 산출물 건수 — rounds = 운영 차수(getActiveDeliverableRounds), 화면 · 보고서가 모두 넘김
+  delivStats(list, rounds, refDate) {
+    const v = (list || []).filter(d => d && (!rounds || rounds.indexOf(d.round) !== -1)), n = st => v.filter(d => d.status === st).length;
+    const openList = v.filter(d => this.DELIV_DONE.indexOf(d.status) === -1), done = v.length - openList.length, [draft, review] = this.DELIV_ING.map(n);
+    return { list: v, openList, total: v.length, done, draft, review, ing: draft + review, ready: n("작성전"), late: v.filter(d => this.delivLate(d, refDate)).length, rate: this.pct(done, v.length), rateText: this.pctText(done, v.length) };
   },
 
   // ---- 외부 의존 (부서 · 시스템 · 협력사 · 일반작업) — 경고만. Task 진척률 · 지연 계산은 바꾸지 않는다 ----
@@ -371,40 +383,24 @@ var Metrics = {
     String((dep && dep.tasks) || "").split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).forEach(x => { if (out.indexOf(x) === -1) out.push(x); });
     return out;
   },
-  _dayDiff(from, to) {
-    const a = Date.parse(String(from).slice(0, 10) + "T00:00:00Z"), b = Date.parse(String(to).slice(0, 10) + "T00:00:00Z");
-    return isNaN(a) || isNaN(b) ? 0 : Math.round((b - a) / 86400000);
-  },
-  // iso 에서 근무일(주말 · 공휴일 빼고) n 일 앞
-  _workdaysBefore(iso, n, holidays) {
-    const hs = new Set((holidays || []).map(h => typeof h === "string" ? h : h && h.date).filter(Boolean));
-    let d = new Date(String(iso).slice(0, 10) + "T00:00:00Z"), left = n;
-    if (isNaN(d.getTime())) return "";
-    while (left > 0) {
-      d = new Date(d.getTime() - 86400000);
-      const w = d.getUTCDay(), s = d.toISOString().slice(0, 10);
-      if (w !== 0 && w !== 6 && !hs.has(s)) left--;
-    }
-    return d.toISOString().slice(0, 10);
-  },
   // 필요일 자동 = (받음만) 관련 Task 중 가장 이른 계획 시작 − 여유 근무일. 관련 Task 가 없으면 ""
   depNeedAuto(dep, byId, rules, holidays) {
     if (!dep || dep.dir === "제공") return { date: "", from: null };
     let first = /** @type {WbsTask} */ (null);
     this.depTaskIds(dep).forEach(id => { const t = byId.get(id); if (t && t.pStart && (!first || t.pStart < first.pStart)) first = t; });
-    return first ? { date: this._workdaysBefore(first.pStart, (rules || this.DEP_RULES).leadDays, holidays), from: first } : { date: "", from: null };
+    return first ? { date: DayUtil.workDaysBefore(first.pStart, (rules || this.DEP_RULES).leadDays, holidays), from: first } : { date: "", from: null };
   },
   // 한 건의 경고: 지연(필요일 지남) > 주의(회신 예정일 > 필요일, 필요일 warnDays 이내) > 미확인(staleDays 동안 확인 없음) > 정상. 완료 · 취소는 없음
   depWarn(dep, need, refDate, rules) {
     const R = rules || this.DEP_RULES, ref = String(refDate || "").slice(0, 10);
     if (!dep || this.DEP_CLOSED.indexOf(dep.status) !== -1) return { code: "none", why: "", args: {} };
-    const left = need && ref ? this._dayDiff(ref, need) : null;
+    const left = need && ref ? DayUtil.diff(ref, need) : null;
     // why = 화면 문구 틀(I18N.tf 열쇠) + args
     if (left !== null && left < 0) return { code: "late", why: "필요일 {d} 지남 (D+{n})", args: { d: need, n: -left }, left };
     if (need && dep.promiseDate && dep.promiseDate > need) return { code: "warn", why: "회신 예정일 {p} 이 필요일 {d} 보다 늦음", args: { p: dep.promiseDate, d: need }, left };
     if (left !== null && left <= R.warnDays) return { code: "warn", why: "필요일 D-{n}", args: { n: left }, left };
     const last = String(dep.checkedAt || dep.createdAt || "").slice(0, 10);
-    if (R.staleDays > 0 && last && ref && this._dayDiff(last, ref) >= R.staleDays) return { code: "stale", why: "{n}일째 확인 없음", args: { n: this._dayDiff(last, ref) }, left };
+    if (R.staleDays > 0 && last && ref && DayUtil.diff(last, ref) >= R.staleDays) return { code: "stale", why: "{n}일째 확인 없음", args: { n: DayUtil.diff(last, ref) }, left };
     return { code: "ok", why: "", args: {}, left };
   },
   // 목록 전체: 필요일(자동 · 직접) · 경고 · 관련 Task 를 한 번에 — 화면 · 보고 · 시험이 같은 값을 씀
@@ -436,7 +432,7 @@ var Metrics = {
     (views || []).forEach(v => {
       if (v.warn.code === "none") return;
       if (!v.need) { out.noDate.push(v); return; }
-      const toEnd = this._dayDiff(weekEnd, v.need);
+      const toEnd = DayUtil.diff(weekEnd, v.need);
       const k = v.need < ref ? "past" : toEnd <= 0 ? "thisWeek" : toEnd <= 7 ? "nextWeek" : toEnd <= 28 ? "weeks2to4" : "later";
       out[k].push(v);
     });

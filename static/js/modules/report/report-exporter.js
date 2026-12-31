@@ -257,9 +257,7 @@ const ReportExporter = {
 
     const rootItems = wbsData.filter(d => d.level === 1);
     const wp = WBSEngine.weightedProgress(rootItems);   // 서브시스템별 진척률 × 서브시스템 가중치
-    const totalPlan = wp.plan;
-    const totalActual = wp.actual;
-    const achieveRate = Metrics.achv(totalPlan, totalActual);
+    const { plan: totalPlan, actual: totalActual, rate: achieveRate } = wp;
 
     const allSystems = [...new Set([...subsystemsMeta.map(m => m.name), ...wbsData.map(d => d.system)].filter(Boolean))];
     const sdlcList = (WBSEngine.getActiveSdlcList) ? WBSEngine.getActiveSdlcList() : [];
@@ -269,11 +267,10 @@ const ReportExporter = {
     const subsystemRows = allSystems.map(sys => {
       const meta = subsystemsMeta.find(m => m.name === sys) || { domain: "공통", type: "SDLC", weight: 10, pm: "-" };
       const domain = meta.domain || WBSEngine.getSubsystemDomain(sys);
-      const { plan: pVal, actual: aVal, raw } = WBSEngine.sysProgress(sys);
+      const { plan: pVal, actual: aVal, rate, raw } = WBSEngine.sysProgress(sys);
       sysRaw[sys] = raw;
       const leafTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
-      const rate = Metrics.achv(pVal, aVal);
-      const delCnt = leafTasks.filter(t => WBSEngine.getTaskStatus(t, repDate).code === "delayed").length;
+      const delCnt = Metrics.taskStats(leafTasks, repDate).late;
       const sdlcSpec = WBSEngine.getSubsystemSdlcSpec(sys);
       const typeLabel = meta.type === "REQ" ? "개선타입(REQ)" : (sdlcSpec ? sdlcSpec.name : "표준SDLC");
       return [domain, sys, typeLabel, meta.pm || "-", WBSEngine.sysWeightText(sys), leafTasks.length, `${Metrics.f1(pVal)}%`, `${Metrics.f1(aVal)}%`, Metrics.rateText(rate), delCnt];
@@ -284,15 +281,13 @@ const ReportExporter = {
       const rows = groupSystems.map(sys => {
         const domain = WBSEngine.getSubsystemDomain(sys);
         const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
-        const row = [domain, sys], part = WbsWeight.sysLeafShares(sys);
+        const row = [domain, sys];
         spec.phases.forEach(ph => {
           const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));
-          const { p: pAvg, a: aAvg } = WBSEngine.leafProgress(phTasks, part);
-          const r = Metrics.achv(pAvg, aAvg);
+          const { plan: pAvg, actual: aAvg, rate: r } = WBSEngine.leafProgress(phTasks);
           row.push(`${Metrics.f1(pAvg)}% / ${Metrics.f1(aAvg)}% (${Metrics.rateText(r)})`);
         });
-        const { plan: rp, actual: ra } = WBSEngine.sysProgress(sys);
-        const rr = Metrics.achv(rp, ra);
+        const { plan: rp, actual: ra, rate: rr } = WBSEngine.sysProgress(sys);
         row.push(`${Metrics.f1(rp)}% / ${Metrics.f1(ra)}% (${Metrics.rateText(rr)})`);
         return row;
       });
@@ -302,15 +297,9 @@ const ReportExporter = {
     const integratedRows = allSystems.map(sys => {
       const rs = Metrics.reqStats(reqMasterData.filter(r => r.system === sys)), sysReqs = rs.list, reqDone = rs.done, reqRate = rs.rateText;
 
-      let totDeliv = 0, totDelivDone = 0;
-      const roundCells = activeRounds.map(rnd => {
-        const list = deliverablesData.filter(d => d.system === sys && d.round === rnd);
-        const done = list.filter(d => d.status === "보완완료").length;
-        totDeliv += list.length;
-        totDelivDone += done;
-        return `${done} / ${list.length}건`;
-      });
-      const delivRate = Metrics.pctText(totDelivDone, totDeliv);
+      const sysDeliv = deliverablesData.filter(d => d.system === sys);
+      const roundCells = activeRounds.map(rnd => { const n = Metrics.delivStats(sysDeliv, [rnd]); return `${n.done} / ${n.total}건`; });
+      const delivRate = Metrics.delivStats(sysDeliv, activeRounds).rateText;
 
       const vs = Metrics.vocStats(vocData.filter(v => v.system === sys)), sysVocs = vs.list, vocDone = vs.done, vocRate = vs.rateText;
 
@@ -326,13 +315,8 @@ const ReportExporter = {
     });
 
     const delivStats = activeRounds.map(rnd => {
-      const items = deliverablesData.filter(d => d.round === rnd);
-      const done = items.filter(d => d.status === "보완완료").length;
-      const rev = items.filter(d => d.status === "검토요청").length;
-      const ing = items.filter(d => d.status === "작성중").length;
-      const rdy = items.filter(d => d.status === "작성전").length;
-      const rate = Metrics.pctText(done, items.length);
-      return [rnd, items.length, done, rev, ing, rdy, rate];
+      const n = Metrics.delivStats(deliverablesData, [rnd]);
+      return [rnd, n.total, n.done, n.review, n.draft, n.ready, n.rateText];
     });
 
     return {

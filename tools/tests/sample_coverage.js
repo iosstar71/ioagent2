@@ -7,6 +7,8 @@
 "use strict";
 const path = require("path");
 const Sample = require(path.join(__dirname, "..", "build_sample.js"));
+// 자르는 규칙이 쓰는 날짜 도움 함수 (앱에서는 전역)
+globalThis.DayUtil = new Function(require("fs").readFileSync(path.join(__dirname, "..", "..", "static", "js", "common", "day-util.js"), "utf8") + ";return DayUtil;")();
 const Timeline = require(path.join(__dirname, "..", "..", "static", "js", "core", "sample-timeline.js"));
 
 // 앱이 프로젝트를 열 때와 같은 순서로 계산 (load = run_unit.js 의 엔진 불러오기)

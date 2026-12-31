@@ -24,10 +24,8 @@ var SimpleEnhancements = {
 
   _dday(dueStr) {
     if (!dueStr) return { text: "-", overdue: false, diff: 999 };
-    const t0 = new Date(this._today() + "T00:00:00");
-    const t1 = new Date(dueStr.slice(0, 10) + "T00:00:00");
-    if (isNaN(t1.getTime())) return { text: dueStr, overdue: false, diff: 999 };
-    const diff = Math.round((t1 - t0) / 86400000);
+    const diff = DayUtil.diff(this._today(), dueStr);
+    if (diff === null) return { text: dueStr, overdue: false, diff: 999 };
     if (diff < 0) return { text: `D+${Math.abs(diff)} (지연)`, overdue: true, diff };
     if (diff === 0) return { text: "D-Day", overdue: false, diff: 0 };
     return { text: `D-${diff}`, overdue: false, diff };
@@ -43,7 +41,7 @@ var SimpleEnhancements = {
       const items = Array.isArray(m.actionItems) ? m.actionItems : (Array.isArray(m.actions) ? m.actions : []);
       items.forEach((a, idx) => {
         if (!a || Metrics.isDel(a)) return;
-        const done = !!(a.done || Metrics.isDone(a) || a.status === "DONE");
+        const done = Metrics.isDone(a);
         const due = a.dueDate || "";   // 예정일을 적지 않은 것은 지연으로 세지 않음 (Action Item 화면과 같음)
         const dd = this._dday(due);
         list.push({
@@ -57,7 +55,7 @@ var SimpleEnhancements = {
           owner: Who.name(a.owner) || "-",
           dueDate: due,
           dd,
-          done,
+          done, status: a.status || "",
           statusText: done ? "완료" : "미결",
           note: a.note || a.content || ""
         });
@@ -80,7 +78,7 @@ var SimpleEnhancements = {
 
   updateActionBadge() {
     const all = this.collectAllActions();
-    const openCnt = all.filter(x => !x.done).length;
+    const openCnt = Metrics.countOf(all).open;
     const badge = document.getElementById("smMtOpenBadge");
     if (badge) {
       badge.textContent = String(openCnt);
@@ -113,11 +111,10 @@ var SimpleEnhancements = {
     const inScope = (sys) => isAll || !ownSet || !sys || sys === "ALL" || sys === "공통" || ownSet.has(sys);
 
     const delayed = wbsData.filter(t => t && t.isLeaf && inScope(t.system) && WBSEngine.getTaskStatus(t, today).code === "delayed");
-    const openActs = this.collectAllActions().filter(a => !a.done && inScope(a.system));
-    const openReqs = (reqMasterData).filter(r => r && inScope(r.system) && !Metrics.isDone(r) && !Metrics.isDel(r));
-    const addedReqs = openReqs.filter(r => r.origin === "추가").length;
+    const openActs = Metrics.countOf(this.collectAllActions()).openList.filter(a => inScope(a.system));
+    const openReqs = Metrics.countOf(reqMasterData).openList.filter(r => inScope(r.system)), addedReqs = Metrics.reqStats(openReqs).added;
     const openVocs = Metrics.vocOpen(vocData.filter(v => v && inScope(v.system)));
-    const openDefs = Metrics.defectStats(defectData, today).list.filter(d => inScope(d.system) && !Metrics.defectDone(d));
+    const openDefs = Metrics.defectStats(defectData, today).openList.filter(d => inScope(d.system));
 
     const lines = [];
     if (delayed.length) lines.push(`[WBS 지연 ${delayed.length}건] ` + delayed.slice(0, 3).map(t => `${t.system || ""} ${t.name}(${Metrics.f1(t.aProg ?? t.pProg ?? 0)}%)`).join(" / "));
@@ -199,7 +196,7 @@ var SimpleEnhancements = {
         sum: `계획 진척 ${Metrics.f1(m.totalPlan)}%  ·  실적 진척 ${Metrics.f1(m.totalActual)}%  ·  달성률 ${Metrics.rateText(m.achieveRate)}  ·  지연 Task ${WeeklyExport.delayedCount(m)}건`,
         cols: [["서브시스템", 2.4], ["Task 수", 1.4], ["계획 진척", 1.6], ["실적 진척", 1.6], ["진척 편차", 1.6], ["달성률", 1.6], ["지연 Task", 1.4]],
         rows: m.subsystemRows.map(r => {
-          const g = parseFloat(r[7]) - parseFloat(r[6]), rate = Metrics.achv(parseFloat(r[6]), parseFloat(r[7])), late = parseInt(r[9], 10) || 0;
+          const { gap: g, rate, late } = WBSEngine.rowProgress(r);
           return [{ text: r[1], bold: true }, `${r[5]}건`, r[6], r[7], gap(g), { text: Metrics.rateText(rate), rate }, { text: `${late}건`, bad: late > 0 }];
         })
       };
@@ -225,13 +222,13 @@ var SimpleEnhancements = {
       return {
         title: "요구사항(REQ) 추진 현황", sum: `요구사항 총 ${s.total}건 (추가 ${s.added}건)  ·  완료 ${s.done}건  ·  완료율 ${s.rateText}`,
         cols: [["ID", 1.3], ["서브시스템", 1.1], ["구분", 0.7], ["유형", 1.0], ["요구사항", 4.6, "l"], ["우선순위", 0.9], ["상태", 0.9]],
-        rows: s.list.map(r => [r.id, r.system || "-", r.origin === "추가" ? "추가" : "초기", r.type || "-", r.name || "-", r.priority || "-", r.status || "진행전"])
+        rows: s.list.map(r => [r.id, r.system || "-", ReqList.originOf(r), r.type || "-", r.name || "-", r.priority || "-", r.status || "진행전"])
       };
     },
     voc() {
       const s = Metrics.vocStats(vocData);
       return {
-        title: "VOC 접수 및 처리 현황", sum: `VOC 총 ${s.total}건  ·  처리 완료 ${s.done}건  ·  처리율 ${Metrics.pctText(s.done, s.total)}  ·  미조치 ${Metrics.vocOpen(vocData).length}건`,
+        title: "VOC 접수 및 처리 현황", sum: `VOC 총 ${s.total}건  ·  처리 완료 ${s.done}건  ·  처리율 ${s.rateText}  ·  미조치 ${s.open}건`,
         cols: [["ID", 1.3], ["서브시스템", 1.1], ["판정", 1.0], ["VOC 제목", 4.6, "l"], ["요청자", 1.4], ["상태", 0.9]],
         rows: vocData.filter(v => v && !Metrics.isDel(v)).map(v => [v.id, v.system || "-", Metrics.judgeOf(v), v.title || "-", Who.name(v.requester) || "-", v.status || "진행전"])
       };
@@ -239,13 +236,13 @@ var SimpleEnhancements = {
     defects() {
       const s = Metrics.defectStats(defectData, DayUtil.rep());
       return {
-        title: "테스트 결함 현황 (판정 · 조치율)", sum: `전체 ${s.total}건  ·  미결 ${s.open}건  ·  결함(심각) 미결 ${s.severeOpen}건  ·  조치율 ${Metrics.pctText(s.total - s.open, s.total)}`,
+        title: "테스트 결함 현황 (판정 · 조치율)", sum: `전체 ${s.total}건  ·  미결 ${s.open}건  ·  결함(심각) 미결 ${s.severeOpen}건  ·  조치율 ${s.rateText}`,
         cols: [["ID", 1.0], ["서브시스템", 1.1], ["테스트 단계", 1.2], ["결함 제목", 3.9, "l"], ["요청자", 1.2], ["접수일", 1.1], ["판정", 1.1], ["처리상태", 0.9]],
         rows: s.list.map(d => [d.id, d.system || "-", d.testStage || "-", d.title || "-", Who.name(d.requester) || "-", d.regDate || "-", Metrics.defectJudgeOf(d), DefectList._getDefectStatus(d)])
       };
     },
     patch() {
-      const all = PatchList._list(), done = all.filter(r => Metrics.isDone(r)).length, pend = all.filter(r => PatchList.pending(r)).length;
+      const all = PatchList._list(), done = Metrics.countOf(all).done, pend = all.filter(r => PatchList.pending(r)).length;
       return {
         title: "패치 실적 및 계획 현황", sum: `패치 총 ${all.length}건  ·  완료 ${done}건  ·  진행전 ${pend}건  ·  보류/취소 ${all.length - done - pend}건`,
         cols: [["ID", 1.0], ["패치일자", 1.1], ["서브시스템", 1.1], ["패치 내용", 4.4, "l"], ["패치대상", 1.4], ["상태", 0.8], ["출처", 1.2]],
@@ -253,11 +250,11 @@ var SimpleEnhancements = {
       };
     },
     meeting() {
-      const acts = SimpleEnhancements.collectAllActions(), open = acts.filter(a => !a.done);
+      const n = Metrics.countOf(SimpleEnhancements.collectAllActions());
       return {
-        title: "회의 미결 Action Item 현황", sum: `전체 Action Item ${acts.length}건  ·  미결 ${open.length}건  ·  완료 ${acts.length - open.length}건`, empty: "미결 Action Item 이 없습니다.",
+        title: "회의 미결 Action Item 현황", sum: `전체 Action Item ${n.total}건  ·  미결 ${n.open}건  ·  완료 ${n.done}건`, empty: "미결 Action Item 이 없습니다.",
         cols: [["서브시스템", 1.1], ["출처 회의", 2.7, "l"], ["Action Item", 3.8, "l"], ["담당자", 1.2], ["완료 예정일", 1.1], ["D-Day", 1.1]],
-        rows: open.map(a => [a.system, a.meetingTitle, a.title, a.owner, a.dueDate || "-", { text: a.dd.text, bad: a.dd.overdue }])
+        rows: n.openList.map(a => [a.system, a.meetingTitle, a.title, a.owner, a.dueDate || "-", { text: a.dd.text, bad: a.dd.overdue }])
       };
     }
   },

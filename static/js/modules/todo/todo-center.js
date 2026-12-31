@@ -80,7 +80,7 @@ var TodoCenter = {
     const wkStart = wk ? (wk.start || wk.startDate || wk[0]) : DayUtil.addDays(today, -6);
     return {
       open: open.length,
-      late: open.filter(t => t.dueDate && t.dueDate < today).length,
+      late: open.filter(t => Metrics.isPast(t.dueDate, today)).length,
       today: open.filter(t => t.dueDate === today).length,
       soon: open.filter(t => t.dueDate && t.dueDate > today && t.dueDate <= soon).length,
       doneWeek: this.todos().filter(t => t.done && t.doneAt && t.doneAt >= wkStart).length

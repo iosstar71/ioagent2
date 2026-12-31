@@ -50,7 +50,7 @@ Object.assign(ExecDeck.SLIDES, {
             }
           });
           // 미결 결함은 심각한 것부터 4건 (전체 목록은 테스트 결함 현황 장)
-          const openDefs = allDefs.filter(d => !Metrics.defectDone(d)).sort((a, b) => (Metrics.defectJudgeOf(b) === "결함(심각)") - (Metrics.defectJudgeOf(a) === "결함(심각)"));
+          const openDefs = Metrics.countOf(allDefs).openList.slice().sort((a, b) => (Metrics.defectJudgeOf(b) === "결함(심각)") - (Metrics.defectJudgeOf(a) === "결함(심각)"));
           openDefs.slice(0, 4).forEach(d => {
             const j = Metrics.defectJudgeOf(d);
             const isSev = j === "결함(심각)";
@@ -69,7 +69,7 @@ Object.assign(ExecDeck.SLIDES, {
           if (msList.length) {
             els.push(R(mx + 0.34, by + 0.54, 0.018, Math.max(0.2, (msList.length - 1) * msH), CLR.LINE_D));
             msList.forEach((ms, i) => {
-              const my = by + 0.44 + i * msH - (msH < 0.3 ? 0.08 : 0), dd = ms.date ? Math.ceil((new Date(ms.date) - new Date(refDate)) / 86400000) : 0, done = dd < 0;
+              const my = by + 0.44 + i * msH - (msH < 0.3 ? 0.08 : 0), dd = ms.date ? DayUtil.diff(refDate, ms.date) : 0, done = dd < 0;
               els.push(R(mx + 0.28, my + 0.09, 0.14, 0.14, done ? "6B7280" : (dd <= 14 ? CLR.RED : CLR.DIV_L), { shape: "ellipse", line: "FFFFFF" }));
               els.push(T(mx + 0.50, my + 0.02, 0.90, 0.28, [p(String(ms.date || "").slice(2).replace(/-/g, "."), TYPO.BODY, { color: CLR.SUB })], { anchor: "ctr" }));
               els.push(T(mx + 1.18, my + 0.02, mw - 1.96, 0.28, this.fit([p(ms.name, TYPO.BODY, { bold: true, color: CLR.INK })], mw - 1.96, 0.28), { anchor: "ctr" }));
@@ -140,7 +140,7 @@ Object.assign(ExecDeck.SLIDES, {
         if (!Metrics.isDone(st)) { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
       });
       const d = { total: allDefs.length, open, severeOpen, undecided: byJudge["미판정"] || 0, rateText: Metrics.pctText(allDefs.length - open, allDefs.length), byJudge, openByJudge };
-      const openDefs = allDefs.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x))));
+      const openDefs = Metrics.countOf(allDefs).openList;
       const baseDefTitle = `테스트 결함 현황 — 전체 ${d.total}건 · 미결 ${d.open}건 · 조치율 ${d.rateText}`;
       // 카드 없이 표만 (전체 · 미결 · 조치율은 제목에) — 첫 장도 다음 장과 같은 14줄
       const DEF_ROWS = 14, defPages = [];

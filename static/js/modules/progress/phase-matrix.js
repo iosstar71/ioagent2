@@ -30,8 +30,7 @@ const PhaseMatrix = {
   _sysRowHtml(sys, sum) {
     const meta = subsystemsMeta.find(m => m.name === sys) || { type: "SDLC" };
     const domain = WBSEngine.getSubsystemDomain(sys);
-    const { plan: wP, actual: wA } = WBSEngine.sysProgress(sys);
-    const wRate = Metrics.achv(wP, wA);
+    const { plan: wP, actual: wA, rate: wRate } = WBSEngine.sysProgress(sys);
 
     const mgmt = WBSEngine.isMgmtSystem(sys);   // 사업관리(PMO)는 요구사항이 없음 → "-" (합계에도 안 넣음)
     const rs = Metrics.reqStats(mgmt ? [] : reqMasterData.filter(r => r.system === sys)), sReqs = rs.list, rPrg = rs.prog, rCmp = rs.done, rRate = rs.rateText;
@@ -101,42 +100,26 @@ const PhaseMatrix = {
     </tr>`;
   },
 
-  // 단계별 진척표의 서브시스템 한 줄 — 단계 합계 · 전체 합계는 totalStats 에 더함
-  _phaseRowHtml(sys, phases, totalStats, sysW) {
+  // 단계별 진척표의 서브시스템 한 줄 — 소계 줄이 합칠 값은 totalStats 에 모음 (WBSEngine.mixProgress)
+  _phaseRowHtml(sys, phases, totalStats) {
     const domain = WBSEngine.getSubsystemDomain(sys);
-    const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf), part = WbsWeight.sysLeafShares(sys);
+    const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
 
     let phTds = "";
     phases.forEach(ph => {
       const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));
-      let pAvg = 0, aAvg = 0;
-      if (phTasks.length > 0) {
-        const v = WBSEngine.leafProgress(phTasks, part), eSum = phTasks.reduce((n, t) => n + (part.get(t) || 0), 0);
-        pAvg = v.p; aAvg = v.a;
-        // 단계 합계는 서브시스템 가중치를 곱해 합침 (서브시스템 안에서는 그 단계의 몫) — 아직 계획 전(계획 0 · 실적 0)인 칸은 합계에서 뺌
-        if (!(pAvg <= 0 && aAvg <= 0)) {
-          totalStats[ph.key].p += v.raw.p * eSum * sysW;
-          totalStats[ph.key].a += v.raw.a * eSum * sysW;
-          totalStats[ph.key].w += eSum * sysW;
-        }
-      }
+      const { plan: pAvg, actual: aAvg, rate, raw: phRaw } = WBSEngine.leafProgress(phTasks);
+      if (phTasks.length) totalStats[ph.key].push({ sys, raw: phRaw, part: WBSEngine.partSum(phTasks) });
       if (pAvg <= 0 && aAvg <= 0) { phTds += `<td class="rate-na">-</td><td class="rate-na">-</td><td class="rate-na">-</td>`; return; }   // 계획 전
-      const rate = Metrics.achv(pAvg, aAvg);
       // 칸 아래: 지연 Task 수 · 기준선 대비 밀린 일수 (누르면 그 단계 Task 를 WBS 에서)
       const iss = WBSEngine.phaseIssues(phTasks, projectConfig.reportDate, t => Baseline.varOf(t, projectConfig));
       phTds += `<td>${Metrics.f1(pAvg)}%</td><td><strong>${Metrics.f1(aAvg)}%</strong></td><td class="pm-cell ${PhaseView.rateCls(rate)}" data-click="PhaseView.openWbs" data-click-args="${UiEvents.args(sys, ph.name)}" title="${escapeAttr(I18N.tf("{s} · {p} Task 를 WBS 에서 보기", { s: sys, p: ph.name }))}">${Metrics.rateText(rate)}${PhaseView.issueHtml(iss)}</td>`;
     });
 
-    const { plan: rootP, actual: rootA, raw } = WBSEngine.sysProgress(sys);
-    const rootRate = Metrics.achv(rootP, rootA);
-    const rootNA = rootP <= 0 && rootA <= 0;   // 계획 전: "-" 로 표시하고 합계에서 뺌
+    const { plan: rootP, actual: rootA, rate: rootRate, raw } = WBSEngine.sysProgress(sys);
+    const rootNA = rootP <= 0 && rootA <= 0;   // 계획 전: "-" 로 표시 (합계에는 0% 로 들어감)
 
-    // 전체 = 서브시스템 진척률 × 서브시스템 가중치 (기준정보)
-    if (!rootNA) {
-      totalStats.all.p += raw.p * sysW;
-      totalStats.all.a += raw.a * sysW;
-      totalStats.all.w += sysW;
-    }
+    totalStats.all.push({ sys, raw });
 
     return `
       <tr>
@@ -154,17 +137,11 @@ const PhaseMatrix = {
   _phaseTotalHtml(spec, totalStats) {
     let sumPhTds = "";
     spec.phases.forEach(ph => {
-      if (!totalStats[ph.key].w) { sumPhTds += `<td class="rate-na">-</td><td class="rate-na">-</td><td class="rate-na">-</td>`; return; }
-      const totW = totalStats[ph.key].w || 1;
-      const totP = WBSEngine.roundProg(totalStats[ph.key].p / totW);
-      const totA = WBSEngine.roundProg(totalStats[ph.key].a / totW);
-      const totRate = Metrics.achv(totP, totA);
+      const { plan: totP, actual: totA, rate: totRate } = WBSEngine.mixProgress(totalStats[ph.key]);
+      if (totP <= 0 && totA <= 0) { sumPhTds += `<td class="rate-na">-</td><td class="rate-na">-</td><td class="rate-na">-</td>`; return; }
       sumPhTds += `<td>${Metrics.f1(totP)}%</td><td><strong>${Metrics.f1(totA)}%</strong></td><td class="u-bold ${PhaseView.rateCls(totRate)}">${Metrics.rateText(totRate)}</td>`;
     });
-    const allW = totalStats.all.w || 1;
-    const allP = WBSEngine.roundProg(totalStats.all.p / allW);
-    const allA = WBSEngine.roundProg(totalStats.all.a / allW);
-    const allRate = Metrics.achv(allP, allA);
+    const { plan: allP, actual: allA, rate: allRate } = WBSEngine.mixProgress(totalStats.all);
 
     return `
       <tr class="matrix-total-row">
@@ -181,10 +158,9 @@ const PhaseMatrix = {
   _groupHtml({ kind, spec, systems }, sIdx) {
     const topThs = spec.phases.map(p => `<th colspan="3" class="col-phase sdlc-ph ${sIdx === 0 ? "" : "sdlc-ph-alt"}" data-i18n-skip>${escapeHtml(p.name)} (${p.weight}%)</th>`).join("");
     const subThs = spec.phases.map(() => `<th>계획</th><th>실적</th><th>달성률</th>`).join("");
-    const totalStats = { all: { p: 0, a: 0, w: 0 } };
-    spec.phases.forEach(ph => { totalStats[ph.key] = { p: 0, a: 0, w: 0 }; });
-    const shares = WBSEngine.sysShares(systems);   // 묶음 안에서의 몫 — 종합 진척률과 같은 계산 (가중치 0 · 사업관리 제외 설정)
-    const rowsHtml = systems.map((sys, i) => this._phaseRowHtml(sys, spec.phases, totalStats, shares[i])).join("") + this._phaseTotalHtml(spec, totalStats);
+    const totalStats = { all: [] };
+    spec.phases.forEach(ph => { totalStats[ph.key] = []; });
+    const rowsHtml = systems.map(sys => this._phaseRowHtml(sys, spec.phases, totalStats)).join("") + this._phaseTotalHtml(spec, totalStats);
     return `
       <div class="u-mb-16">
         <div class="pm-group-head${sIdx === 0 ? "" : " alt"}">
@@ -233,8 +209,7 @@ function renderPhaseMatrix() {
   const sum = { req: 0, reqAdd: 0, reqProg: 0, reqDone: 0, voc: 0, vocUnd: 0, vocOpen: 0, vocDone: 0, def: 0, defOpen: 0, defSev: 0, defDone: 0 };
   const rowsHtml = allSystems.map(sys => PhaseMatrix._sysRowHtml(sys, sum)).join("");
   const selRoots = wbsData.filter(d => d.level === 1 && allSystems.includes(d.system));
-  const { plan, actual } = selRoots.length ? WBSEngine.weightedProgress(selRoots) : { plan: 0, actual: 0 };
-  const avg = { plan, actual, rate: Metrics.achv(plan, actual) };
+  const avg = WBSEngine.weightedProgress(selRoots);
   intTbody.innerHTML = rowsHtml + PhaseMatrix._totalRowHtml(allSystems, avg, sum);
 
   // 단계별 진척: 서브시스템 유형(SDLC · 개선과제)마다 한 표

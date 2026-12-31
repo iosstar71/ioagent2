@@ -289,13 +289,13 @@ var SecFold = {
     const tz = cfg.timezone || "";
     this.setBrief("msBrief_basic", [pStart && pEnd ? `${esc(pStart)} ~ ${esc(pEnd)}` : "", tz ? esc(tz) : ""].filter(Boolean).join(" · "));
     const miles = Array.isArray(cfg.milestones) ? cfg.milestones : [];
-    const mileDone = miles.filter(m => m && Metrics.isDone(m)).length;
+    const mileDone = Metrics.countOf(miles).done;
     this.setBrief("msBrief_mile", miles.length ? `${miles.length}건${mileDone ? ` · 완료 ${mileDone}` : ""}` : "등록 0건");
     // 2) 서브시스템 탭
     const doms = Array.isArray(cfg.domains) ? cfg.domains : [];
     this.setBrief("msBrief_domain", `${doms.length}개${doms.length ? ` (${esc(doms.slice(0, 3).join(", "))}${doms.length > 3 ? "…" : ""})` : ""}`);
     const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
-    const wSum = Math.round(subs.reduce((a, s) => a + (parseFloat(s && s.weight) || 0), 0) * 10) / 10;
+    const wSum = Metrics.weightSum(subs);
     this.setBrief("msBrief_subsys", `${subs.length}개 · 가중치 합계 ${wSum === 100 ? `${wSum}%` : `<span class="wr-brief-warn">${wSum}%</span>`}`);
     const procs = WBSEngine.getActiveSdlcList();
     this.setBrief("msBrief_proc", `활성 ${procs.length}개 유형`);

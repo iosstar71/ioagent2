@@ -116,7 +116,7 @@ MilestoneDeck.BASE = {
     const els = head16("3. 종합 현황 대시보드 (Executive Summary)", km);
     const kpis = [
       ["전체 계획 진척률", `${Metrics.f1(c.totalPlan)}%`, `기준일 ${c.refDate}`, CLR.INK],
-      ["전체 실적 진척률", `${Metrics.f1(c.totalAct)}%`, `완료 ${c.doneTasks} / 진행 ${c.progTasks} / 총 ${c.totalTasks}`, CLR.BLUE],
+      ["전체 실적 진척률", `${Metrics.f1(c.totalAct)}%`, `완료 ${c.taskN.done} / 진행 ${c.taskN.prog + c.taskN.late} / 총 ${c.taskN.total}`, CLR.BLUE],
       ["계획 대비 달성률", Metrics.rateText(c.totalRate), c.totalRate === null ? "계획 전" : totalLv === "ok" ? `정상 기준(${Metrics.rateRule(projectConfig).ok}%↑) 충족` : "만회 대책 필요", totalLv === "ok" ? CLR.OK_FG : totalLv === "warn" ? CLR.ORG : CLR.RED],
       ["핵심 지연 과업", `${c.allDelayed.length}건`, c.allDelayed.length ? "집중 만회 관리 대상" : "지연 과업 없음", c.allDelayed.length ? CLR.RED : CLR.OK_FG],
       ["미결 테스트 결함", `${c.allDefsOpen.length}건`, `전체 VOC ${c.vocs.length}건 관리`, c.allDefsOpen.length ? CLR.ORG : CLR.OK_FG]
@@ -147,7 +147,7 @@ MilestoneDeck.BASE = {
       if (last >= c.endDate) { ends.push(c.endDate); break; }
       ends.push(last);
     }
-    const pts = WbsWeight.curve(ends, c.refDate);
+    const pts = WBSEngine.curve(ends, c.refDate);
     const planPts = pts.map(v => [xOf(v.date), 1 - v.plan / 100]);
     const actPts = pts.filter(v => v.actual !== null).map(v => [xOf(v.date), 1 - Math.min(100, v.actual) / 100]);
     if (c.refDate > c.startDate && c.refDate < c.endDate) actPts.push([xOf(c.refDate), 1 - Math.min(100, c.totalAct) / 100]);
@@ -163,7 +163,7 @@ MilestoneDeck.BASE = {
       `${s.reqsDone}/${s.reqs.length}${s.crCnt ? `+CR${s.crCnt}` : ""}`, `VOC${s.vocs.length}/결${s.defsOpen}`, s.status
     ], "개 서브시스템");
     matRows.push(["합계 / 전체", "100%", `${Metrics.f1(c.totalPlan)}%`, `${Metrics.f1(c.totalAct)}%`, Metrics.rateText(c.totalRate), `${c.allDelayed.length}건`,
-      `${c.reqs.filter(r => Metrics.isDone(r)).length}/${c.reqs.length}`, `VOC${c.vocs.length}/결${c.allDefsOpen.length}`, { ok: "정상", warn: "주의", bad: "지연" }[totalLv]]);
+      `${c.reqN.done}/${c.reqN.total}`, `VOC${c.vocs.length}/결${c.allDefsOpen.length}`, { ok: "정상", warn: "주의", bad: "지연" }[totalLv]]);
     drawTable(els, 6.40, 2.44, 6.58, 3.32, ["서브시스템", "가중치", "계획", "실적", "달성률", "지연", "요건(완/전)", "VOC/결함", "상태"],
       matRows, [1.20, 0.55, 0.52, 0.52, 0.64, 0.52, 0.90, 1.05, 0.68], { size: 7.4, highlightCol: 8 });
 
@@ -235,16 +235,16 @@ MilestoneDeck.BASE = {
   // 전사 요구사항 · VOC · 품질(결함) 현황
   reqvoc(K) {
     const { c, CLR, R, T, p, linesP, secHead, head16, drawTable, slides, cut, restText, restHead } = K;
-    const km = `요구사항 ${c.reqs.length}건(완료 ${c.reqs.filter(r => Metrics.isDone(r)).length}, 진행 ${c.reqs.filter(r => Metrics.isProg(r)).length}) · 현업 VOC ${c.vocs.length}건 · 미결 결함 ${c.allDefsOpen.length}건 관리 현황`;
+    const km = `요구사항 ${c.reqN.total}건(완료 ${c.reqN.done}, 진행 ${c.reqN.prog}) · 현업 VOC ${c.vocs.length}건 · 미결 결함 ${c.allDefsOpen.length}건 관리 현황`;
     const els = head16("5. 전사 요구사항 · 현업 VOC · 품질(결함) 현황", km);
     secHead(els, 0.35, 1.12, 6.15, "서브시스템별 요구사항 및 변경(CR) 현황", { badge: "요구사항 자동" });
     const rRows = cut(c.subStats, 6, s => [
       s.code, String(s.reqs.length), String(s.reqsDone), String(s.reqsProg),
-      String(Math.max(0, s.reqs.length - s.reqsDone - s.reqsProg)), String(s.crCnt),
+      String(s.reqsWait), String(s.crCnt),
       s.reqs.slice(0, 2).map(r => r.name).concat(restText(s.reqs, 2) || []).join(" / ") || "-"
     ], "개 서브시스템");
-    rRows.push(["합계", String(c.reqs.length), String(c.reqs.filter(r => Metrics.isDone(r)).length), String(c.reqs.filter(r => Metrics.isProg(r)).length),
-      String(c.reqs.filter(r => !Metrics.isDone(r) && !Metrics.isProg(r)).length), String(c.subStats.reduce((a, b) => a + b.crCnt, 0)), "삭제·중복 항목 제외 기준"]);
+    rRows.push(["합계", String(c.reqN.total), String(c.reqN.done), String(c.reqN.prog),
+      String(c.reqN.wait), String(c.reqN.added), "삭제·중복 항목 제외 기준"]);
     drawTable(els, 0.35, 1.40, 6.15, 2.35, ["파트", "전체", "완료", "진행", "대기/보류", "CR", "주요 요구사항"],
       rRows, [0.75, 0.45, 0.45, 0.45, 0.68, 0.42, 2.95], { aligns: ["ctr", "ctr", "ctr", "ctr", "ctr", "ctr", "l"], size: 7.4 });
 

@@ -56,7 +56,7 @@
   | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 자료 칸 · 전역 이름을 바꾸면 여기도 고치고 `python tools/check_types.py` 오류 0 (개발 때만, 배포본에 안 들어감) |
   | 화면 설정(app.ini) | `conf/app.ini` → `python tools/app_config.py` 가 `static/js/config/app-config.js` 생성 |
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
-  | 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `modules/wbs/wbs-engine.js` (`WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
+  | **진척률 표준 계산 (한 곳)** · 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `modules/wbs/progress.js` (Task `taskProgress` · 서브시스템 `sysProgress` · 전체 `weightedProgress` · 묶음 `leafProgress` · 서브시스템 여럿 `mixProgress` · 날짜마다 `curve`, 몫 `WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
   | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 달성률 글자는 `rateText`(계획 0 = 「-」), 달성률의 정상 · 주의 · 지연은 `rateLevel(값, rateRule)` 만, 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
 | [Workgroup] 보관(사용 중지) 프로젝트 보기 전용 | 서버 `permission.require_active` (프로젝트를 바꾸는 API 는 모두 부름 — 시험 `test_64` 가 전수 확인), 화면 `ProjectContext.readOnly` |
 | 서브시스템 지우기(연결 자료까지) · 자료가 있는데 목록에서 빠지지 않게 · 이름 확인 | `modules/master/master-subsystem.js` (`SubsysMeta` — `remove` · `guard` · `nameError` · `usage`), 이름이 든 칸 찾기 · 바꾸기 · 지우기 `core/data-registry.js` (`SubsysData` — 칸은 `datasets.js` 의 `sys`) |
@@ -72,7 +72,7 @@
 | 프로젝트 내부 번호 · 임시 약칭 (겹치지 않게) | `ProjectContext.newId` (서버 `store.new_project_id`) · `ProjectCode.next` |
 | 폴더 파일에 쓰지 못한 수정 표시 (다음에 이어 씀 · 복원 지점) | `core/save-folder.js` (`SaveFolder._markLocal` · `_isLocal` · `_flushLocal`) |
 | 시험에서만 쓰는 도움 함수 | `tools/tests/e2e/test_kit.js` (`TestKit`) — 프로그램 소스에 두지 않음 |
-| 단계별 진척표 묶음 · 요구사항별 진척 (모든 유형) | 묶음 `WBSEngine.phaseGroups` · 가중 평균 `leafProgress` (`phase-map.js`), 상태 `Metrics.reqProgress`, 화면 · 스냅샷 `modules/progress/req-progress.js` (`ReqProgress`), 단계별 표 `phase-matrix.js` |
+| 단계별 진척표 묶음 · 요구사항별 진척 (모든 유형) | 묶음 `WBSEngine.phaseGroups` · 가중 평균 `leafProgress` (`progress.js`), 상태 `Metrics.reqProgress`, 화면 · 스냅샷 `modules/progress/req-progress.js` (`ReqProgress`), 단계별 표 `phase-matrix.js` |
 | VOC 판정 · 단계 · 결함 집계 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |
 | 날짜 칸 자판 입력 (다 쓰고 떠날 때 한 번 저장 — 모든 화면 공통) | `common/ui-events.js` (`DateTyping`) |
 | Gantt 실제 일정 선 · 이 화면에서만 바꾸는 비교 기준 | `gantt-renderer.js` (`actualSpan` · `_actualBar` · `_baseBars`), `baseline-ui.js` (`ganttView` — bStart · bEnd 만 다른 사본, 저장하지 않음) |
@@ -158,7 +158,15 @@
   예전 자료를 새 모양으로 바꾸는 코드는 `static/js/core/migrate.js` 에 단계로 넣고 `Migrate.VERSION` 을 올린다 (화면 코드에 "예전 값이면 …" 을 흩지 않는다).
 - **자료 정의**: 자료 묶음 · 필드를 바꾸면 `docs/DATA_MODEL.md` 를 함께 고친다.
 - **같은 정의는 한 곳**: 기본 SDLC · 개선과제 유형은 `WBSEngine.DEFAULT_SDLC_PRESETS` · `DEFAULT_REQ_PRESETS` 만. 상태 · 우선순위 목록도 복사하지 않고 읽어 쓴다.
-- **계산은 엔진에**: 진척률 · 가중치 · 지연 판정은 `wbs-engine.js` · `wbs-weight.js`, 달성률 · 비율 · 요구사항/VOC/산출물 건수 기준은 `modules/wbs/metrics.js`(`Metrics`). 화면 코드에서 비율 · 완료 기준을 새로 만들지 않는다. 계산을 고치면 `node tools/tests/unit/run_unit.js`(1초) 를 먼저 돌리고 시험 항목도 더한다.
+- **계산은 공통 파일에만 (2026-12-31 사용자: 「표준 수식은 항상 공통으로, 조건만 파라미터로」)** — 화면 · 보고서는 자료를 넘기고 받은 값을 그리기만 한다. 구조 검사(calc)가 직접 계산한 줄을 막음
+  | 계산 | 파일 |
+  |---|---|
+  | 진척률 · 달성률 · 차이(%p) · 가중치 합산 · 곡선 · Task 상태(지연 …) | `modules/wbs/progress.js` (결과 모양 `{ plan, actual, rate, gap, raw }` 하나) |
+  | 건수(전체 · 완료 · 진행 · 미결) · 기한 지남 · 마감 임박 · 완료 판정 · 비율 · 가중치 합 · MM · 서브시스템 상태 | `modules/wbs/metrics.js` (`countOf` · `reqStats` · `vocStats` · `defectStats` · `actionStats` · `delivStats` · `taskStats` · `isPast` · `sysStatus` …) |
+  | 날짜 사이 일수 · 근무일 수 · 날짜 더하기 · 읽기 | `common/day-util.js` (`diff` · `workDays` · `addDays` · `parse`) |
+  | 글자로 온 숫자 읽기 | `common/num-util.js` |
+  - 기준일 · 달력일/영업일 · 서브시스템 · 차수 같은 조건은 **인자로** 넘긴다. 조건이 다르다고 함수를 새로 만들지 않는다
+  - 새 숫자 = 공통 함수 + `run_unit.js` 항목 + `regress_check.js` 「one progress figure / one count everywhere」. **수식 · 기준은 스스로 정하지 않는다** — 계산 정답표(`docs/ops/계산정답표_*.xlsx`)와 `docs/HANDOFF.md` 의 확정 규칙대로, 바꿀 때는 먼저 사용자에게
 - **버전 주석 금지**: `[v3.9.0]` 같은 이력은 코드에 쓰지 않는다(커밋 · `RELEASE_NOTES.md` 에). 주석은 "왜 이렇게 하는지"만.
 - **문구**: 숫자 · 이름이 들어가는 화면 문장은 `I18N.tf("가중치 {n}%", { n })` 로 만들고 `i18n-en.js` 의 `templates` 에 같은 틀의 영어를 넣는다. 여러 조각을 이을 때는 조각마다 `<span>`.
 - **안 쓰는 코드 찾기**: 큰 정리 뒤에는 아무 데서도 부르지 않는 함수 · 메서드가 없는지 확인한다.

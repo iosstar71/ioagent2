@@ -108,7 +108,7 @@ var SdlcBoard = {
     }, { ok: "100으로 맞춤" });
   },
   sumHtml(phases) { const n = this.sumOf(phases); return `<span class="sb-sum ${n === 100 ? "is-ok" : "is-bad"}">${I18N.tf("가중치 합계 {n}%", { n })}</span>`; },
-  sumOf(phases) { return Math.round((phases || []).reduce((a, ph) => a + (parseFloat(ph.weight) || 0), 0) * 10) / 10; },
+  sumOf(phases) { return Metrics.weightSum(phases); },
   // 단계 표 (SDLC · 개선과제 같은 모양): 단계 · 가중치 · 계획 시작 · 계획 종료 · 프로젝트 기간 안 위치
   //  compact = 오른쪽 패널용 (위치 막대를 단계 이름 아래에)
   phaseTable(phases, fn, code, compact) {

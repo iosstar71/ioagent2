@@ -18,7 +18,7 @@ var SampleTimeline = {
 
   point(id) { return this.POINTS.find(p => p.id === id) || this.POINTS[1]; },
   _days(d, n) { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); },
-  _span(a, b) { return (new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 86400000; },
+  _span(a, b) { return DayUtil.diff(a, b); },
   // a(0%) → b(값) 사이의 날짜 비율
   _lerp(cut, a, b, va, vb) { const all = this._span(a, b); return all <= 0 ? vb : Math.round(va + (vb - va) * Math.max(0, Math.min(1, this._span(a, cut) / all))); },
 

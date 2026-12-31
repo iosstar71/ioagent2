@@ -715,7 +715,7 @@ function fillRowActualFromPlan(idx) {
   if (!task || !task.isLeaf) return;
   applyPlanToActual(task);
   rebuildAll();
-  showToast(`[${task.id} ${task.name}] 계획 진척률(${task.pProg}%)을 실적에 반영했습니다.${Number(task.aProg) >= 100 ? ` (실제 종료일 ${task.aEnd})` : ""}`);
+  showToast(`[${task.id} ${task.name}] 계획 진척률(${task.pProg}%)을 실적에 반영했습니다.${Metrics.taskDone(task) ? ` (실제 종료일 ${task.aEnd})` : ""}`);
 }
 
 // [실적 일괄 반영] 지금 조회한 Task 중 고칠 수 있는 것에서 계획 진척률이 0 보다 큰 최하위 Task 를 모두 반영 (규칙은 applyPlanToActual)

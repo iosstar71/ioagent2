@@ -25,9 +25,9 @@ var MilestoneDeck = {
     const wbs = (Array.isArray(wbsData)) ? wbsData : [];
     const reqs = (Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && !Metrics.isDel(r)) : [];
     const vocs = (Array.isArray(vocData)) ? vocData.filter(v => v && !Metrics.isDel(v)) : [];
-    const testDefs = (Array.isArray(defectData)) ? defectData.filter(v => Metrics.isTestDefect(v)) : [];
     const mtgs = (Array.isArray(meetingsData)) ? meetingsData : [];
     const refDate = cfg.reportDate || DayUtil.today();
+    const testDefs = Metrics.defectStats(defectData, refDate).list;   // 기준일까지 접수된 결함 (화면 · 주간보고와 같음)
     const startDate = cfg.projectStartDate || `${refDate.slice(0, 4)}-01-01`;
     const endDate = cfg.projectEndDate || `${refDate.slice(0, 4)}-12-31`;
     const projName = cfg.projectName || "프로젝트";
@@ -40,40 +40,29 @@ var MilestoneDeck = {
       const meta = subs.find(s => (s.name || s.code) === sys) || {};
       const lv1 = wbs.find(t => t.system === sys && t.level === 1);
       const leaves = wbs.filter(t => t.system === sys && t.isLeaf);
-      const { plan: pProg, actual: aProg, raw } = WBSEngine.sysProgress(sys, wbs);
-      const rate = Metrics.achv(pProg, aProg);
-      const delayed = leaves.filter(t => WBSEngine.getTaskStatus(t, refDate).code === "delayed");
+      const { plan: pProg, actual: aProg, rate, raw } = WBSEngine.sysProgress(sys, wbs);
+      const delayed = Metrics.taskStats(leaves, refDate).lateList;
       const sReqs = reqs.filter(r => r.system === sys);
-      const sReqsDone = sReqs.filter(r => Metrics.isDone(r)).length;
-      const sReqsProg = sReqs.filter(r => Metrics.isProg(r)).length;
-      const sCR = sReqs.filter(r => r.origin === "추가" || String(r.id || "").startsWith("CR-")).length;
+      const rs = Metrics.reqStats(sReqs);
       const sVocs = vocs.filter(v => v.system === sys);
       const sDefs = testDefs.filter(v => v.system === sys);   // 결함 = 테스트 결함 목록만
-      const sDefsOpen = sDefs.filter(v => !Metrics.defectDone(v)).length;
-      const sVocsDone = sVocs.filter(v => Metrics.isDone(v)).length;
-      const lv = Metrics.rateLevel(rate, Metrics.rateRule(cfg));
-      const status = (lv === "bad" || delayed.length >= 2) ? "지연" : (lv === "warn" || delayed.length >= 1 || sDefsOpen >= 1) ? "주의" : "정상";
+      const status = Metrics.sysStatus(rate, delayed.length, Metrics.rateRule(cfg));
       return {
         code: sys, domain: meta.domain || "-", weight: WBSEngine.sysWeightText(sys),
         pm: meta.pm || (lv1 && Who.name(lv1.owner)) || "-", desc: meta.desc || "",
-        pProg, aProg, raw, rate, delayed, reqs: sReqs, reqsDone: sReqsDone, reqsProg: sReqsProg, crCnt: sCR,
-        vocs: sVocs, vocsDone: sVocsDone, defs: sDefs, defsOpen: sDefsOpen, status
+        pProg, aProg, raw, rate, delayed, reqs: sReqs, reqsDone: rs.done, reqsProg: rs.prog, reqsWait: rs.wait, crCnt: rs.added,
+        vocs: sVocs, vocsDone: Metrics.countOf(sVocs).done, defs: sDefs, defsOpen: Metrics.countOf(sDefs).open, status
       };
     });
 
-    const shares = WBSEngine.sysShares(order);   // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
-    const totalPlan = WBSEngine.roundProg(subStats.reduce((s, x, i) => s + x.raw.p * shares[i], 0));
-    const totalAct = WBSEngine.roundProg(subStats.reduce((s, x, i) => s + x.raw.a * shares[i], 0));
-    const totalRate = Metrics.achv(totalPlan, totalAct);
+    const { plan: totalPlan, actual: totalAct, rate: totalRate } = WBSEngine.mixProgress(subStats.map(x => ({ sys: x.code, raw: x.raw })));   // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
     const allDelayed = subStats.flatMap(s => s.delayed);
-    const allDefsOpen = testDefs.filter(v => !Metrics.defectDone(v));
+    const allDefsOpen = Metrics.countOf(testDefs).openList;
 
     return {
       projName, fileCode, refDate, startDate, endDate, order, subs, subStats, wbs, reqs, vocs, mtgs, milestones,
       totalPlan, totalAct, totalRate, allDelayed, allDefsOpen,
-      totalTasks: wbs.length,
-      doneTasks: wbs.filter(t => Metrics.isDone(t)).length,
-      progTasks: wbs.filter(t => Metrics.isProg(t)).length
+      reqN: Metrics.reqStats(reqs), taskN: Metrics.taskStats(wbs.filter(t => t && t.isLeaf), refDate)   // Task 건수 = 최하위 Task (화면 · 주간보고와 같음)
     };
   },
 

@@ -12,7 +12,9 @@ Checks
      a named function longer than 150 lines, a source file longer than 800 lines (split by meaning, same object).
      Keep a line on purpose with  debt-ok: reason
   5. Button names (docs/BUTTON_NAMES.md), always 0: one word per use — no retired words on a button.
-  6. Definitions nothing uses (check_unused.py), always 0: CSS classes and variables, English dictionary entries, old names.
+  6. Calculations (CLAUDE.md 1-1), always 0: progress, rate, gap, percent, days between dates are computed only in the engine files
+     (modules/wbs/progress.js is the one place for progress). Screens and reports only draw what those functions return.
+  7. Definitions nothing uses (check_unused.py), always 0: CSS classes and variables, English dictionary entries, old names.
 Usage
   python tools/check_structure.py            check (counts that went down are written back as the new baseline)
   python tools/check_structure.py --report   print counts only
@@ -251,9 +253,40 @@ def button_errors():
     return out
 
 
+# 계산은 엔진 파일에만 — 화면 · 보고서가 진척률 · 달성률 · 차이 · 비율 · 날짜 차이를 스스로 셈하면 실패
+CALC_OK = {"modules/wbs/" + n + ".js" for n in ("progress", "wbs-engine", "wbs-weight", "metrics", "phase-map", "baseline")} | {"common/day-util.js"}
+CALC_P, CALC_A = r"(?:pProg|totalPlan|totalP|\w*[pP]lan)\b", r"(?:aProg|totalActual|totalA|\w*[aA]ctual)\b"
+_NUM = r"\)?(?: \|\| 0)?\)?"
+CALC = [
+    (re.compile(CALC_A + _NUM + r" ?[-/] ?\(*(?:parseFloat\(|Number\(|num\()?[\w.]*?" + CALC_P + "|" + CALC_P + _NUM + r" ?- ?\(*(?:parseFloat\(|Number\(|num\()?[\w.]*?" + CALC_A), "plan and actual put together here - take rate / gap from WBSEngine.progressOf · taskProgress · sysProgress"),
+    (re.compile(r"\breduce\(.*(?:pProg|aProg|\.plan\b|\.actual\b|\.raw\b|_adjPct)"), "progress added up here - use WBSEngine.weightedProgress · leafProgress · mixProgress"),
+    (re.compile(r"\b(?:Metrics\.achv|WBSEngine\.(?:planRaw|rawOf|roundProg|partOf|childWeights|splitShare|_result))\("), "a step of the progress formula called outside the engine - use the finished result of modules/wbs/progress.js"),
+    (re.compile(r"/ ?[\w.()]+\)* ?\* ?100\b(?!\) ?/ ?100)|\* ?100\)? ?/ ?(?!100\b|XF|zoom|z\b)[\w(]"), "own percentage - use Metrics.pct / pctText"),
+    (re.compile(r"/ ?(?:86400000|864e5)\b"), "own days between dates - use DayUtil.diff"),
+    (re.compile(r"\.filter\([^\n]*?(?:is(?:Done|Prog|Hold|Ready)|defectDone|taskDone|_DONE\.indexOf)\([^;\n]*?\)\.length|\b_?DONE\.indexOf\("), "own count of done / open rows - use Metrics.countOf · reqStats · vocStats · defectStats · actionStats · delivStats · taskStats"),
+    (re.compile(r"(?:dueDate|pEnd) ?< ?(?:this\._?)?(?:ref|rep|today)\w*\b"), "own overdue rule - use Metrics.isPast · actionLate · delivLate · vocLate · WBSEngine.getTaskStatus"),
+    (re.compile(r"(?:aProg|actual)\b\)?(?: \|\| 0\)?)? ?(?:>=|<|===) ?100\b"), "own rule for a finished Task - use Metrics.taskDone"),
+    (re.compile(r"\breduce\([^\n]*\.weight\b"), "weights added up here - use Metrics.weightSum"),
+]
+
+
+def calc_errors():
+    out = []
+    for base in (JS, ROOT / "workgroup" / "webapp" / "static" / "js"):
+        for p in sorted(base.rglob("*.js")):
+            rel = p.relative_to(base).as_posix()
+            if p.name in SKIP - {"vlist.js"} or rel in CALC_OK: continue
+            for i, l in enumerate(p.read_text(encoding="utf-8").split("\n")):
+                code = re.sub(r"(^|\s)//.*", "", l)
+                if "debt-ok" in l: continue
+                for rx, why in CALC:
+                    if rx.search(code): out.append(f"{p.relative_to(ROOT)}:{i + 1}: {why}"); break
+    return out
+
+
 def main():
     cur = counts()
-    errs = registry_errors() + quality_errors() + button_errors() + check_unused.errors()
+    errs = registry_errors() + quality_errors() + button_errors() + calc_errors() + check_unused.errors()
     if "--report" in sys.argv:
         print(json.dumps(cur, indent=1, ensure_ascii=False)); [print("  -", e) for e in errs]; return 0
     base = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else None

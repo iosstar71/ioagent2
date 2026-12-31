@@ -34,13 +34,13 @@ Object.assign(WBSEngine, {
   //   byId: ID → Task (없으면 data 로 만듦), missing = 자료에 없는 ID
   predCheck(task, data, reportDateStr, byId) {
     const map = byId || this.idMap(data);
-    const done = (parseFloat(task && task.aProg) || 0) >= 100;
+    const done = Metrics.taskDone(task);
     const list = this.preds(task).map(rel => {
       const id = rel.id, p = map.get(id);
       if (!p || p === task) return { id, type: rel.type, lag: rel.lag, missing: true, reasons: [] };
       const reasons = [];
       if (!done) {
-        const pDone = (parseFloat(p.aProg) || 0) >= 100;
+        const pDone = Metrics.taskDone(p);
         const pStarted = Metrics.taskStarted(p);
         if (!pDone && this.getTaskStatus(p, reportDateStr).code === "delayed") reasons.push("delayed");
         if (!task.predOk) {
@@ -91,8 +91,8 @@ Object.assign(WBSEngine, {
   predStatus(data, ref, opts) {
     const o = opts || {}, ahead = Number.isFinite(o.aheadDays) ? o.aheadDays : 14, chain = o.chainIds || new Set();
     const byId = this.idMap(data);
-    const diff = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
-    const done = t => (parseFloat(t.aProg) || 0) >= 100;
+    const diff = (a, b) => DayUtil.diff(a, b);
+    const done = t => Metrics.taskDone(t);
     const started = t => Metrics.taskStarted(t);
     const rank = { delayed: 0, notStarted: 1, chain: 2, started: 3, soon: 4 };
     const rows = [];

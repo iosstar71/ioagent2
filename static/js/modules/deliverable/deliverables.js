@@ -15,7 +15,7 @@ DelivList.render = function () {
 
 // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널은 목록 정의 표 LISTS.deliv) ----
 Object.assign(DelivList, {
-  chipOf(r) { return [r.status || "작성전", StatusChips._late(r.dueDate, !Metrics.delivWaiting(r)) ? "지연" : ""]; },
+  chipOf(r) { return [r.status || "작성전", Metrics.delivLate(r, DayUtil.rep()) ? "지연" : ""]; },
   PHASES() { return WBSEngine.delivPhaseOptions(); },   // 표준 산출물과 같은 단계 목록 (한 곳)
   // 단계 · 서브시스템을 고치면 그 유형의 표준 단계로 다시 연결 (고른 이름이 기준)
   put(r, k, v) { r[k] = v; if (k === "phase" || k === "system") { delete r.phaseKey; WBSEngine.fillDelivPhases([r]); } },

@@ -118,12 +118,12 @@ var WeeklyReportManager = {
   _taskStatus(t) { const s = WBSEngine.getTaskStatus(t, projectConfig.reportDate); return s.code === "ready" ? "계획" : s.label; },
   // 오래 밀린 Task: 계획종료일이 그 주 시작보다 앞인데 미완료
   isOverdue(task, wStart) {
-    return Boolean(task && (parseFloat(task.aProg) || 0) < 100 && task.pEnd && wStart && task.pEnd < wStart);
+    return !!task && !Metrics.taskDone(task) && Metrics.isPast(task.pEnd, wStart);
   },
   // 계획 종료일을 지난 날 수 — 그 주차의 마지막 날까지, 아직 끝나지 않은 주차는 기준일까지 (화면의 D+N 과 같음)
   overdueDays(task, weekEnd) {
     const wEnd = weekEnd > DayUtil.rep() ? DayUtil.rep() : weekEnd;
-    return Math.max(0, Math.round((new Date(wEnd + "T00:00:00") - new Date(task.pEnd + "T00:00:00")) / 86400000));
+    return Math.max(0, DayUtil.diff(task.pEnd, wEnd));
   },
 
   // 차주 표시 태스크: 계획시작일이 차주까지이고 금주까지 실적 미완료

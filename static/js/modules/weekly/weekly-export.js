@@ -78,7 +78,7 @@ var WeeklyExport = {
   },
   // 주차별 누적 계획 진척률 — 화면 S-커브 · 종합보고서와 같은 계산 (최하위 Task 기준)
   _planCurve() {
-    const weeks = WeeklyReportManager.getAllWeeks(), pts = WbsWeight.curve(weeks.map(w => w.endDate), "");
+    const weeks = WeeklyReportManager.getAllWeeks(), pts = WBSEngine.curve(weeks.map(w => w.endDate), "");
     return weeks.map((w, i) => ({ w: w.weekNum, label: String(w.startDate).slice(5).replace("-", "/"), p: pts[i].plan }));
   },
   _sdlc() {
@@ -165,7 +165,7 @@ var WeeklyExport = {
     const projName = d.projectName || projectConfig.projectName || "";
     const scopeLabel = W.scopeLabel(sc.scope, sc.value);
     const pct = v => `${Metrics.f1(v)}%`;
-    const rate = (saved, p, a) => Metrics.rateText(Metrics.savedRate(saved, p, a));
+    const rate = (saved, p, a) => Metrics.rateText(WBSEngine.progressOf(p, a, saved).rate);
     const basis = d.live ? `현재 자료 기준 (${d.reportDate || "-"})` : `작성 완료 시점 자료 (${d.takenAt})`;
     const T = (title, headers, widths, rows, line, empty) => ({ title, headers, widths, rows, line, empty: empty || "해당 항목 없음" });
 
@@ -218,9 +218,7 @@ var WeeklyExport = {
     // 4. 이슈 · 요구사항 · VOC
     const reqBySys = {};
     (d.reqs || []).filter(r => inScope(r.system) && !Metrics.isDel(r)).forEach(r => {   // 삭제 건은 완료율에서 뺌
-      const o = reqBySys[r.system] = reqBySys[r.system] || { tot: 0, add: 0, done: 0, prog: 0, hold: 0 };
-      o.tot++; if (r.origin === "추가") o.add++;
-      if (Metrics.isDone(r)) o.done++; else if (Metrics.isProg(r)) o.prog++; else if (Metrics.isHold(r)) o.hold++;
+      (reqBySys[r.system] = reqBySys[r.system] || []).push(r);
     });
     const scopeVocs = (d.vocs || []).filter(v => inScope(v.system));
     const openVocs = Metrics.vocOpen(scopeVocs), scopeDefs = d.defects.filter(x => inScope(x.system));
@@ -235,7 +233,7 @@ var WeeklyExport = {
       texts: [["주요 현안 및 지원 요청", rep.issuesNotes || "특이사항 없음"]].concat(vocTexts),
       tables: [
         T("서브시스템별 요구사항 진척", ["서브시스템", "전체", "추가", "진행", "완료", "보류", "완료율"], [16, 10, 10, 10, 10, 10, 10],
-          Object.keys(reqBySys).map(s => { const o = reqBySys[s]; return [s, `${o.tot}건`, `${o.add}건`, `${o.prog}건`, `${o.done}건`, `${o.hold}건`, Metrics.pctText(o.done, o.tot)]; }),
+          Object.keys(reqBySys).map(s => { const o = Metrics.reqStats(reqBySys[s]); return [s, `${o.total}건`, `${o.added}건`, `${o.prog}건`, `${o.done}건`, `${o.hold}건`, o.rateText]; }),
           r => `[${r[0]}] 요구사항 ${r[1]} (추가 ${r[2]}) 중 완료 ${r[4]} (완료율 ${r[6]}), 진행 ${r[3]}, 보류 ${r[5]}`, "요구사항 없음"),
         T("미완료 VOC · 결함", ["VOC ID", "서브시스템", "단계", "판정", "우선순위", "제목", "요청자", "목표일", "상태", "조치 내용"], [10, 11, 11, 9, 8, 30, 10, 11, 8, 32],
           openVocs.map(v => [v.id, v.system, v.stage || "", judged ? Metrics.judgeOf(v) : "", v.priority, v.title, Who.name(v.requester), v.dueDate, v.status, v.action]),

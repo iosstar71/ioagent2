@@ -198,7 +198,7 @@ var ProcessLib = {
   renderAdmin() {
     const card = (t, kind, idx) => {
       const ph = (t.phases || []).map((p, i) => `${i + 1}.<span data-i18n-skip>${escapeHtml(p.name)}</span>(${p.weight}%)`).join(" ➔ ");
-      const sum = (t.phases || []).reduce((a, p) => a + (parseFloat(p.weight) || 0), 0);
+      const sum = Metrics.weightSum(t.phases);
       return `<div class="step-card pl-card">
         <div class="pl-card-head">
           <div><strong data-i18n-skip>${escapeHtml(t.name)}</strong> <code>${escapeHtml(t.code)}</code></div>

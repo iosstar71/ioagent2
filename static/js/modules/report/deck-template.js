@@ -59,9 +59,7 @@ var DeckTemplate = {
     const c = (ExecDeck.collect) ? ExecDeck.collect(weekNum) : null;
     const refDate = (c && c.data && c.data.reportDate) || (projectConfig.reportDate) || DayUtil.today();
     const m = (c && c.m) || {};
-    const pVal = parseFloat(m.totalPlan) || 0;
-    const aVal = parseFloat(m.totalActual) || 0;
-    const gap = Math.round((aVal - pVal) * 10) / 10;
+    const { plan: pVal, actual: aVal, gap, rate } = WBSEngine.totalProgress(m);
 
     // 목록 · 건수는 다른 보고서와 같은 그 주차의 자료 (작성 완료한 주는 그때의 것)
     const data = c ? c.data : WeeklyExport.data({});
@@ -69,16 +67,8 @@ var DeckTemplate = {
     const reqDone = Metrics.reqStats(reqs).done;
     const vocs = data.vocs;
     const vocDone = Metrics.vocStats(vocs).done;
-    const defs = Metrics.defectStats(data.defects, refDate).list;
-    const defDone = defs.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;
-    const defSev = defs.filter(d => {
-      const st = DefectList._getDefectStatus(d);
-      const j = Metrics.defectJudgeOf(d);
-      return !Metrics.isDone(st) && j === "결함(심각)";
-    }).length;
-    const acts = SimpleEnhancements.collectAllActions();
-    const actOpen = acts.filter(a => !a.done).length;
-    const actDel = acts.filter(a => !a.done && a.dueDate && a.dueDate < refDate).length;
+    const { list: defs, openList: openDefs, closed: defDone, severeOpen: defSev } = Metrics.defectStats(data.defects, refDate);
+    const { open: actOpen, late: actDel } = Metrics.actionStats(SimpleEnhancements.collectAllActions(), refDate);
 
     const wbsAll = (Array.isArray(wbsData) ? wbsData : []);
     const leaves = wbsAll.filter(t => t && t.isLeaf !== false);
@@ -86,8 +76,7 @@ var DeckTemplate = {
     const sysList = (getAllSubsystemNames());
 
     const subRows = sysList.map(sys => {
-      const row = (m.subsystemRows || []).find(r => r[1] === sys) || [], sp = parseFloat(row[6]) || 0, sa = parseFloat(row[7]) || 0;
-      const sRate = Metrics.achv(sp, sa, 1);
+      const row = (m.subsystemRows || []).find(r => r[1] === sys) || [], { plan: sp, actual: sa, rate: sRate } = WBSEngine.rowProgress(row);
       const sDel = WeeklyExport.delayedCount(m, sys);
       return {
         이름: sys,
@@ -108,8 +97,7 @@ var DeckTemplate = {
       실적: `${Metrics.f1(t.aProg)}%`
     }));
 
-    const defRows = defs
-      .filter(d => !Metrics.isDone((DefectList._getDefectStatus(d))))
+    const defRows = openDefs
       .map(d => ({
         ID: d.id || "-",
         서브시스템: d.system || "-",
@@ -128,10 +116,10 @@ var DeckTemplate = {
       작성자: (c && c.author) || (AuthManager.getCurrentUser()?.name) || "PM",
       계획진척: `${pVal.toFixed(1)}%`,
       실적진척: `${aVal.toFixed(1)}%`,
-      달성률: `${Metrics.rateText(Metrics.savedRate(m.achieveRate, pVal, aVal))}`,
+      달성률: `${Metrics.rateText(rate)}`,
       공정차이: `${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%p`,
       전체작업수: `${leaves.length}건`,
-      완료작업수: `${leaves.filter(t => (parseFloat(t.aProg) || 0) >= 100).length}건`,
+      완료작업수: `${Metrics.taskStats(leaves, refDate).done}건`,
       지연건수: `${WeeklyExport.delayedCount(m)}건`,
       요구사항전체: `${reqs.length}건`,
       요구사항완료: `${reqDone}건`,

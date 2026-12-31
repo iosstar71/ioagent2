@@ -45,7 +45,7 @@ var ReqList = {
   fromExcel(r) { r.origin = /추가|added/i.test(String(r.origin || "")) ? "추가" : "초기"; return r; },
   _tasks(r) { return wbsData.filter(t => t.reqId === r.id && t.isLeaf); },
   cellTasks(r) { const n = ReqList._tasks(r).length; return n ? `<b>${n}</b>개` : `<b class="u-c-warning">${I18N.t("Task 없음")}</b>`; },
-  cellAvg(r) { const t = ReqList._tasks(r); return t.length ? `<b>${Metrics.f1(WBSEngine.leafProgress(t).a)}%</b>` : "-"; },
+  cellAvg(r) { const t = ReqList._tasks(r); return t.length ? `<b>${Metrics.f1(WBSEngine.leafProgress(t).actual)}%</b>` : "-"; },
   cellAttach(r) { return AttachManager.listCell("req", r); },
   cellActions(r, idx) {
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromReq" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button>`
@@ -90,7 +90,7 @@ var VocRules = {
     } else if (field === "judge") {
       if (value !== "오류") delete v.severity;
     } else if (field === "status") {
-      if (Metrics.VOC_DONE.indexOf(value) !== -1) { if (!v.doneDate) v.doneDate = projectConfig.reportDate; }
+      if (Metrics.isDone(value)) { if (!v.doneDate) v.doneDate = projectConfig.reportDate; }
       else delete v.doneDate;
     }
   },
@@ -130,7 +130,7 @@ var VocList = {
   newFromExcel(v) {
     if (v.stage && v.stage !== WBSEngine.vocStageFor(v.system, v.regDate)) v.stageManual = true;
     const rep = projectConfig.reportDate;
-    if (Metrics.VOC_DONE.indexOf(v.status) !== -1 && !v.doneDate) v.doneDate = v.dueDate && v.dueDate < rep ? v.dueDate : rep;
+    if (Metrics.isDone(v) && !v.doneDate) v.doneDate = Metrics.isPast(v.dueDate, rep) ? v.dueDate : rep;
   },
   afterPasteRow(item) { if (item && !item.stageManual) item.stage = WBSEngine.vocStageFor(item.system, item.regDate) || item.stage || ""; },
   cellAttach(r) { return AttachManager.listCell("voc", r); },

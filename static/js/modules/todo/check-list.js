@@ -44,9 +44,9 @@ var CheckList = {
     const soon = DayUtil.addDays(rep, this.DUE_DAYS);
     const leaves = (wbsData || []).filter(t => t.isLeaf && this._inScope(systems, t.system));
     const delayed = leaves.filter(t => DayUtil.status(t).code === "delayed")
-      .map(t => ({ t, gap: (parseFloat(t.pProg) || 0) - (parseFloat(t.aProg) || 0) }))
-      .sort((a, b) => b.gap - a.gap);
-    const dueSoon = leaves.filter(t => (parseFloat(t.aProg) || 0) < 100 && t.pEnd && t.pEnd >= rep && t.pEnd <= soon)
+      .map(t => ({ t, gap: WBSEngine.taskProgress(t).gap }))
+      .sort((a, b) => a.gap - b.gap);
+    const dueSoon = leaves.filter(t => Metrics.taskDueSoon(t, rep, this.DUE_DAYS))
       .sort((a, b) => a.pEnd.localeCompare(b.pEnd));
     const vocs = Metrics.vocOpen(vocData).filter(v => this._inScope(systems, v.system, v.requester))
       .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
@@ -62,7 +62,7 @@ var CheckList = {
     // 선행 지연 영향: 내(조회 범위) Task 의 선행 Task 가 늦거나 일정이 겹침
     const pw = WBSEngine.predWarnings(wbsData || [], rep);
     const predHit = [...pw.entries()].filter(([t]) => this._inScope(systems, t.system, t.owner)).map(([t, r]) => ({ t, r }));
-    const defects = (Array.isArray(defectData) ? defectData : []).filter(d => d && !Metrics.isDel(d) && !Metrics.isDone(d) && this._inScope(systems, d.system, d.owner));
+    const defects = Metrics.countOf(defectData).openList.filter(d => this._inScope(systems, d.system, d.owner));
     // 외부 의존: 지연 · 주의 · 미확인 (내 담당 = 담당자 이름 또는 관련 서브시스템)
     const deps = DepList.views().filter(v => ["late", "warn", "stale"].indexOf(v.warn.code) !== -1
       && ((v.dep.systems && v.dep.systems.length ? v.dep.systems : [v.dep.system]).some(s => this._inScope(systems, s, v.dep.owner))))
@@ -76,7 +76,7 @@ var CheckList = {
     return {
       "tab-wbs": c.delayed.length,
       "tab-voc": c.vocs.length,
-      "tab-defects": (Array.isArray(defectData)) ? defectData.filter(d => d && !Metrics.isDel(d) && !Metrics.isDone(d) && !Metrics.isDone(d)).length : 0,
+      "tab-defects": Metrics.countOf(defectData).open,
       "tab-meeting": c.actions.length,
       "tab-dep": c.deps.length,
       // 내 업무: 내가 등록한 할 일 중 기한 지남 + 오늘 마감 + 승인할 건

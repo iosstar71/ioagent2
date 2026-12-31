@@ -17,6 +17,7 @@
     "static/js/modules/wbs/metrics.js",
     "static/js/modules/wbs/wbs-weight.js",
     "static/js/modules/wbs/wbs-engine.js",
+    "static/js/modules/wbs/progress.js",
     "static/js/modules/wbs/wbs-number.js",
     "static/js/core/migrate.js",
     "static/js/modules/wbs/baseline.js",

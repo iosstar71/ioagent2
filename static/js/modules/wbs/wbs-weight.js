@@ -278,59 +278,6 @@ var WbsWeight = {
     showToast(`⚖️ 가중치 오류 ${n}건을 계획 기간 비율로 다시 나눴습니다 (소수점 1자리).${left ? ` 남은 오류 ${left}건` : " 오류 없음"}`);
   },
 
-  // ---- S-커브용: 최하위 Task 비중 · 날짜 시점의 계획 · 실적 ----
-  // tops: Map(행 → 전체 안 비중) → Map(최하위 행 → 비중), 가중치 비율로 아래로 나눔 (모두 0 이면 같은 비율)
-  leafShares(tops, rows) {
-    const data = rows || wbsData, out = new Map();
-    const walk = (i, share) => {
-      const kids = this.childIdx(data, i);
-      if (!kids.length) { out.set(data[i], (out.get(data[i]) || 0) + share); return; }
-      const ws = WBSEngine.childWeights(kids.map(j => data[j])), tot = ws.reduce((a, b) => a + b, 0);
-      kids.forEach((j, k) => walk(j, share * (tot > 0 ? ws[k] / tot : 1 / kids.length)));
-    };
-    tops.forEach((share, row) => { const i = data.indexOf(row); if (i !== -1) walk(i, share); });
-    return out;
-  },
-  // 프로젝트 전체 S-커브 점: 날짜마다 계획 · 실적(기준일까지) — 대시보드 S-커브와 같은 계산 (보고서 장표용)
-  //  sys 를 주면 그 서브시스템만의 곡선 (전체 곡선을 줄이거나 늘려 그리지 않음 — 일정 모양이 서브시스템마다 다름)
-  curve(dates, rep, sys) {
-    const own = sys ? wbsData.filter(t => t && t.system === sys) : wbsData;
-    const data = own.length || !sys ? own : WbsRef.rows.filter(t => t && t.system === sys);   // 담당 밖 서브시스템은 서버가 보낸 요약 행으로
-    const leaves = this.leafShares(WBSEngine.rootShares(data.filter(t => t && (Number(t.level) || 1) === 1)), data);
-    const ds = dates || [], plan = this.planSums(leaves, ds), act = this.actualSums(leaves, ds.map(d => d <= rep ? d : null), rep);
-    const r2 = v => Math.round(v * 100) / 100;   // 정수로 줄이지 않음 — 초반 주의 달성률(실적 ÷ 계획)이 크게 틀어짐
-    return ds.map((d, i) => ({ date: d, plan: r2(plan[i]), actual: d <= rep ? r2(act[i]) : null }));
-  },
-  // 날짜마다 계획 · 실적 합 (최하위 Task 진척률 × 비중) — 같은 셈은 한 번만 (S-커브는 주차 × 최하위 Task,
-  //  대형 2년 · 3천 줄에서 0.4초 걸리던 곳). isos 의 null 은 0
-  //  계획: 배너 · WBS 와 같은 계산 (WBSEngine.planRaw — 시작일도 하루, 산정 기준 · 휴일 반영)
-  //  실적: 실적완료일 이후 = 지금 실적, 실적시작 전 = 0, 그 사이 = 실적시작일 ~ 실적완료일(없으면 기준일) 동안 고르게 올라간 것으로 봄 (일수는 계획과 같은 셈법)
-  planSums(leaves, isos) {
-    const { basis, holidays } = WBSEngine.planBasis(), byDates = new Map();   // 일정이 같은 Task 는 비중을 모아 한 번만 셈
-    leaves.forEach((s, t) => {
-      if (!t.pStart || !t.pEnd) return;
-      const k = `${t.pStart}|${t.pEnd}`, g = byDates.get(k);
-      if (g) g.share += s; else byDates.set(k, { pStart: t.pStart, pEnd: t.pEnd, share: s });
-    });
-    const rows = [...byDates.values()];
-    return isos.map(iso => (iso ? rows.reduce((sum, g) => sum + WBSEngine.planRaw(g, iso, basis, holidays) * g.share, 0) : 0));
-  },
-  actualSums(leaves, isos, rep) {
-    const { basis, holidays } = WBSEngine.planBasis(), bySpan = new Map();
-    leaves.forEach((s, t) => {
-      const a = parseFloat(t.aProg) || 0;
-      if (!a) return;
-      const as = t.aStart || "", end = t.aEnd && t.aEnd < rep ? t.aEnd : rep, k = `${as}|${end}`, g = bySpan.get(k);
-      if (g) g.sum += a * s; else bySpan.set(k, { pStart: as, pEnd: end, sum: a * s });
-    });
-    const rows = [...bySpan.values()];
-    return isos.map(iso => (iso ? rows.reduce((sum, g) => sum + (!rep || iso >= g.pEnd ? g.sum : g.sum * WBSEngine.planRaw(g, iso, basis, holidays) / 100), 0) : 0));
-  },
-  // 서브시스템 하나의 최하위 Task 비중 (그 서브시스템 안에서 합 1) — 단계별 진척이 WBS 와 같은 가중치 순서를 따르게
-  sysLeafShares(sys) {
-    const rows = wbsData.filter(t => t && t.system === sys);
-    return this.leafShares(WBSEngine.rootShares(rows.filter(t => (Number(t.level) || 1) === 1)), rows);
-  },
   // ---- 예전 자료 전환 (한 번) ----
   //  예전에는 가중치가 형제끼리의 비율이었고 L1 가중치 = 서브시스템 가중치였음
   //  → 서브시스템마다 L1 = 100 으로 두고 아래로 같은 비율로 나눔 (비율이 그대로라 진척률은 바뀌지 않음)
