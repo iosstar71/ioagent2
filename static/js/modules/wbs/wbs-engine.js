@@ -300,12 +300,10 @@ const WBSEngine = {
   //  - basis "BUSINESS": 주말·공휴일 제외 영업일 기준 ([기준정보 > 휴일정보]에서 선택 후 [적용])
   //  계획 · 실적 모두 그날 마감 기준: 시작일도 하루로 셈 (월 ~ 금 5일이면 월요일 20% … 금요일 100%, 하루짜리는 그날 100%)
   calculatePlanProgress(data, reportDateStr, opts) {
-    const cfg = this._cfg();
-    const basis = (opts && opts.basis) || cfg.progressBasis || "CALENDAR";
-    const holidaySet = new Set(((opts && opts.holidays) || cfg.holidays || []).map(h => h.date));
+    const { basis, holidays } = this.planBasis(opts);
     data.forEach(task => {
       if (!task.isLeaf) return;
-      const p = this.planRaw(task, reportDateStr, basis, holidaySet);
+      const p = this.planRaw(task, reportDateStr, basis, holidays);
       task.pProg = this.roundProg(p);
       this._raw.set(task, { pProg: p });
     });
@@ -317,12 +315,17 @@ const WBSEngine = {
     const shown = t[k], v = (this._raw.get(t) || {})[k];
     return v !== undefined && this.roundProg(v) === shown ? v : parseFloat(shown) || 0;
   },
+  // 계획 산정 기준 (달력일 · 영업일) · 휴일 — opts 를 주면 그 값으로
+  planBasis(opts) {
+    const cfg = this._cfg();
+    return { basis: (opts && opts.basis) || cfg.progressBasis || "CALENDAR", holidays: new Set(((opts && opts.holidays) || cfg.holidays || []).map(h => h.date)) };
+  },
   // 최하위 Task 하나의 그날 계획 진척률 (반올림 전)
   planRaw(task, dateStr, basis, holidaySet) {
     if (!task.pStart || !task.pEnd) return 0;
-    const start = DayUtil.day(task.pStart), end = DayUtil.day(task.pEnd), rep = DayUtil.day(dateStr);
-    if (rep < start) return 0;
-    if (rep >= end) return 100;
+    const rep = String(dateStr || "").slice(0, 10);   // 날짜 글자끼리 견줌 — S-커브가 주차 × 일정마다 부름
+    if (rep < String(task.pStart).slice(0, 10)) return 0;
+    if (rep >= String(task.pEnd).slice(0, 10)) return 100;
     const total = this.dayCount(task.pStart, task.pEnd, basis, holidaySet), elapsed = this.dayCount(task.pStart, dateStr, basis, holidaySet);
     return total > 0 ? elapsed / total * 100 : 0;
   },

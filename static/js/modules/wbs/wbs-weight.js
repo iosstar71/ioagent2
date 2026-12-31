@@ -302,20 +302,19 @@ var WbsWeight = {
     const r2 = v => Math.round(v * 100) / 100;   // 정수로 줄이지 않음 — 초반 주의 달성률(실적 ÷ 계획)이 크게 틀어짐
     return ds.map((d, i) => ({ date: d, plan: r2(plan[i]), actual: d <= rep ? r2(act[i]) : null }));
   },
-  // 날짜마다 계획 · 실적 합 (최하위 Task 진척률 × 비중) — Task 날짜는 한 번만 숫자로 바꿈 (S-커브는 주차 × 최하위 Task,
+  // 날짜마다 계획 · 실적 합 (최하위 Task 진척률 × 비중) — 같은 셈은 한 번만 (S-커브는 주차 × 최하위 Task,
   //  대형 2년 · 3천 줄에서 0.4초 걸리던 곳). isos 의 null 은 0
-  //  계획: 달력 일수로 시작 전 0 · 종료일부터 100 · 그 사이 지난 비율
+  //  계획: 배너 · WBS 와 같은 계산 (WBSEngine.planRaw — 시작일도 하루, 산정 기준 · 휴일 반영)
   //  실적: 실적완료일 이후 = 지금 실적, 실적시작 전 = 0, 그 사이 = 실적시작일 ~ 실적완료일(없으면 기준일) 동안 고르게 올라간 것으로 봄
   planSums(leaves, isos) {
-    const L = [];
-    leaves.forEach((s, t) => { if (t.pStart && t.pEnd) L.push([s, t.pStart, t.pEnd, this._d(t.pStart), this._d(t.pEnd)]); });
-    return isos.map(iso => {
-      if (!iso) return 0;
-      const x = this._d(iso);
-      let p = 0;
-      for (const [s, ps, pe, s0, e0] of L) p += (iso < ps ? 0 : iso >= pe ? 100 : Math.min(100, Math.max(0, (x - s0) / Math.max(1, e0 - s0) * 100))) * s;
-      return p;
+    const { basis, holidays } = WBSEngine.planBasis(), byDates = new Map();   // 일정이 같은 Task 는 비중을 모아 한 번만 셈
+    leaves.forEach((s, t) => {
+      if (!t.pStart || !t.pEnd) return;
+      const k = `${t.pStart}|${t.pEnd}`, g = byDates.get(k);
+      if (g) g.share += s; else byDates.set(k, { pStart: t.pStart, pEnd: t.pEnd, share: s });
     });
+    const rows = [...byDates.values()];
+    return isos.map(iso => (iso ? rows.reduce((sum, g) => sum + WBSEngine.planRaw(g, iso, basis, holidays) * g.share, 0) : 0));
   },
   actualSums(leaves, isos, rep) {
     const L = [];

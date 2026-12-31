@@ -13,7 +13,7 @@ function rnd(seed) { let s = seed >>> 0 || 1; const f = () => { s ^= s << 13; s 
 function engine() {
   const ctx = { window: {}, console, projectConfig: { reportDate: "2027-06-15", projectStartDate: "2027-01-01", projectEndDate: "2027-12-31", holidays: [{ date: "2027-05-05" }] }, subsystemsMeta: [{ name: "A", code: "A" }, { name: "B", code: "B" }], APP_CONFIG: {} };
   vm.createContext(ctx);
-  ["common/day-util.js", "common/num-util.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/row-merge.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/day-util.js", "common/num-util.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-weight.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/row-merge.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -76,6 +76,17 @@ const RULES = {
       if (s === "ready" && (p > 0 || (t.pStart && t.pStart <= D))) return `${t.id} started but ${s}`;
       if (ctx.WBSEngine.getTaskStatus(Object.assign({}, t, { aStart: t.aStart ? "" : D, aEnd: t.aEnd ? "" : D }), D).code !== s) return `${t.id} an actual date changes the status`;
     }
+  },
+  "S-curve: the plan on any day is the plan the banner shows on that day, calendar days or business days"(r, ctx) {
+    const src = makeWbs(r, ctx), P = ctx.projectConfig, was = [P.reportDate, P.progressBasis];
+    try {
+      for (const basis of ["CALENDAR", "BUSINESS"]) {
+        P.progressBasis = basis; P.reportDate = ctx.DayUtil.addDays("2027-01-01", r.int(364));
+        const a = calc(ctx, cp(src)), roots = a.filter(t => t.level === 1), want = ctx.WBSEngine.weightedProgress(roots).raw.p;
+        const [got] = ctx.WbsWeight.planSums(ctx.WbsWeight.leafShares(ctx.WBSEngine.rootShares(roots), a), [P.reportDate]);
+        if (Math.abs(got - want) > 1e-6) return `${basis} ${P.reportDate}: curve ${got}, banner ${want}`;
+      }
+    } finally { [P.reportDate, P.progressBasis] = was; }
   },
   "merge: nobody's added row or single-sided edit disappears; one side unchanged = the other side as is"(r, ctx) {
     const M = ctx.RowMerge, base = Array.from({ length: 3 + r.int(8) }, (_, i) => ({ _uid: "u" + i, id: "V" + i, title: "t" + i, owner: "o" + i, note: "", status: "진행" }));
