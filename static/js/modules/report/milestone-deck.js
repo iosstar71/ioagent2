@@ -209,13 +209,7 @@ var MilestoneDeck = {
       if (o.manual) manualTag(els, x + w - 1.12, y + 0.025);
       else if (o.badge) badge(els, x + w - 1.15, y + 0.025, 1.15, 0.20, o.badge, CLR.BG_TH, CLR.SUB, 6.8, CLR.LINE_D);
     };
-    const t0 = new Date(c.startDate).getTime(), t1 = Math.max(t0 + 86400000 * 30, new Date(c.endDate).getTime());
-    const axis = ExecDeck.timeAxis(t0, t1);
-    const xOf = dt => {
-      if (!dt) return 0;
-      const tt = new Date(dt).getTime();
-      return Math.max(0, Math.min(1, (tt - t0) / (t1 - t0)));
-    };
+    const { axis, xOf } = ExecDeck.timeScale(c.startDate, c.endDate);
     const fitPt = (txt, wIn, hIn, maxPt = 7.6, minPt = 5.4) => {
       const len = [...String(txt || "")].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2E80 ? 1 : 0.55), 0);
       for (let sz = maxPt; sz >= minPt; sz -= 0.4) {

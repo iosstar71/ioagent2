@@ -267,7 +267,7 @@ var ProjectTransfer = {
   },
 
   async create(name, cfg) {
-    const y = new Date().getFullYear();
+    const y = DayUtil.year();
     const start = /^\d{4}-\d{2}-\d{2}$/.test(cfg.projectStartDate || "") ? cfg.projectStartDate : `${y}-01-01`;
     const end = /^\d{4}-\d{2}-\d{2}$/.test(cfg.projectEndDate || "") && cfg.projectEndDate >= start ? cfg.projectEndDate : `${start.slice(0, 4)}-12-31`;
     // 프로젝트 약속 (들여오기: 작업 폴더 · 만든 사람 역할은 들여온 자료가 정함)

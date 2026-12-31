@@ -11,7 +11,7 @@ const JS = p => fs.readFileSync(path.join(ROOT, "static/js", p), "utf8").replace
 function load(globals) {
   const ctx = Object.assign({ window: {}, console, projectConfig: {}, subsystemsMeta: [] }, globals || {});
   vm.createContext(ctx);
-  ["common/day-util.js", "common/num-util.js", "core/permissions.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "modules/wbs/progress.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/util/text-util.js", "common/util/day-util.js", "common/util/num-util.js", "core/permissions.js", "common/calc/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "common/calc/progress.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -70,11 +70,27 @@ function eq(name, got, want) {
     [sa, wg], [["ID_ONLY", true, true], ["STARTUP_ONLY", false, false]]);
 }
 
+// ---- 공통 도움 함수 (common/util) ----
+{
+  const ctx = { window: {}, console, projectConfig: {}, APP_CONFIG: {} }; vm.createContext(ctx);
+  vm.runInContext(JS("common/util/text-util.js") + JS("common/util/day-util.js") + ";this.D = DayUtil; this.T = TextUtil;", ctx);
+  const D = ctx.D, T = ctx.T;
+  eq("dates: year/month/day numbers, month end (leap year, a day of the month), week start for every first day",
+    [D.ymd(2026, 3, 7), D.ym(2026, 12), D.monthEnd("2028-02"), D.monthEnd("2026-02-10"), D.monthEnd("2026-12"), [0, 1, 5, 6].map(w => D.iso(D.weekStart(D.day("2026-12-31"), w))).join()],
+    ["2026-03-07", "2026-12", "2028-02-29", "2026-02-28", "2026-12-31", "2026-12-27,2026-12-28,2026-12-25,2026-12-26"]);
+  eq("dates: the week start of a first day is that day itself", D.iso(D.weekStart(D.day("2026-12-28"), 1)), "2026-12-28");
+  eq("dates: file stamp is 14 digits", /^\d{14}$/.test(D.fileStamp()), true);
+  eq("blank: 0 and false are entered values", [undefined, null, "", 0, "0", false, " "].map(v => T.isBlank(v)).join(), "true,true,true,false,false,false,false");
+  eq("file size", [500, 2048, 3355443].map(T.fileSize).join(), "500B,2KB,3.2MB");
+  eq("escape: quotes and tags; an attribute keeps null as text", [vm.runInContext(`escapeHtml("<a href='x'>&\\"")`, ctx), vm.runInContext("escapeHtml(null)", ctx), vm.runInContext("escapeAttr(null)", ctx)],
+    ["&lt;a href=&#039;x&#039;&gt;&amp;&quot;", "", "null"]);
+}
+
 // ---- JS · Python 규칙 두 벌의 공통 시험 사례 (workgroup/tools/tests/fixtures/shared_rules_cases.json — Python 쪽 test_shared_rules.py) ----
 {
   const ctx = { window: {}, console }; vm.createContext(ctx);
   const reg = fs.readFileSync(path.join(ROOT, "static/js/core/data-registry.js"), "utf8");
-  vm.runInContext(/var SubsysList = \{[\s\S]*?\n\};/.exec(reg)[0] + ";" + ["datasets.js", "permissions.js", "server-rules.js", "history.js", "approvals.js"].map(f => fs.readFileSync(path.join(ROOT, "static/js/core", f), "utf8")).join(";\n")
+  vm.runInContext(/var SubsysList = \{[\s\S]*?\n\};/.exec(reg)[0] + ";" + ["../common/util/text-util.js", "datasets.js", "permissions.js", "server-rules.js", "history.js", "approvals.js"].map(f => fs.readFileSync(path.join(ROOT, "static/js/core", f), "utf8")).join(";\n")
     + ";" + /var Permission = \{[\s\S]*?\n\};/.exec(reg)[0] + ";this.P = Permission; this.DataRegistry = { DEFS: DATASETS }; this.AuthManager = { getCurrentUser: () => this.U, normalizeRole: r => r };"
     + "this.S = ServerRules; this.H = History; this.L = SubsysList; this.Partition = { split: (k, rows) => new Map(rows.map(r => [String(r[DATASETS[k].part] == null ? \"\" : r[DATASETS[k].part]), true])) };", ctx);
   const C = JSON.parse(fs.readFileSync(path.join(ROOT, "workgroup/tools/tests/fixtures/shared_rules_cases.json"), "utf8")).cases;
@@ -186,7 +202,7 @@ function eq(name, got, want) {
 // ---- 변경 이력 (History) — 주간보고 스냅샷은 목록 대신 시각만, 그 시각의 목록을 이력 + 지금 자료로 다시 만듦 ----
 {
   const ctx = load({});
-  vm.runInContext(JS("core/datasets.js") + ";" + JS("core/history.js") + ";this.History = History;", ctx, { filename: "history.js" });
+  vm.runInContext(JS("common/util/text-util.js") + JS("core/datasets.js") + ";" + JS("core/history.js") + ";this.History = History;", ctx, { filename: "history.js" });
   const H = ctx.History;
   ctx.historyData = [];
   const T1 = "2027-03-01 10:00:00", T2 = "2027-03-08 10:00:00";
@@ -334,7 +350,7 @@ function eq(name, got, want) {
 // ---- 사람이 쓴 숫자 읽기 (NumUtil · WbsCols.level): 글자를 떼어 다른 숫자로 만들지 않음 ----
 {
   const ctx = { window: {} }; vm.createContext(ctx);
-  vm.runInContext(JS("common/num-util.js") + ";this.N = NumUtil;" + /  level\(v\) \{[^\n]*/.exec(JS("modules/wbs/wbs-cols.js"))[0].replace(/^ *level/, "this.L = function") .replace(/,$/, ";"), ctx);
+  vm.runInContext(JS("common/util/num-util.js") + ";this.N = NumUtil;" + /  level\(v\) \{[^\n]*/.exec(JS("modules/wbs/wbs-cols.js"))[0].replace(/^ *level/, "this.L = function") .replace(/,$/, ";"), ctx);
   eq("NumUtil.parse: numbers, %, thousands, decimal comma", ["50", "50%", " 50.5 % ", "1,234.5", "0,5", "3점", "-2", ".5", 0, "1e2"].map(v => ctx.N.parse(v)), [50, 50, 50.5, 1234.5, 0.5, 3, -2, 0.5, 0, 100]);
   eq("NumUtil.parse: blank → '', unreadable → null (the current value stays)", ["", null, "-", "30 / 40", "10-20", "1.2.3", "약 50", "미정", "1,23,4"].map(v => ctx.N.parse(v)), ["", "", "", null, null, null, null, null, null]);
   eq("NumUtil.or: fallback for blank and unreadable, 0 stays 0", [ctx.N.or("", 7), ctx.N.or("10-20", 7), ctx.N.or("0", 7)], [7, 7, 0]);
@@ -349,7 +365,7 @@ function eq(name, got, want) {
 // ---- 기록 시각: 한 형식 "YYYY-MM-DD HH:MM:SS"(프로젝트 시간대), 예전 ISO 도 같은 형식으로 읽어 비교 (DayUtil.norm) ----
 {
   const ctx = { window: {}, console, APP_CONFIG: { timezone: "+09:00" } }; vm.createContext(ctx);
-  vm.runInContext(JS("common/day-util.js") + ";this.D = DayUtil;", ctx);
+  vm.runInContext(JS("common/util/day-util.js") + ";this.D = DayUtil;", ctx);
   const D = ctx.D;
   eq("DayUtil.norm: ISO (UTC) → project time, short forms padded, order kept", [D.norm("2026-12-23T01:02:03Z"), D.norm("2026-12-23 10:05"), D.norm(""), D.norm("2026-12-23T01:02:03Z") < D.norm("2026-12-23 10:05"), /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(D.stamp())],
     ["2026-12-23 10:02:03", "2026-12-23 10:05:00", "", true, true]);
@@ -677,7 +693,7 @@ function eq(name, got, want) {
   {
     // 프로젝트 시간대: 같은 순간이 설정에 따라 그 나라 날짜 · 시각으로 (PC 시간대는 Asia/Seoul 로 둠)
     const tctx = { console, APP_CONFIG: { timezone: "" } };
-    vm.createContext(tctx); vm.runInContext(JS("common/day-util.js") + ";this.DayUtil = DayUtil;", tctx);
+    vm.createContext(tctx); vm.runInContext(JS("common/util/day-util.js") + ";this.DayUtil = DayUtil;", tctx);
     const D = tctx.DayUtil, at = new Date("2026-11-30T20:30:00Z"), cases = {};
     ["", "Asia/Seoul", "+09:00", "Asia/Ho_Chi_Minh", "-05:00", "America/New_York"].forEach(z => { tctx.APP_CONFIG.timezone = z; cases[z || "pc"] = D.stamp(16, at); });
     eq("project time zone: one instant shown as each zone's local date and time", cases,
@@ -732,7 +748,7 @@ async function meetingTemplateTests() {
   const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, atob, btoa, APP_CONFIG: {}, ProjectData: { currentName: () => "시험 프로젝트" }, projectConfig: {}, Who: { name: v => (v == null ? "" : String(v)) },
     I18N: { t: x => x, tf: (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k]) } };
   vm.createContext(ctx);
-  ["modules/wbs/metrics.js", "common/day-util.js", "modules/dataio/xlsx-template.js", "modules/meeting/report-templates-default.js", "modules/meeting/meeting-template.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/calc/metrics.js", "common/util/text-util.js", "common/util/day-util.js", "modules/dataio/xlsx-template.js", "modules/meeting/report-templates-default.js", "modules/meeting/meeting-template.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   const MT = ctx.MeetingTemplate, XT = ctx.XlsxTemplate;
   const m = { title: "연계 협의", system: "MES", date: "2027-05-28", startTime: "10:00", endTime: "11:30", attendees: [{ dept: "IT", name: "김", role: "수석" }, { name: "이", attendance: "불참" }],
     agendas: [{ order: 2, title: "B", discussion: "둘째", decision: "" }, { order: 1, title: "A", discussion: "첫째\n둘째 줄", decision: "결정" }],
@@ -901,7 +917,7 @@ async function zipPackTests() {
 // ---- 외부 의존 (Metrics.depView · depWarn · depRelink) ----
 {
   const ctx = load({});
-  vm.runInContext(JS("common/day-util.js") + JS("modules/wbs/metrics.js") + ";this.Metrics = Metrics;", ctx, { filename: "metrics.js" });
+  vm.runInContext(JS("common/util/text-util.js") + JS("common/util/text-util.js") + JS("common/util/day-util.js") + JS("common/calc/metrics.js") + ";this.Metrics = Metrics;", ctx, { filename: "metrics.js" });
   const M = ctx.Metrics;
   const wbs = [{ id: "2.3.2.2", pStart: "2027-08-02", _uid: "u1" }, { id: "4.3.2.1", pStart: "2027-08-09", _uid: "u2" }];
   const cfg = { holidays: [{ date: "2027-07-30" }] };

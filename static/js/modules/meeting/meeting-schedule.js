@@ -23,7 +23,7 @@ Object.assign(MeetingManager, {
     this._monthMoved();
   },
   // 달력의 달과 목록의 「회의 월」은 함께 움직임 — 「전체 월」로 보고 있으면 목록은 그대로
-  calYm() { return `${this.calendarYear}-${String(this.calendarMonth).padStart(2, "0")}`; },
+  calYm() { return DayUtil.ym(this.calendarYear, this.calendarMonth); },
   _monthMoved() {
     if (ListKit.fv("meeting", "date") !== "ALL") ListKit.pick("meeting", "date", this.calYm());
     this.renderCalendar();
@@ -66,7 +66,7 @@ Object.assign(MeetingManager, {
 
   // 달력의 하루 칸 — 빈 곳을 누르면 그날 회의 등록
   _calCellHtml(dateStr, meetings, holiday) {
-    const wd = new Date(`${dateStr}T00:00:00`).getDay();
+    const wd = DayUtil.day(dateStr).getDay();
     const isToday = dateStr === projectConfig.reportDate, isRed = wd === 0 || !!holiday, isSat = wd === 6;
     const cls = [isRed ? "holiday" : "", isSat ? "saturday" : "", isToday ? "today-cell" : "", holiday ? "is-holiday" : "", holiday && holiday.custom ? "custom" : ""].filter(Boolean);
     return `
@@ -101,7 +101,7 @@ Object.assign(MeetingManager, {
     const holidays = this._holidayMap();
     const firstDay = new Date(y, m - 1, 1).getDay(), totalDays = new Date(y, m, 0).getDate();
     const cells = Array.from({ length: totalDays }, (_, i) => {
-      const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
+      const dateStr = DayUtil.ymd(y, m, i + 1);
       return this._calCellHtml(dateStr, byDate.get(dateStr) || [], holidays.get(dateStr));
     });
     gridEl.innerHTML = `${this._calHeadHtml()}<div class="cal-days-grid">${`<div class="cal-cell empty"></div>`.repeat(firstDay)}${cells.join("")}</div>`;

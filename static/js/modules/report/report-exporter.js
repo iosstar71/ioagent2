@@ -22,20 +22,15 @@ const BackupHistoryManager = {
     this.renderBackupHistoryTable();
   },
 
-  _formatTimestamp(dateObj = new Date()) {
-    const t = DayUtil.stamp(19, dateObj);   // 프로젝트 시간대
-    return { fileStamp: t.replace(/[-:]/g, "").replace(" ", "_"), displayTime: t };
-  },
-
   // 스냅샷은 프로젝트별 (projectId) — opts.source 를 주면 그 저장 자료로 (다른 프로젝트 Task 초기화 전 등)
   createBackupSnapshot(actionType = "데이터업로드", targetSubsystem = "ALL", triggerFileDownload = true, opts = {}) {
     const now = new Date();
-    const { fileStamp, displayTime } = this._formatTimestamp(now);
+    const displayTime = DayUtil.stamp(19, now);   // 프로젝트 시간대
     const subCode = targetSubsystem === "ALL"
       ? "ALL"
       : ((WBSEngine.getSubsystemCode) ? WBSEngine.getSubsystemCode(targetSubsystem) : targetSubsystem);
     const safeCode = String(subCode || "SUB").replace(/[^a-zA-Z0-9가-힣_-]/g, "_");
-    const filename = ExcelSync.stdName("백업", [safeCode], "json", String(fileStamp).replace(/[^0-9]/g, ""));
+    const filename = ExcelSync.stdName("백업", [safeCode], "json", DayUtil.fileStamp(now));
 
     const pid = opts.projectId || ProjectContext.current;
     const pname = opts.projectName || (pid === ProjectContext.current ? ProjectData.currentName() : pid);
@@ -60,7 +55,7 @@ const BackupHistoryManager = {
       return filename;
     }
     const snapEntry = {
-      id: `BKP-${fileStamp}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `BKP-${DayUtil.fileStamp(now)}-${Math.random().toString(36).slice(2, 6)}`,
       filename,
       projectId: pid,
       projectName: pname,

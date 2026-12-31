@@ -28,7 +28,7 @@ var ProjectData = {
   countText(data) {
     return this.TASK_KEYS.map(k => `${this.LABELS[k]} ${Array.isArray(data[k]) ? data[k].length : 0}`).join(" · ");
   },
-  _stamp() { return BackupHistoryManager._formatTimestamp(new Date()).fileStamp.replace(/[^0-9]/g, ""); },
+  _stamp() { return DayUtil.fileStamp(); },
 
   // ---- 백업 ----
   collect() {

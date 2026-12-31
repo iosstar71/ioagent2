@@ -353,14 +353,9 @@ const WBSEngine = {
 
   // 기준일이 속한 주차(주 시작 요일 기준)의 시작·종료일
   getWeekRange(dateStr, weekStartDayArg) {
-    const d = new Date(dateStr + "T00:00:00");
     const wsd = parseInt(weekStartDayArg, 10);
-    const target = isNaN(wsd) ? 1 : wsd;
-    const start = new Date(d);
-    while (start.getDay() !== target) start.setDate(start.getDate() - 1);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 6);
-    return { start: DayUtil.iso(start), end: DayUtil.iso(end) };
+    const start = DayUtil.iso(DayUtil.weekStart(DayUtil.day(dateStr), isNaN(wsd) ? 1 : wsd));
+    return { start, end: DayUtil.addDays(start, 6) };
   },
 
   // 프로젝트 주차(Weeks) 목록 생성 헬퍼
@@ -370,20 +365,13 @@ const WBSEngine = {
     const weekStartDay = parseInt(weekStartDayArg !== undefined ? weekStartDayArg : 5, 10);
     const targetStartDay = isNaN(weekStartDay) ? 5 : weekStartDay;
 
-    const firstWeekStart = new Date(sDate);
-    while (firstWeekStart.getDay() !== targetStartDay) {
-      firstWeekStart.setDate(firstWeekStart.getDate() - 1);
-    }
-
     const weeks = [];
-    const cur = new Date(firstWeekStart);
+    const cur = DayUtil.weekStart(sDate, targetStartDay);
     let wIdx = 1;
     // 한도는 날짜를 잘못 넣었을 때 화면이 멈추지 않게 (약 20년)
     while ((cur <= eDate || weeks.length < 4) && wIdx <= 1100) {
-      const curEnd = new Date(cur);
-      curEnd.setDate(curEnd.getDate() + 6);
       const isoStart = DayUtil.iso(cur);
-      const isoEnd = DayUtil.iso(curEnd);
+      const isoEnd = DayUtil.addDays(isoStart, 6);
       weeks.push({
         weekNum: wIdx,
         // [Workgroup] 주차 표시는 기준정보의 주차 표시 방식(WeekFmt)을 따름 — weekNum 은 프로젝트 순번 그대로 (주간보고 ID)

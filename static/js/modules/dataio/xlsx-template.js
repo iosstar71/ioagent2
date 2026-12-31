@@ -688,7 +688,7 @@ var XlsxTemplate = (function () {
     if (cs) Object.keys(cs).filter(ref => /^B\d+$/.test(ref) && cs[ref].f !== undefined).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).forEach(ref => {
       const row = ref.slice(1), got = (ev.values[CHECK_SHEET] || {})[ref], want = (cs[`C${row}`] || {}).v;
       const name = String((cs[`A${row}`] || {}).v || ref), prog = typeof want === "number" ? want : 0;
-      const ok = typeof got === "number" && (want === null || want === undefined || want === "" || typeof want === "number") && near(got, prog);
+      const ok = typeof got === "number" && (want === null || want === undefined || want === "" || typeof want === "number") && near(got, prog);   // debt-ok: Cost 와 같이 쓰는 양식 엔진이라 다른 파일에 기대지 않음
       items.push({ name, sheet: got === undefined ? null : Fm.isErr(got) ? got.v : got, program: want === undefined ? null : want, ok });
     });
     return { items, failed: items.filter(x => !x.ok), problems: ev.problems };

@@ -24,7 +24,7 @@ function load() {
 // 앱과 같은 계산 엔진 (Metrics)
 function metrics() {
   const ctx = {};
-  require("vm").runInNewContext(["common/day-util.js", "modules/wbs/metrics.js"].map(f => fs.readFileSync(path.join(__dirname, "..", "static/js", f), "utf8")).join("\n") + ";this.Metrics = Metrics;", ctx);
+  require("vm").runInNewContext(["common/util/text-util.js", "common/util/day-util.js", "common/calc/metrics.js"].map(f => fs.readFileSync(path.join(__dirname, "..", "static/js", f), "utf8")).join("\n") + ";this.Metrics = Metrics;", ctx);
   return ctx.Metrics;
 }
 const byId = (list, id) => list.find(x => String(x.id) === String(id));

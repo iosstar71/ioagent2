@@ -23,7 +23,7 @@ Object.assign(ExecDeck.SLIDES, {
       // 사람 칸: 1.00 초과 빨강 · 계획보다 적은 실적 주황 (합계 줄은 색 없이)
       const val = (v, k, f, planV, total) => {
         if (f === "actual" && k > ref) return { text: "" };
-        if (v === undefined || v === null || v === "") return { text: "" };
+        if (TextUtil.isBlank(v)) return { text: "" };
         const n = Metrics.mm(v);
         if (total) return { text: n.toFixed(2) };
         return { text: n.toFixed(2), color: n > 1 ? CLR.RED : (f === "actual" && n < Metrics.mm(planV) ? CLR.WARN : undefined) };

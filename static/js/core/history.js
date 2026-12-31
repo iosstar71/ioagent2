@@ -22,10 +22,10 @@ var History = {
   //  (열 때 고유 키를 붙인 행과 저장본의 키 없는 행을 다른 행으로 보면 모든 행이 「지워졌다 새로 생김」이 됨)
   changes(key, oldRows, newRows, at, by) {
     const out = [], byUid = new Map(), byId = new Map(), used = new Set();
-    (oldRows || []).forEach(r => { if (!r) return; if (r._uid) byUid.set(String(r._uid), r); if (r.id != null && r.id !== "") byId.set(String(r.id), r); });
+    (oldRows || []).forEach(r => { if (!r) return; if (r._uid) byUid.set(String(r._uid), r); if (!TextUtil.isBlank(r.id)) byId.set(String(r.id), r); });
     (newRows || []).forEach(n => {
       if (!n) return;
-      const o = (n._uid && byUid.get(String(n._uid))) || (n.id != null && n.id !== "" && byId.get(String(n.id)));
+      const o = (n._uid && byUid.get(String(n._uid))) || (!TextUtil.isBlank(n.id) && byId.get(String(n.id)));
       const u = this.keyOf(n);
       if (!o) { out.push({ k: key, u, system: String(n.system || ""), until: at, by, row: null }); return; }
       used.add(o);
@@ -61,8 +61,7 @@ var History = {
   after(stamp) {
     const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(String(stamp || ""));
     if (!m) return String(stamp || "") + "~";
-    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6] + 1)), p = n => String(n).padStart(2, "0");
-    return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
+    return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6] + 1)).toISOString().slice(0, 19).replace("T", " ");   // 적힌 글자에 1초만 더함 (시간대와 무관)
   }
 };
 window.History = History;

@@ -439,7 +439,7 @@ var WbsWeight = {
   // 접힘: Task 가중치 도구 (빈 칸 채우기 · 모두 1.00 · 긴 Task 점검)
   _taskToolsHtml(sc, threshold) {
     const esc = escapeHtml, data = wbsData || [], leaves = this._scopeLeaves(sc);
-    const missing = leaves.filter(r => r.weightScore === undefined || r.weightScore === null || r.weightScore === "").length;
+    const missing = leaves.filter(r => TextUtil.isBlank(r.weightScore)).length;
     const longTasks = leaves.filter(r => (r._effDays || 0) >= threshold).sort((a, b) => (b._effDays || 0) - (a._effDays || 0));
     const longRows = longTasks.length ? longTasks.map(t => `<tr>
         <td class="u-tc"><input type="checkbox" class="wwt-long-chk" data-wwt-chk="${data.indexOf(t)}" checked></td>
@@ -475,7 +475,7 @@ var WbsWeight = {
   // 가중치를 적지 않은 최하위 Task → 1.00 (rows: 창의 범위) → 채운 수
   fillMissingScores(rows) {
     let n = 0;
-    (rows || []).forEach(r => { if (r.isLeaf && (r.weightScore === undefined || r.weightScore === null || r.weightScore === "")) { r.weightScore = 1; n++; } });
+    (rows || []).forEach(r => { if (r.isLeaf && (TextUtil.isBlank(r.weightScore))) { r.weightScore = 1; n++; } });
     if (n) rebuildAll();
     return n;
   }

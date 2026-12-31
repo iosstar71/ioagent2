@@ -69,7 +69,7 @@ var SdlcBoard = {
   _bar(ph) {   // 프로젝트 기간 안에서 단계 일정의 위치
     const ps = projectConfig.projectStartDate, pe = projectConfig.projectEndDate;
     if (!ph.pStart || !ph.pEnd || !ps || !pe) return "";
-    const t = d => new Date(d + "T00:00:00").getTime(), a = t(ps), z = t(pe);
+    const t = d => DayUtil.day(d).getTime(), a = t(ps), z = t(pe);
     if (!(z > a)) return "";
     const l = Math.max(0, Math.min(100, (t(ph.pStart) - a) / (z - a) * 100)), r = Math.max(0, Math.min(100, (t(ph.pEnd) - a) / (z - a) * 100));
     return `<span class="sb-bar" style="left:${l.toFixed(1)}%; width:${Math.max(1, r - l).toFixed(1)}%"></span>`;

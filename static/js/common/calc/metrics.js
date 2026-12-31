@@ -135,7 +135,7 @@ var Metrics = {
     if (!date || !ps.length) return "";
     const inside = ps.filter(p => p.pStart <= date && date <= p.pEnd).sort((a, b) => (a.pStart < b.pStart ? 1 : -1));
     if (inside.length) return this.stageGuess(inside[0]);
-    const t = d => new Date(d + "T00:00:00").getTime(), x = t(date);
+    const t = d => DayUtil.day(d).getTime(), x = t(date);
     let best = null, bd = Infinity;
     ps.forEach(p => { const d = Math.min(Math.abs(x - t(p.pStart)), Math.abs(x - t(p.pEnd))); if (d < bd) { bd = d; best = p; } });
     return this.stageGuess(best);
@@ -251,9 +251,7 @@ var Metrics = {
     let noDate = 0;
     d.forEach(v => { if (isDone(v) && !v.doneDate) noDate++; });
     if (dates.length && refDate && dates[0] <= refDate) {
-      const t = s => new Date(s + "T00:00:00"), f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;   // 이 PC 날짜 (toISOString 은 하루 밀림)
-      for (let x = t(dates[0]); f(x) <= refDate && series.length < 1000; x.setDate(x.getDate() + 1)) {
-        const day = f(x);
+      for (let day = dates[0]; day && day <= refDate && series.length < 1000; day = DayUtil.addDays(day, 1)) {
         const opened = d.filter(v => !v.regDate || v.regDate <= day).length;
         const closed = d.filter(v => isDone(v) && v.doneDate && v.doneDate <= day).length;
         series.push({ date: day, opened, closed, remain: opened - closed });
@@ -287,7 +285,7 @@ var Metrics = {
     const out = [], s = this.monthKey(start), e = this.monthKey(end);
     if (!/^\d{4}-\d{2}$/.test(s) || !/^\d{4}-\d{2}$/.test(e) || s > e) return out;
     let [y, m] = s.split("-").map(Number);
-    for (let k = `${y}-${String(m).padStart(2, "0")}`; k <= e; k = `${y}-${String(m).padStart(2, "0")}`) {
+    for (let k = DayUtil.ym(y, m); k <= e; k = DayUtil.ym(y, m)) {
       out.push(k); m++; if (m > 12) { m = 1; y++; }
     }
     return out;
@@ -296,8 +294,7 @@ var Metrics = {
   _workdays(from, to, holidays) { return DayUtil.workDays(from, DayUtil.addDays(to, 1), holidays); },
   // 그 달 중 투입 기간에 든 근무일 비율 (꽉 찬 달 = 1.00)
   monthRatio(month, inDate, outDate, holidays) {
-    const [y, m] = month.split("-").map(Number);
-    const first = `${month}-01`, last = `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
+    const first = `${month}-01`, last = DayUtil.monthEnd(month);
     const a = inDate && inDate > first ? inDate : first, b = outDate && outDate < last ? outDate : last;
     if (a > b) return 0;
     const all = this._workdays(first, last, holidays);

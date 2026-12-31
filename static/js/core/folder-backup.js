@@ -21,7 +21,6 @@ var FolderBackup = {
   },
   _when(stamp) { return `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)} ${stamp.slice(8, 10)}:${stamp.slice(10, 12)}:${stamp.slice(12, 14)}`; },
   _tag(v) { return String(v || "").replace(/[^0-9A-Za-z가-힣]+/g, "").slice(0, 20); },
-  _size(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB"; },
   _fail(e) { console.error("[FolderBackup]", e); showToast(I18N.tf("⚠️ 작업 폴더의 백업을 읽거나 쓰지 못했습니다: {m}", { m: e.message }), "error"); },
 
   // ---- ① 복원 지점 ----
@@ -87,7 +86,7 @@ var FolderBackup = {
         <td><span class="status-badge-chip ${r.manual ? "chip-completed" : "chip-progress"}">${escapeHtml(r.reason)}</span></td>
         <td><b>${escapeHtml(r.label)}</b></td>
         <td class="u-fs-xs fb-file">${escapeHtml(r.name)}</td>
-        <td class="u-fs-xs">${escapeHtml(this._size(r.size))}</td>
+        <td class="u-fs-xs">${escapeHtml(TextUtil.fileSize(r.size))}</td>
         <td class="u-tc u-nowrap">
           <button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups", r.name)}">📥 ${escapeHtml(I18N.t("다운로드"))}</button>
           <button class="btn btn-sm" data-btn="warn" ${other ? `disabled title="${escapeAttr(I18N.t("다른 프로젝트의 복원 지점입니다. 그 프로젝트로 들어가서 복원하세요."))}"` : ""} data-click="FolderBackup.restore" data-click-args="${a}">⏪ ${escapeHtml(I18N.t("이 시점으로 복원"))}</button>
@@ -148,12 +147,12 @@ var FolderBackup = {
     try {
       const dl = await this._entries("backups/deleted", /^(.+)_deleted_(\d{14})\.json$/);
       VList.render(document.getElementById("fbDeletedBody"), dl, { key: d => d.name, row: d => `<tr>
-        <td class="u-bold">${escapeHtml(this._when(d.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(d.m[1])}.json</td><td class="u-fs-xs">${escapeHtml(this._size(d.size))}</td>
+        <td class="u-bold">${escapeHtml(this._when(d.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(d.m[1])}.json</td><td class="u-fs-xs">${escapeHtml(TextUtil.fileSize(d.size))}</td>
         <td class="u-tc u-nowrap"><button class="btn btn-sm" data-btn="add" data-click="FolderBackup.revive" data-click-args="${UiEvents.args(d.name)}">♻️ ${escapeHtml(I18N.t("되살리기"))}</button>
         <button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/deleted", d.name)}">📥 ${escapeHtml(I18N.t("다운로드"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("지운 프로젝트가 없습니다."))}</td></tr>` });
       const wl = await this._entries("backups/workspace", /^((\d{14})_작업공간)\.json$/);
       VList.render(document.getElementById("fbWsBody"), wl, { key: w => w.name, row: w => `<tr>
-        <td class="u-bold">${escapeHtml(this._when(w.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(w.name)}</td><td class="u-fs-xs">${escapeHtml(this._size(w.size))}</td>
+        <td class="u-bold">${escapeHtml(this._when(w.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(w.name)}</td><td class="u-fs-xs">${escapeHtml(TextUtil.fileSize(w.size))}</td>
         <td class="u-tc u-nowrap"><button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/workspace", w.name)}">📥 ${escapeHtml(I18N.t("다운로드"))}</button>
         <button class="btn btn-sm" data-btn="warn" data-click="FolderBackup.rebuildFrom" data-click-args="${UiEvents.args(w.name)}">⏪ ${escapeHtml(I18N.t("이 백업에서 복원"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("아직 전체 백업이 없습니다."))}</td></tr>` });
     } catch (e) { SaveFolder._warnFile("backup list", e); }

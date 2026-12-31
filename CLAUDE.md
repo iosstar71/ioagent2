@@ -46,7 +46,7 @@
   | WBS 칸 이름 · 별칭 (한 곳 — 표 머리글 · 상세 패널 · 엑셀 · 엑셀식 편집) | `modules/wbs/wbs-cols.js` (`WbsCols` — 다른 곳에서 열을 정의하면 구조 검사 실패) |
 | WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함 · 줄 그리기 `wbsRowHtml` · 60줄 넘으면 보이는 줄만 `WbsVirtual` · 큰 표의 글자 칸 → 입력칸 `WbsLazyEdit`), `modules/wbs/wbs-detail.js` (`WbsDetail`). Gantt `gantt-renderer.js` (`_taskRows` · 보이는 줄만 `_vdraw` · 단위 `autoScale` · 보기 범위 `rangeOf` · 연도 머리줄 `bands`) — 화면 요소의 줄을 세는 코드 · 시험은 `WbsVirtual.items`(보일 줄 목록)로 |
   | 상태 버튼(칩) | `common/status-chips.js` (`WbsStatusChips` · `StatusChips`) |
-  | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`, 날짜 읽기 `parse(v)` — 빈칸 `""` · 읽을 수 없으면 `null`(지금 값을 둠), 다른 곳에서 날짜 글을 직접 풀지 않음; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
+  | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/util/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`, 날짜 읽기 `parse(v)` — 빈칸 `""` · 읽을 수 없으면 `null`(지금 값을 둠), 다른 곳에서 날짜 글을 직접 풀지 않음; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
   | 확인 알림(예전 체크할 일) 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
   | 차트(S-curve · 불릿) | `modules/progress/dashboard-chart.js`, `common/charts.js` (`ChartTheme`) |
   | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어, 값이 든 문장은 `templates`) — 빠진 문구 검사 `node tools/check_i18n.js --list` (두 판 화면 + 서버 문구 `server_texts.py`, 0 이어야 통과, 자료 · 파일에 들어가는 글은 그 줄이나 묶음 첫 줄에 `i18n-ok: 이유`). **사람이 입력한 값을 그리는 자리에는 `data-i18n-skip`** (글자 입력칸은 `"text"`), 문장 속 이름은 `OwnText` 가 지킴 |
@@ -56,8 +56,8 @@
   | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 자료 칸 · 전역 이름을 바꾸면 여기도 고치고 `python tools/check_types.py` 오류 0 (개발 때만, 배포본에 안 들어감) |
   | 화면 설정(app.ini) | `conf/app.ini` → `python tools/app_config.py` 가 `static/js/config/app-config.js` 생성 |
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
-  | **진척률 표준 계산 (한 곳)** · 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `modules/wbs/progress.js` (Task `taskProgress` · 서브시스템 `sysProgress` · 전체 `weightedProgress` · 묶음 `leafProgress` · 서브시스템 여럿 `mixProgress` · 날짜마다 `curve`, 몫 `WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
-  | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 달성률 글자는 `rateText`(계획 0 = 「-」), 달성률의 정상 · 주의 · 지연은 `rateLevel(값, rateRule)` 만, 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
+  | **진척률 표준 계산 (한 곳)** · 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `common/calc/progress.js` (Task `taskProgress` · 서브시스템 `sysProgress` · 전체 `weightedProgress` · 묶음 `leafProgress` · 서브시스템 여럿 `mixProgress` · 날짜마다 `curve`, 몫 `WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
+  | 달성률 · 비율 · 건수 기준 · **상태 판정** | `common/calc/metrics.js` (`Metrics` — 달성률 글자는 `rateText`(계획 0 = 「-」), 달성률의 정상 · 주의 · 지연은 `rateLevel(값, rateRule)` 만, 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
 | [Workgroup] 보관(사용 중지) 프로젝트 보기 전용 | 서버 `permission.require_active` (프로젝트를 바꾸는 API 는 모두 부름 — 시험 `test_64` 가 전수 확인), 화면 `ProjectContext.readOnly` |
 | 서브시스템 지우기(연결 자료까지) · 자료가 있는데 목록에서 빠지지 않게 · 이름 확인 | `modules/master/master-subsystem.js` (`SubsysMeta` — `remove` · `guard` · `nameError` · `usage`), 이름이 든 칸 찾기 · 바꾸기 · 지우기 `core/data-registry.js` (`SubsysData` — 칸은 `datasets.js` 의 `sys`) |
 | Task 가중치가 이상한지 (비율 · 일수를 복사해 온 경우) · [다시 계산] | 판정 `WBSEngine.scoreIssues`, 건수 · 맞추기 `WbsWeight.issueCount` · `scorePlan` · `recalc` |
@@ -66,7 +66,7 @@
 | 단계 가중치 (유형 설정이 기준 — WBS 에서 고치지 않음) | 계산 `modules/wbs/phase-map.js` (`phaseTypeWeights` · `phaseWeightGap` · `applyPhaseWeights`), 적용은 `WbsWeight.linkPhases` 하나 — WBS 를 만들거나 읽는 곳은 `fillPhaseKeys` 대신 이것을 부름 · 맞추기 창(바뀔 값 · 진척률 변화를 먼저 보임) `WbsWeight.openTools` · 계산 `WBSEngine.phaseWeightPlan` · `phasePlanTotals` |
 | 목록의 칸을 고칠 때 딸린 값 (완료 → 완료일 …) | `ListKit.put` · 목록 객체의 `put(row, 칸, 값)` — 화면 · 붙여넣기 · 엑셀 올리기 공통. `set` 에는 번호 바꾸기 · 저장 · 그리기만. 같은 결과인지 `tools/tests/e2e/route_check.js` |
 | Task 가 끝난 날 · 내지 않은 산출물 | `Metrics.taskDoneDay` (실적 100% 만 완료) · `Metrics.delivWaiting` |
-| 글자로 온 숫자 읽기 (엑셀 · 붙여넣기 · 입력칸 — 읽을 수 없으면 `null`, 글자를 떼어 숫자를 만들지 않음 · 구조 검사) · 화면에 쓰는 비율 글자(전체 0건 = 「-」) | `common/num-util.js` (`NumUtil.parse` · `or`), 열 단위 `ExcelSync.readNum` · **진척률 · 달성률 · %p 는 늘 소수 첫째 자리 `Metrics.f1`** (2026-12-30 사용자, 0 도 0.0) · 비율 `Metrics.pctText` (`reqStats` … 의 `rateText`) |
+| 글자로 온 숫자 읽기 (엑셀 · 붙여넣기 · 입력칸 — 읽을 수 없으면 `null`, 글자를 떼어 숫자를 만들지 않음 · 구조 검사) · 화면에 쓰는 비율 글자(전체 0건 = 「-」) | `common/util/num-util.js` (`NumUtil.parse` · `or`), 열 단위 `ExcelSync.readNum` · **진척률 · 달성률 · %p 는 늘 소수 첫째 자리 `Metrics.f1`** (2026-12-30 사용자, 0 도 0.0) · 비율 `Metrics.pctText` (`reqStats` … 의 `rateText`) |
 | Task 를 가리키는 연결 (선행 · 외부 의존 · 게시판 · 내 할 일 · 작성 중 주간보고) = `_uid`, 번호는 보이기용 | 번호 다시 맞추기 `Metrics.depRelink` · `WeeklyReportManager.followNumbers`, 「고친 것 아님」 판정 `ServerRules.LINKS` = 서버 `row_stamp.LINKS` |
 | 겹치지 않는 행 번호 (회의 · 공지 · 게시글 — 시각 끝자리 · 건수로 만들지 않음) · 받은 새 행의 번호가 겹칠 때 | `core/row-merge.js` (`RowMerge.newId` · `freshId`), Action Item 한 건 찾기 `MeetingManager.actionKey` · `_findAction` |
 | 프로젝트 내부 번호 · 임시 약칭 (겹치지 않게) | `ProjectContext.newId` (서버 `ProjectStore.new_project_id`) · `ProjectCode.next` |
@@ -162,10 +162,14 @@
 - **계산은 공통 파일에만 (2026-12-31 사용자: 「표준 수식은 항상 공통으로, 조건만 파라미터로」)** — 화면 · 보고서는 자료를 넘기고 받은 값을 그리기만 한다. 구조 검사(calc)가 직접 계산한 줄을 막음
   | 계산 | 파일 |
   |---|---|
-  | 진척률 · 달성률 · 차이(%p) · 가중치 합산 · 곡선 · Task 상태(지연 …) | `modules/wbs/progress.js` (결과 모양 `{ plan, actual, rate, gap, raw }` 하나) |
-  | 건수(전체 · 완료 · 진행 · 미결) · 기한 지남 · 마감 임박 · 완료 판정 · 비율 · 가중치 합 · MM · 서브시스템 상태 | `modules/wbs/metrics.js` (`countOf` · `reqStats` · `vocStats` · `defectStats` · `actionStats` · `delivStats` · `taskStats` · `isPast` · `sysStatus` …) |
-  | 날짜 사이 일수 · 근무일 수 · 날짜 더하기 · 읽기 | `common/day-util.js` (`diff` · `workDays` · `addDays` · `parse`) |
-  | 글자로 온 숫자 읽기 | `common/num-util.js` |
+  | 진척률 · 달성률 · 차이(%p) · 가중치 합산 · 곡선 · Task 상태(지연 …) | `common/calc/progress.js` (결과 모양 `{ plan, actual, rate, gap, raw }` 하나) |
+  | 건수(전체 · 완료 · 진행 · 미결) · 기한 지남 · 마감 임박 · 완료 판정 · 비율 · 가중치 합 · MM · 서브시스템 상태 | `common/calc/metrics.js` (`countOf` · `reqStats` · `vocStats` · `defectStats` · `actionStats` · `delivStats` · `taskStats` · `isPast` · `sysStatus` …) |
+  | 날짜 사이 일수 · 근무일 수 · 날짜 더하기 · 읽기 | `common/util/day-util.js` (`diff` · `workDays` · `addDays` · `parse`) |
+  | 글자로 온 숫자 읽기 | `common/util/num-util.js` |
+  | 날짜 글자 만들기(`iso` · `ymd` · `ym`) · 달의 마지막 날 `monthEnd` · 주의 첫날 `weekStart` · 올해 `year` · 파일 이름 시각 `fileStamp` | `common/util/day-util.js` |
+  | 화면에 넣을 글자(`escapeHtml` · `escapeAttr`) · 빈 값 `TextUtil.isBlank`(0 과 구분할 때만) · 파일 크기 `TextUtil.fileSize` | `common/util/text-util.js` |
+  | 기간 → PPT 눈금 · 날짜의 자리 | `ExecDeck.timeScale` (`modules/report/exec-deck.js`) |
+  - 화면 파일에서 날짜 글자를 직접 만들거나(`getMonth() + 1` …) `new Date()` 로 오늘을 정하면 구조 검사(UTIL) 실패
   - 기준일 · 달력일/영업일 · 서브시스템 · 차수 같은 조건은 **인자로** 넘긴다. 조건이 다르다고 함수를 새로 만들지 않는다
   - 새 숫자 = 공통 함수 + `run_unit.js` 항목 + `regress_check.js` 「one progress figure / one count everywhere」. **수식 · 기준은 스스로 정하지 않는다** — 계산 정답표(`docs/ops/계산정답표_*.xlsx`)와 `docs/HANDOFF.md` 의 확정 규칙대로, 바꿀 때는 먼저 사용자에게
 - **버전 주석 금지**: `[v3.9.0]` 같은 이력은 코드에 쓰지 않는다(커밋 · `RELEASE_NOTES.md` 에). 주석은 "왜 이렇게 하는지"만.
@@ -248,7 +252,7 @@ Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업
 - Workgroup 만의 것: 서버, 로그인 · 계정 등록, 체크아웃 잠금, 채팅, 첨부, 도움말 내장(manual-viewer). Standalone 만의 것: 📦 마스터 파일 메뉴, 샘플 프로젝트, IndexedDB 저장(Workgroup 은 같은 이름의 localStorage `AppStore`).
 - 저장: 두 판 모두 자동저장 없음 — [저장]을 눌러야 기록. 화면 설정(기준일 · 테마)과 프로그램이 한 자료 변환만 조용히 기록(`SyncManager.saveSettingsQuiet`).
 - 초기 암호는 두 판 모두 `1234`, 처음 들어올 때 변경 필수. 설치본은 샘플 없이 빈 상태(Workgroup 시험은 `workgroup/tools/tests/fixtures/initial_sample.json`).
-- 버전: 두 판 같은 번호 (`conf/app.ini` · `workgroup/conf/app.ini` 의 version). **당분간 0.9.99 로 유지 — 수정이 있어도 올리지 않음 (2026-12-30 사용자, 다시 올리자고 할 때까지)**: 바뀐 점은 릴리즈 노트의 0.9.99 항목에 날짜와 함께 더함. **정식 오픈 전 0.9.x, 오픈 = 1.0.0** (2026-12-15 — 1.x ~ 2.6.1 은 0.9.0 보다 앞선 예전 번호, 혼동 주의) — 올린 뒤 `python tools/app_config.py` (화면 설정 + README · 매뉴얼 머리의 버전 표기를 함께 맞춤). 릴리즈 노트: `RELEASE_NOTES.md` · `workgroup/RELEASE_NOTES.md`.
+- 버전: 두 판 같은 번호 (`conf/app.ini` · `workgroup/conf/app.ini` 의 version). **번호 규칙 (2026-12-31 사용자)**: 가운데 = 큰 묶음(0.10 → 0.11), 맨 뒤 = 배포한 뒤의 오류 수정(0.10.1), 정식 오픈 = 1.0.0. **배포 파일을 낼 때만 올림** — 작은 요청은 모아서 한 번호로, 내지 않은 동안은 릴리즈 노트의 지금 항목에 더함. 비교 순서는 0.9.99 < 0.10.0 (2026-12-15 — 1.x ~ 2.6.1 은 0.9.0 보다 앞선 예전 번호, 혼동 주의) — 올린 뒤 `python tools/app_config.py` (화면 설정 + README · 매뉴얼 머리의 버전 표기를 함께 맞춤). 릴리즈 노트: `RELEASE_NOTES.md` · `workgroup/RELEASE_NOTES.md` (0.9.0 보다 앞선 기록은 각 `docs/history/`).
 
 ## 6. 시험 · 배포
 - **E2E 는 실패 0 이 기준** (2026-11 사용자): 화면을 바꾸면 그 시험도 같은 커밋에서 고친다 (문구 → 시험 고침, 지운 기능 → 시험 지움, 실제 오류 → 코드 고침). "전과 같은 실패"로 넘기지 않는다

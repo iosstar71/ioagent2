@@ -43,8 +43,7 @@ var MailReport = {
     const wkLabel = (integ && integ.weekLabel) || (wObj && wObj.fullLabel) || `${refDate.slice(0, 4)}년 ${wn}주차 (${wkRange})`;
 
     // 최근 2주 회의 실적 기준일
-    const refMs = new Date(wkEnd || refDate).getTime();
-    const recentStart = isFinite(refMs) ? DayUtil.addDays(String(wkEnd || refDate).slice(0, 10), -14) : "";
+    const lastDay = DayUtil.parse(wkEnd || refDate), recentStart = lastDay ? DayUtil.addDays(lastDay, -14) : "";
 
     // 테스트 결함 = 결함 목록만 (VOC 는 판정이 오류여도 VOC 로 셈)
     const reqs = data.reqs, vocOnlyAll = data.vocs, allDefects = Metrics.defectStats(data.defects, refDate).list;

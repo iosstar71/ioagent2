@@ -104,7 +104,7 @@ var SaveFolder = {
     return (await this.list(ws, t)).length > 0;
   },
   _safe(v) { return String(v || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").slice(0, 60); },
-  _stamp(d) { return DayUtil.stamp(19, d || new Date()).replace(/[-: ]/g, ""); },
+  _stamp(d) { return DayUtil.fileStamp(d); },
 
   // ---- 마지막으로 읽거나 쓴 원본 파일 (밖에서 바뀌었는지 보는 기준) ----
   _seenOf(pid = ProjectContext.current) { try { return JSON.parse(AppStore.getItem(this.SEEN_KEY + pid) || "null"); } catch (e) { return null; } },

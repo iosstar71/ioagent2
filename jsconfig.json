@@ -14,15 +14,16 @@
   "include": [
     "types/types.js",
     "types/globals.d.ts",
-    "static/js/modules/wbs/metrics.js",
+    "static/js/common/calc/metrics.js",
     "static/js/modules/wbs/wbs-weight.js",
     "static/js/modules/wbs/wbs-engine.js",
-    "static/js/modules/wbs/progress.js",
+    "static/js/common/calc/progress.js",
     "static/js/modules/wbs/wbs-number.js",
     "static/js/core/migrate.js",
     "static/js/modules/wbs/baseline.js",
-    "static/js/common/day-util.js",
-    "static/js/common/num-util.js",
+    "static/js/common/util/day-util.js",
+    "static/js/common/util/num-util.js",
+    "static/js/common/util/text-util.js",
     "static/js/modules/wbs/wbs-detail.js",
     "static/js/modules/wbs/wbs-table.js"
   ]

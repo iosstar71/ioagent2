@@ -56,13 +56,7 @@ Object.assign(ExecDeck, {
 
     const pStart = (projectConfig.projectStartDate) || `${refDate.slice(0, 4)}-01-01`;
     const pEnd = (projectConfig.projectEndDate) || `${refDate.slice(0, 4)}-12-31`;
-    const t0 = new Date(pStart).getTime(), t1 = Math.max(t0 + 86400000 * 30, new Date(pEnd).getTime());
-    const axis = ExecDeck.timeAxis(t0, t1);   // 로드맵 눈금 = 프로젝트 실제 기간
-    const xOf = dt => {
-      if (!dt) return 0;
-      const tt = new Date(dt).getTime();
-      return Math.max(0, Math.min(1, (tt - t0) / (t1 - t0)));
-    };
+    const { t0, t1, axis, xOf } = ExecDeck.timeScale(pStart, pEnd);   // 로드맵 눈금 = 프로젝트 실제 기간
     const wbsAll = (Array.isArray(wbsData)) ? wbsData : [];
 
 

@@ -70,11 +70,6 @@ var AttachManager = {
   canWrite(system) {
     return !Permission.canWriteSubsystem || Permission.canWriteSubsystem(system);
   },
-  fmtSize(n) {
-    if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + "MB";
-    if (n >= 1024) return Math.round(n / 1024) + "KB";
-    return n + "B";
-  },
   newKey() {
     const a = new Uint8Array(9);
     (window.crypto || window.msCrypto).getRandomValues(a);
@@ -217,7 +212,7 @@ var AttachManager = {
       return `<tr class="${isLatest ? "" : "attach-old"}">
         <td class="attach-name" title="${escapeHtml(f.name)}" data-i18n-skip>${escapeHtml(f.name)}</td>
         <td>v${f.version}</td>
-        <td>${this.fmtSize(f.size)}</td>
+        <td>${TextUtil.fileSize(f.size)}</td>
         <td>${escapeHtml(f.uploadedName || f.uploadedBy || "")}<br><span class="attach-date">${escapeHtml(c.trash ? "삭제 " + f.deletedAt : f.uploadedAt || "")}</span></td>
         <td class="attach-acts">${acts}</td>
       </tr>`;
@@ -229,7 +224,7 @@ var AttachManager = {
     const p = this.rules();
     const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
     if (!p.extensions.includes(ext)) return `올릴 수 없는 파일 유형입니다: .${ext || "(확장자 없음)"}`;
-    if (file.size > p.maxBytes) return `파일이 너무 큽니다: ${this.fmtSize(file.size)} (최대 ${Math.round(p.maxBytes / 1024 / 1024)}MB)`;
+    if (file.size > p.maxBytes) return `파일이 너무 큽니다: ${TextUtil.fileSize(file.size)} (최대 ${Math.round(p.maxBytes / 1024 / 1024)}MB)`;
     if (!file.size) return "빈 파일은 올릴 수 없습니다.";
     return "";
   },

@@ -5,12 +5,7 @@ const DashboardChart = {
   // 프로젝트 기간을 주차로 (주 시작 요일에 맞춤, 시작일부터 종료일까지 모두 — 한도는 안전용 약 20년)
   _weeksOf(minDate, validStartDay, maxDate) {
     const weeks = [];
-    let cur = new Date(minDate);
-    let alignGuard = 0;
-    while (cur.getDay() !== validStartDay && alignGuard < 14) {
-      cur.setDate(cur.getDate() - 1);
-      alignGuard++;
-    }
+    const cur = DayUtil.weekStart(minDate, validStartDay);
 
     let weekGuard = 0;
     while (cur <= maxDate && weekGuard < 1100) {
@@ -39,9 +34,8 @@ const DashboardChart = {
 
     // 최하위 Task 기준으로 주차마다 계획 · 실적을 다시 계산 (실적은 실적시작 · 완료일로 되짚음 — 지난 주 실제 흐름)
     const leaves = WBSEngine.leafShares(WBSEngine.rootShares(roots));
-    const isoOf = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-    const repIso = isoOf(repDate);
-    const ends = weeks.map(wk => isoOf(wk.end));
+    const repIso = DayUtil.iso(repDate);
+    const ends = weeks.map(wk => DayUtil.iso(wk.end));
     const repIdx = weeks.reduce((n, wk, i) => (wk.start <= repDate ? i : n), -1);   // 기준일이 든 주 (기간이 지났으면 마지막 주)
     const liveRef = repIso === projectConfig.reportDate;   // 지난 주차 보기면 Task 의 계획(%)이 그날 값이 아니므로 날짜로 계산
     const ats = weeks.map((wk, i) => wk.start <= repDate ? (ends[i] < repIso ? ends[i] : repIso) : null);

@@ -180,7 +180,7 @@ var MeetingManager = {
     });
     const curYear = this.calendarYear || 2027;
     for (let i = 1; i <= 12; i++) {
-      monthSet.add(`${curYear}-${String(i).padStart(2, "0")}`);
+      monthSet.add(DayUtil.ym(curYear, i));
     }
     const sortedMonths = Array.from(monthSet).sort();
 

@@ -141,12 +141,8 @@ MilestoneDeck.BASE = {
     });
     // 실제 WBS 로 계산한 월말 계획 · 실적 (대시보드 S-커브와 같은 계산), 눈금 = 프로젝트 실제 기간
     const ends = [c.startDate];
-    for (let d = new Date(c.startDate.slice(0, 7) + "-01T00:00:00Z"); ; ) {
-      d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
-      const last = new Date(d.getTime() - 86400000).toISOString().slice(0, 10);
-      if (last >= c.endDate) { ends.push(c.endDate); break; }
-      ends.push(last);
-    }
+    for (let last = DayUtil.monthEnd(c.startDate); last < c.endDate; last = DayUtil.monthEnd(DayUtil.addDays(last, 1))) ends.push(last);
+    ends.push(c.endDate);
     const pts = WBSEngine.curve(ends, c.refDate);
     const planPts = pts.map(v => [xOf(v.date), 1 - v.plan / 100]);
     const actPts = pts.filter(v => v.actual !== null).map(v => [xOf(v.date), 1 - Math.min(100, v.actual) / 100]);

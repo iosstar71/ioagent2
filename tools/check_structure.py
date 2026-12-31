@@ -13,7 +13,7 @@ Checks
      Keep a line on purpose with  debt-ok: reason
   5. Button names (docs/BUTTON_NAMES.md), always 0: one word per use — no retired words on a button.
   6. Calculations (CLAUDE.md 1-1), always 0: progress, rate, gap, percent, days between dates are computed only in the engine files
-     (modules/wbs/progress.js is the one place for progress). Screens and reports only draw what those functions return.
+     (common/calc/progress.js is the one place for progress). Screens and reports only draw what those functions return.
   7. Definitions nothing uses (check_unused.py), always 0: CSS classes and variables, English dictionary entries, old names.
 Usage
   python tools/check_structure.py            check (counts that went down are written back as the new baseline)
@@ -170,7 +170,7 @@ def quality_errors():
                 if x not in ids and not x.startswith(heads): errs.append(f"{rel}:{i + 1}: no screen has the id {x}")
             if re.search(r'\|\|\s*"20\d\d-\d\d-\d\d"', l): errs.append(f"{rel}:{i + 1}: fixed date as a default (use DayUtil.rep / prjStart / prjEnd)")
             # 브라우저에도 LockManager 라는 함수가 있음 — "undefined" 로 확인하면 SimpleL 에서 Workgroup 체크아웃으로 잘못 봄
-            if rel != "common/num-util.js" and re.search(r"replace\(/\[\^(0-9|\\d)[-.\\]+\]/g", l): errs.append(f"{rel}:{i + 1}: number read by dropping letters (use NumUtil.parse)")
+            if rel != "common/util/num-util.js" and re.search(r"replace\(/\[\^(0-9|\\d)[-.\\]+\]/g", l): errs.append(f"{rel}:{i + 1}: number read by dropping letters (use NumUtil.parse)")
             if re.search(r'typeof LockManager [!=]==? "(?!object")', l): errs.append(f"{rel}:{i + 1}: browsers have their own LockManager (use typeof LockManager === \"object\")")
             if p.name not in ROLE_OK and ROLE_RE.search(l): errs.append(f"{rel}:{i + 1}: role name compared (use Permission / PERMISSIONS)")
             m = re.match(r"(?:  (?:async )?|(?:async )?function )([A-Za-z_$][\w$]*)\(.*\) \{", l)
@@ -256,13 +256,13 @@ def button_errors():
 
 
 # 계산은 엔진 파일에만 — 화면 · 보고서가 진척률 · 달성률 · 차이 · 비율 · 날짜 차이를 스스로 셈하면 실패
-CALC_OK = {"modules/wbs/" + n + ".js" for n in ("progress", "wbs-engine", "wbs-weight", "metrics", "phase-map", "baseline")} | {"common/day-util.js"}
+CALC_OK = {"modules/wbs/" + n + ".js" for n in ("wbs-engine", "wbs-weight", "phase-map", "baseline")} | {"common/calc/progress.js", "common/calc/metrics.js", "common/util/day-util.js"}
 CALC_P, CALC_A = r"(?:pProg|totalPlan|totalP|\w*[pP]lan)\b", r"(?:aProg|totalActual|totalA|\w*[aA]ctual)\b"
 _NUM = r"\)?(?: \|\| 0)?\)?"
 CALC = [
     (re.compile(CALC_A + _NUM + r" ?[-/] ?\(*(?:parseFloat\(|Number\(|num\()?[\w.]*?" + CALC_P + "|" + CALC_P + _NUM + r" ?- ?\(*(?:parseFloat\(|Number\(|num\()?[\w.]*?" + CALC_A), "plan and actual put together here - take rate / gap from WBSEngine.progressOf · taskProgress · sysProgress"),
     (re.compile(r"\breduce\(.*(?:pProg|aProg|\.plan\b|\.actual\b|\.raw\b|_adjPct)"), "progress added up here - use WBSEngine.weightedProgress · leafProgress · mixProgress"),
-    (re.compile(r"\b(?:Metrics\.achv|WBSEngine\.(?:planRaw|rawOf|roundProg|partOf|childWeights|splitShare|_result))\("), "a step of the progress formula called outside the engine - use the finished result of modules/wbs/progress.js"),
+    (re.compile(r"\b(?:Metrics\.achv|WBSEngine\.(?:planRaw|rawOf|roundProg|partOf|childWeights|splitShare|_result))\("), "a step of the progress formula called outside the engine - use the finished result of common/calc/progress.js"),
     (re.compile(r"/ ?[\w.()]+\)* ?\* ?100\b(?!\) ?/ ?100)|\* ?100\)? ?/ ?(?!100\b|XF|zoom|z\b)[\w(]"), "own percentage - use Metrics.pct / pctText"),
     (re.compile(r"/ ?(?:86400000|864e5)\b"), "own days between dates - use DayUtil.diff"),
     (re.compile(r"\.filter\([^\n]*?(?:is(?:Done|Prog|Hold|Ready)|defectDone|taskDone|_DONE\.indexOf)\([^;\n]*?\)\.length|\b_?DONE\.indexOf\("), "own count of done / open rows - use Metrics.countOf · reqStats · vocStats · defectStats · actionStats · delivStats · taskStats"),
@@ -272,16 +272,28 @@ CALC = [
 ]
 
 
+# 날짜 글자 · 글자 바꾸기 · 빈 값은 common/util 에만
+UTIL_OK = {"common/util/day-util.js", "common/util/text-util.js"}
+UTIL = [
+    (re.compile(r"getMonth\(\) \+ 1\)\.padStart"), "own date text - use DayUtil.iso · ymd · ym"),
+    (re.compile(r"T00:00:00\b"), "own date reading - use DayUtil.day · parse"),
+    (re.compile(r"new Date\(\)\.(?:toISOString\(\)\.slice|toTimeString|getFullYear)"), "own idea of now - use DayUtil.today · clock · year · stamp"),
+    (re.compile(r"while \([^)]*\.getDay\(\) !== "), "own week start - use DayUtil.weekStart"),
+    (re.compile(r"([\w.\[\]]+) === (?:undefined|null) \|\| \1 === (?:undefined|null) \|\| \1 === \"\"|([\w.]+) != null && \2 !== \"\""), "own blank check - use TextUtil.isBlank"),
+    (re.compile(r"function (?:escapeHtml|escapeAttr|fmtSize|fileSize)\b"), "a second copy of a common/util function"),
+]
+
+
 def calc_errors():
     out = []
     for base in (JS, ROOT / "workgroup" / "webapp" / "static" / "js"):
         for p in sorted(base.rglob("*.js")):
             rel = p.relative_to(base).as_posix()
-            if p.name in SKIP - {"vlist.js"} or rel in CALC_OK: continue
+            if p.name in SKIP - {"vlist.js"}: continue
             for i, l in enumerate(p.read_text(encoding="utf-8").split("\n")):
                 code = re.sub(r"(^|\s)//.*", "", l)
                 if "debt-ok" in l: continue
-                for rx, why in CALC:
+                for rx, why in ([] if rel in UTIL_OK else UTIL) + ([] if rel in CALC_OK else CALC):
                     if rx.search(code): out.append(f"{p.relative_to(ROOT)}:{i + 1}: {why}"); break
     return out
 

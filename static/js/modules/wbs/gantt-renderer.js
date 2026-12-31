@@ -8,12 +8,6 @@
 const GanttRenderer = {
   DAY_MS: 24 * 60 * 60 * 1000,
 
-  _iso(d) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  },
-
-  _date(s) { return new Date(String(s).slice(0, 10) + "T00:00:00"); },
-
   // 자동 단위: 보는 기간이 1년 남짓이면 주, 3년까지 월, 그보다 길면 분기
   autoScale(startDate, endDate) {
     const days = (endDate - startDate) / this.DAY_MS;
@@ -24,10 +18,10 @@ const GanttRenderer = {
   rangeOf(range, reportDate) {
     if (/^Y\d{4}$/.test(range || "")) return [`${range.slice(1)}-01-01`, `${range.slice(1)}-12-31`];
     if (range === "NEAR") {
-      const base = this._date(reportDate || this._iso(new Date()));
+      const base = DayUtil.day(reportDate || DayUtil.today());
       const move = n => {   // 없는 날짜(2월 31일)는 그 달의 마지막 날로
         const y = base.getFullYear(), m = base.getMonth() + n;
-        return this._iso(new Date(y, m, Math.min(base.getDate(), new Date(y, m + 1, 0).getDate())));
+        return DayUtil.iso(new Date(y, m, Math.min(base.getDate(), new Date(y, m + 1, 0).getDate())));
       };
       return [move(-6), move(6)];
     }
@@ -61,7 +55,7 @@ const GanttRenderer = {
         cols.push({
           width: colW, band: I18N.tf("{y}년", { y }),
           html: `<span class="gh-main">Q${q}</span><span class="gh-sub">${q * 3 - 2}~${q * 3}${I18N.t("월")}</span>`,
-          title: `${y} Q${q} (${this._iso(cur)} ~ ${this._iso(qEnd)})`
+          title: `${y} Q${q} (${DayUtil.iso(cur)} ~ ${DayUtil.iso(qEnd)})`
         });
         cur.setMonth(cur.getMonth() + 3);
       }
@@ -82,7 +76,7 @@ const GanttRenderer = {
         cols.push({
           width: colW, days: mEnd.getDate(), band: I18N.tf("{y}년", { y }),
           html: `<span class="gh-main">${m}월</span>`,
-          title: `${y}년 ${m}월 (${this._iso(cur)} ~ ${this._iso(mEnd)})`
+          title: `${y}년 ${m}월 (${DayUtil.iso(cur)} ~ ${DayUtil.iso(mEnd)})`
         });
         cur.setMonth(cur.getMonth() + 1);
       }
@@ -95,18 +89,17 @@ const GanttRenderer = {
     if (scaleMode === "WEEK") {
       const wsd = parseInt(projectConfig.weekStartDay, 10);
       const target = isNaN(wsd) ? 1 : wsd;
-      origin = new Date(startDate);
-      while (origin.getDay() !== target) origin.setDate(origin.getDate() - 1);
+      origin = DayUtil.weekStart(startDate, target);
       const colW = 72;
       const cur = new Date(origin);
       while ((cur <= endDate || cols.length < 6) && cols.length < 1100) {   // 안전 한도만 (약 20년)
         const end = new Date(cur);
         end.setDate(end.getDate() + 6);
-        const iso = this._iso(cur), w = WeekFmt.label(iso);   // 주차 표시는 다른 화면 · 보고서와 같은 설정(기본정보 > 주차 표시 방식)
+        const iso = DayUtil.iso(cur), w = WeekFmt.label(iso);   // 주차 표시는 다른 화면 · 보고서와 같은 설정(기본정보 > 주차 표시 방식)
         cols.push({
           width: colW, days: 7, band: I18N.tf("{y}년", { y: cur.getFullYear() }),
-          html: `<span class="gh-main u-fs-xs">${escapeHtml(w)}</span><span class="gh-sub">${String(cur.getMonth() + 1).padStart(2, "0")}/${String(cur.getDate()).padStart(2, "0")}(${WBSEngine.getDayOfWeekText(iso)})</span>`,
-          title: `${w}: ${iso} ~ ${this._iso(end)}`
+          html: `<span class="gh-main u-fs-xs">${escapeHtml(w)}</span><span class="gh-sub">${DayUtil.iso(cur).slice(5).replace("-", "/")}(${WBSEngine.getDayOfWeekText(iso)})</span>`,
+          title: `${w}: ${iso} ~ ${DayUtil.iso(end)}`
         });
         cur.setDate(cur.getDate() + 7);
       }
@@ -120,7 +113,7 @@ const GanttRenderer = {
     for (let i = 0; i < totalDays; i++) {
       const d = new Date(origin);
       d.setDate(d.getDate() + i);
-      const iso = this._iso(d);
+      const iso = DayUtil.iso(d);
       const dow = d.getDay();
       const isHoliday = (holidays || []).some(h => h.date === iso);
       const dn = WBSEngine.getDayOfWeekText(iso);
@@ -136,14 +129,14 @@ const GanttRenderer = {
 
   // 그날이 시작하는 자리 (px) — 월 · 분기 단위는 그 칸의 날 수로 나눠, 7월 1일이 6월 칸에 걸치지 않게
   _x(tl, dateStr) {
-    const d = this._date(dateStr), st = tl.starts;
+    const d = DayUtil.day(dateStr), st = tl.starts;
     if (st && d >= st[0] && d < st[st.length - 1]) {
       let i = Math.min(st.length - 2, Math.floor((d - st[0]) / this.DAY_MS / (tl.colW / tl.pxPerDay)));
       while (d < st[i]) i--;
       while (d >= st[i + 1]) i++;
       return Math.round((i + (d - st[i]) / (st[i + 1] - st[i])) * tl.colW);
     }
-    return Math.round(((this._date(dateStr) - tl.origin) / this.DAY_MS) * tl.pxPerDay);
+    return Math.round(((DayUtil.day(dateStr) - tl.origin) / this.DAY_MS) * tl.pxPerDay);
   },
 
   // 그날이 끝나는 자리 (px) = 다음 날이 시작하는 자리
@@ -334,9 +327,9 @@ const GanttRenderer = {
     });
     const rep = projectConfig.reportDate;
     if (maxIso && this._isIso(rep) && rep > maxIso) maxIso = rep;
-    const yr = new Date().getFullYear();
-    const projStart = this._date(minIso || `${yr}-01-01`);
-    const projEnd = this._date(maxIso && (!minIso || maxIso >= minIso) ? maxIso : `${yr}-12-31`);
+    const yr = DayUtil.year();
+    const projStart = DayUtil.day(minIso || `${yr}-01-01`);
+    const projEnd = DayUtil.day(maxIso && (!minIso || maxIso >= minIso) ? maxIso : `${yr}-12-31`);
     return { projStart, projEnd };
   },
 
@@ -449,8 +442,8 @@ const GanttRenderer = {
       rangeSel.value = [...rangeSel.options].some(o => o.value === keepR) ? keepR : "ALL";
     }
     const win = this.rangeOf(rangeSel ? rangeSel.value : "ALL", projectConfig.reportDate);
-    const startDate = win ? this._date(win[0]) : projStart;
-    const endDate = win ? this._date(win[1]) : projEnd;
+    const startDate = win ? DayUtil.day(win[0]) : projStart;
+    const endDate = win ? DayUtil.day(win[1]) : projEnd;
     const scaleMode = scalePick === "AUTO" ? this.autoScale(startDate, endDate) : scalePick;
     const tl = this.buildTimeline(scaleMode, startDate, endDate, holidays);
     this.lastScale = scaleMode;

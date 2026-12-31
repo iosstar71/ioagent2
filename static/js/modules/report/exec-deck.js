@@ -298,6 +298,11 @@ var ExecDeck = {
   lineH(size) { return size * this.LINE_EM / 72; },
   _cellPad(o = {}) { return { x: (o.pad || 0.04) + (o.tight ? 8000 : 32000) / 914400, y: (o.tight ? 6000 : 20000) / 914400 }; },
   // 한 줄 글자가 들어가는 가장 낮은 행 높이 (in)
+  // 기간 → 눈금과 날짜의 자리(0 ~ 1) — 로드맵 · 마스터 일정 · 종합보고서 공통 (짧은 기간도 30일로 봄)
+  timeScale(start, end) {
+    const t0 = new Date(start).getTime(), t1 = Math.max(t0 + 86400000 * 30, new Date(end).getTime());
+    return { t0, t1, axis: this.timeAxis(t0, t1), xOf: dt => dt ? Math.max(0, Math.min(1, (new Date(dt).getTime() - t0) / (t1 - t0))) : 0 };
+  },
   // 일정 눈금 (로드맵 · 마스터 일정): t0 ~ t1(ms) 의 실제 달 · 분기 · 연도 — 막대(xOf)와 같은 비율 0~1
   //  14개월 이하 = 아래 줄 월 · 위 줄 「연도 분기」, 그보다 길면 = 아래 줄 분기 · 위 줄 연도. 양 끝의 잘린 칸이 아주 좁으면 글자 없음
   timeAxis(t0, t1) {

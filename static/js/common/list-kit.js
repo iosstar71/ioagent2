@@ -278,7 +278,7 @@ var ListKit = {
     return v == null ? "" : String(v);
   },
   _hit(key, f, r, v) {
-    if (f.type === "sort" || v === undefined || v === null || v === "" || v === "ALL") return true;
+    if (f.type === "sort" || TextUtil.isBlank(v) || v === "ALL") return true;
     if (f.test) { const fn = this._fn(f.test); return fn ? !!fn(r, v) : true; }
     if (f.type === "search") {
       const q = String(v).trim().toLowerCase();

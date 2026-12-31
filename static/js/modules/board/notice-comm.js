@@ -539,7 +539,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     const titleInput = document.getElementById("commPostTitleInput");
     const titleVal = (titleInput?.value || "").trim();
     const curUser = (AuthManager.getCurrentUser()) || { name: "팀원", empNo: "user", role: "MEMBER", subsystem: "PORTAL" };
-    const nowStr = ((projectConfig && projectConfig.reportDate) || DayUtil.today()) + " " + new Date().toTimeString().slice(0, 5);
+    const nowStr = ((projectConfig && projectConfig.reportDate) || DayUtil.today()) + " " + DayUtil.clock().slice(0, 5);
 
     const newPost = {
       _uid: GridPaste.makeUid(), id: RowMerge.newId("COMM"),
@@ -579,7 +579,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     if (!target) return;
 
     const curUser = (AuthManager.getCurrentUser()) || { name: "팀원", empNo: "user", role: "MEMBER", subsystem: "CORE" };
-    const nowStr = ((projectConfig && projectConfig.reportDate) || DayUtil.today()) + " " + new Date().toTimeString().slice(0, 5);
+    const nowStr = ((projectConfig && projectConfig.reportDate) || DayUtil.today()) + " " + DayUtil.clock().slice(0, 5);
 
     if (!Array.isArray(target.replies)) target.replies = [];
     target.replies.push({

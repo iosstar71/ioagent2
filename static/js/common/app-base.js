@@ -189,13 +189,3 @@ var UiForm = {
 };
 window.UiForm = UiForm;
 
-// [보안 강화] XSS 공격 방어 문자열 이스케이프 함수
-function escapeHtml(str) {
-  if (str === null || str === undefined) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}

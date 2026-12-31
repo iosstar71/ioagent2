@@ -129,7 +129,7 @@ function populateConfigInputsFromState() {
       if (_isIso(t.pStart) && (!mn || t.pStart < mn)) mn = t.pStart;
       if (_isIso(t.pEnd) && (!mx || t.pEnd > mx)) mx = t.pEnd;
     });
-    const y = new Date().getFullYear();
+    const y = DayUtil.year();
     if (!_isIso(projectConfig.projectStartDate)) projectConfig.projectStartDate = mn || `${y}-01-01`;
     if (!_isIso(projectConfig.projectEndDate)) projectConfig.projectEndDate = mx || `${y}-12-31`;
   }

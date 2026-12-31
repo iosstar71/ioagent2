@@ -1,11 +1,18 @@
 // =============================================================================
 // 날짜 도움 함수 (기준일 · 남은 날 · 마감 표시) — 여러 화면이 함께 씀
-//  - DayUtil: addDays · rep(기준일) · status(Task 상태) · store(화면 설정 기억) · daysLeft · dueText
+//  - 날짜 글자는 모두 "YYYY-MM-DD". 다른 파일에서 날짜 글자를 직접 만들거나 풀지 않음 (구조 검사)
 // =============================================================================
 
 var DayUtil = {
   // 날짜 → "YYYY-MM-DD" (이 PC 의 날짜 그대로 — toISOString 은 세계 표준시라 한국에서는 오전 9시 전에 하루 밀림)
-  iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; },
+  iso(d) { return this.ymd(d.getFullYear(), d.getMonth() + 1, d.getDate()); },
+  // 년 · 월(1 ~ 12) · 일 숫자 → "YYYY-MM-DD" / "YYYY-MM"
+  ymd(y, m, d) { return `${this.ym(y, m)}-${String(d).padStart(2, "0")}`; },
+  ym(y, m) { return `${y}-${String(m).padStart(2, "0")}`; },
+  // 그 달("YYYY-MM" 또는 그 달의 날짜)의 마지막 날
+  monthEnd(month) { const [y, m] = String(month).split("-").map(Number); return this.iso(new Date(y, m, 0)); },
+  // 그날이 든 주의 첫날 (Date, wsd: 0 일 ~ 6 토) — 주차를 나누는 곳은 모두 이것만
+  weekStart(d, wsd) { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() - wsd + 7) % 7); return x; },
   // "YYYY-MM-DD" → 그날 0시 (이 PC 의 날짜) — new Date("YYYY-MM-DD") 는 세계 표준시 0시라 미국 등에서는 전날 · 요일이 달라짐
   day(iso) { return new Date(String(iso || "").slice(0, 10) + "T00:00:00"); },
   // 사람이 쓴 날짜 글자(엑셀 · 붙여넣기) → "YYYY-MM-DD", 빈 값 · "-" → "", 읽을 수 없거나 없는 날짜(2월 31일 · 미정) → null
@@ -16,7 +23,7 @@ var DayUtil = {
     if (/^\d{5}(\.\d+)?$/.test(s) && +s > 20000 && +s < 80000) return new Date((Math.floor(+s) - 25569) * 86400000).toISOString().slice(0, 10);
     const m = /^(\d{4})(\d{2})(\d{2})$/.exec(s) || /^(\d{4}|[2-9]\d)\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})(?!\d)/.exec(s);
     if (!m) return null;
-    const p = n => String(+n).padStart(2, "0"), iso = `${m[1].length === 2 ? "20" + m[1] : m[1]}-${p(m[2])}-${p(m[3])}`, d = this.day(iso);
+    const iso = this.ymd(m[1].length === 2 ? "20" + m[1] : m[1], +m[2], +m[3]), d = this.day(iso);
     return !isNaN(d.getTime()) && this.iso(d) === iso ? iso : null;
   },
   // 프로젝트 시간대 (app.ini 의 timezone: "Asia/Seoul" 또는 "+09:00") — 비우면 이 PC 의 시간대.
@@ -49,9 +56,12 @@ var DayUtil = {
     }
     return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()];
   },
-  today() { const f = this._fields(new Date()), p = n => String(n).padStart(2, "0"); return `${f[0]}-${p(f[1])}-${p(f[2])}`; },
+  today() { const f = this._fields(new Date()); return this.ymd(f[0], f[1], f[2]); },
+  year() { return this._fields(new Date())[0]; },
   // 기록용 시각 "YYYY-MM-DD HH:MM:SS" (프로젝트 시간대) — len 16 이면 분까지
-  stamp(len = 19, d = new Date()) { const f = this._fields(d), p = n => String(n).padStart(2, "0"); return `${f[0]}-${p(f[1])}-${p(f[2])} ${p(f[3])}:${p(f[4])}:${p(f[5])}`.slice(0, len); },
+  stamp(len = 19, d = new Date()) { const f = this._fields(d), p = n => String(n).padStart(2, "0"); return `${this.ymd(f[0], f[1], f[2])} ${p(f[3])}:${p(f[4])}:${p(f[5])}`.slice(0, len); },
+  // 파일 이름 · 코드에 쓰는 시각 "YYYYMMDDHHMMSS"
+  fileStamp(d = new Date()) { return this.stamp(19, d).replace(/[-: ]/g, ""); },
   // 기록된 시각을 보일 때: 세계 표준시 ISO("…T…Z") 면 프로젝트 시간대로 바꾸고, 이미 "YYYY-MM-DD HH:MM" 꼴이면 그대로
   show(v, len = 16) {
     const s = String(v || "");

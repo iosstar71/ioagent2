@@ -133,29 +133,27 @@ var WbsTemplate = {
 
   // 프로젝트 기간을 단계 가중치 비율로 나눈 계획 기간
   schedule(phases) {
-    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const s = new Date((projectConfig.projectStartDate || projectConfig.reportDate || iso(new Date())) + "T00:00:00");
-    let e = new Date((projectConfig.projectEndDate || "") + "T00:00:00");
-    if (isNaN(e) || e < s) { e = new Date(s); e.setMonth(e.getMonth() + 6); }
-    const days = Math.max(phases.length, DayUtil.diff(DayUtil.iso(s), DayUtil.iso(e)) + 1);
+    const s = projectConfig.projectStartDate || projectConfig.reportDate || DayUtil.today();
+    let e = projectConfig.projectEndDate || "";
+    if (!e || e < s) { const d = DayUtil.day(s); d.setMonth(d.getMonth() + 6); e = DayUtil.iso(d); }
+    const days = Math.max(phases.length, DayUtil.diff(s, e) + 1);
     const total = phases.reduce((a, p) => a + (parseFloat(p.weight) || 1), 0) || 1;   // debt-ok: 기간을 나누는 비율 (가중치가 없는 단계도 1)
-    let cur = new Date(s), acc = 0;
+    let cur = s, acc = 0;
     return phases.map((p, i) => {
       acc += parseFloat(p.weight) || 1;
       // 기준정보(SDLC · 개선 공정)에 단계 계획 시작 · 종료일이 있으면 그 일정 그대로
       if (/^\d{4}-\d{2}-\d{2}$/.test(p.pStart || "") && /^\d{4}-\d{2}-\d{2}$/.test(p.pEnd || "") && p.pStart <= p.pEnd) {
-        cur = new Date(new Date(p.pEnd + "T00:00:00").getTime() + 86400000);
+        cur = DayUtil.addDays(p.pEnd, 1);
         return [p.pStart, p.pEnd];
       }
-      const end = i === phases.length - 1 ? new Date(e) : new Date(s.getTime() + (Math.round(days * acc / total) - 1) * 86400000);
+      const share = i === phases.length - 1 ? e : DayUtil.addDays(s, Math.round(days * acc / total) - 1), end = share < cur ? cur : share;
       // 시작일은 다음 평일, 종료일은 이전 평일로 (주말·공휴일 제외, 단계 기간을 벗어나지 않게)
       const hol = projectConfig.holidays || [];
-      const st = WBSEngine.getNextWorkingDay(iso(cur), hol, iso(end < cur ? cur : end));
-      let en = new Date(end < cur ? cur : end);
-      for (let g = 0; g < 10 && WBSEngine.isHoliday(iso(en), hol) && iso(en) > st; g++) en.setDate(en.getDate() - 1);
-      const r = [st, iso(en)];
-      cur = new Date((end < cur ? cur : end).getTime() + 86400000);
-      return r;
+      const st = WBSEngine.getNextWorkingDay(cur, hol, end);
+      let en = end;
+      for (let g = 0; g < 10 && WBSEngine.isHoliday(en, hol) && en > st; g++) en = DayUtil.addDays(en, -1);
+      cur = DayUtil.addDays(end, 1);
+      return [st, en];
     });
   },
 

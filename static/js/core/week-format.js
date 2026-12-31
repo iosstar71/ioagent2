@@ -17,9 +17,8 @@ var WeekFmt = {
   ],
   cfg() { return Object.assign({}, this.DEFAULT, (projectConfig.weekNumbering) || {}); },
   wsd() { const v = parseInt(projectConfig.weekStartDay, 10); return isNaN(v) ? 1 : v; },
-  _d(s) { return new Date(String(s).slice(0, 10) + "T00:00:00"); },
-  _ws(d) { const x = new Date(d); while (x.getDay() !== this.wsd()) x.setDate(x.getDate() - 1); return x; },
-  _diffWeeks(a, b) { return Math.round((a - b) / (7 * 86400000)); },
+  _ws(d) { return DayUtil.weekStart(d, this.wsd()); },
+  _diffWeeks(a, b) { return DayUtil.diff(DayUtil.iso(b), DayUtil.iso(a)) / 7; },
   // 연간 주차 (엑셀 WEEKNUM 과 같음): 그 날짜가 속한 해의 1월 1일이 들어 있는 주 = W1 (해가 바뀌는 주는 12월 쪽 W53 · 1월 쪽 W1)
   _annual(d) {
     const y = d.getFullYear();
@@ -33,10 +32,10 @@ var WeekFmt = {
   info(dateStr, c) {
     c = c || this.cfg();
     if (!dateStr) return null;
-    const d = this._d(dateStr);
+    const d = DayUtil.day(dateStr);
     const ws = this._ws(d);
-    const start = projectConfig.projectStartDate ? this._ws(this._d(projectConfig.projectStartDate)) : ws;
-    const firstAnnual = this._annual(projectConfig.projectStartDate ? this._d(projectConfig.projectStartDate) : d);
+    const start = projectConfig.projectStartDate ? this._ws(DayUtil.day(projectConfig.projectStartDate)) : ws;
+    const firstAnnual = this._annual(projectConfig.projectStartDate ? DayUtil.day(projectConfig.projectStartDate) : d);
     const multi = this.span(c);
     if (c.basis === "PROJECT") {
       const idx = this._diffWeeks(ws, start) + 1;

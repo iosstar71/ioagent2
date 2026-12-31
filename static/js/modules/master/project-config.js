@@ -6,7 +6,7 @@
 //  ID 규칙(idPrefixConfig)은 비워 둠: 고르지 않은 칸은 IdRules.KINDS 의 기본값
 var ProjectDefaults = {
   config() {
-    const year = new Date().getFullYear(), copy = v => JSON.parse(JSON.stringify(v));
+    const year = DayUtil.year(), copy = v => JSON.parse(JSON.stringify(v));
     return {
       systemTitle: APP_VERSION.title,
       projectName: "기본 프로젝트",
@@ -200,7 +200,7 @@ var ProjectCode = {
   next() {
     const used = new Set(this._list().map(p => String(p.code || "")).concat([this.cur()]));
     for (let t = Date.now(); ; t += 1000) {
-      const s = DayUtil.stamp(19, new Date(t)).replace(/[-: ]/g, ""), code = `${s.slice(2, 8)}-${s.slice(8)}`;
+      const s = DayUtil.fileStamp(new Date(t)), code = `${s.slice(2, 8)}-${s.slice(8)}`;
       if (!used.has(code)) return code;
     }
   },

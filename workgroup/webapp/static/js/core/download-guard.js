@@ -126,7 +126,7 @@ var AuditLogPane = {
     const q = v => `"${String(v === undefined || v === null ? "" : v).replace(/"/g, '""')}"`;
     const lines = [["일시", "멤버", "접속 IP", "프로젝트", "종류", "대상", "내용"].map(q).join(",")]
       .concat(this.rows.map(r => [r.at, r.emp, r.ip, r.project, r.kindName, r.target, r.detail].map(q).join(",")));
-    const name = `감사로그_${(projectConfig.fileCode || ProjectContext.current || "")}_${new Date().toISOString().slice(0, 10)}.csv`;
+    const name = `감사로그_${(projectConfig.fileCode || ProjectContext.current || "")}_${DayUtil.today()}.csv`;
     ExcelSync._triggerDownload(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }), name);
   }
 };

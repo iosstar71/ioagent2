@@ -48,10 +48,10 @@ var StaffList = {
     else if (String(r.empNo).toUpperCase() === this.TBD) r.empNo = "";
     return !!u;
   },
-  num(v) { return v === undefined || v === null || v === "" ? "" : Metrics.mm(v); },
+  num(v) { return TextUtil.isBlank(v) ? "" : Metrics.mm(v); },
   // 한 사람의 합 — 실적은 기준 월까지 (합계 줄 · 카드와 같은 기준)
   sumOf(r, f, months) { return Metrics.mmSum(r[f], months || Object.keys(r[f] || {}), f === "actual" ? this.refMonth() : ""); },
-  fmt(v) { return v === undefined || v === null || v === "" ? "" : Metrics.mm(v).toFixed(2); },
+  fmt(v) { return TextUtil.isBlank(v) ? "" : Metrics.mm(v).toFixed(2); },
 
   newRow(o) {
     const g = this.range();
@@ -376,7 +376,7 @@ var StaffList = {
   // 머리글의 달 → YYYY-MM ("2027-01" · "27.01" · "2027년 1월"), 달이 아니면 ""
   monthOf(h) {
     const m = /^(\d{4}|\d{2})\s*(?:년|[-./])\s*(\d{1,2})\s*월?$/.exec(String(h || "").trim());
-    return m && +m[2] >= 1 && +m[2] <= 12 ? `${m[1].length === 2 ? "20" : ""}${m[1]}-${m[2].padStart(2, "0")}` : "";
+    return m && +m[2] >= 1 && +m[2] <= 12 ? DayUtil.ym((m[1].length === 2 ? "20" : "") + m[1], +m[2]) : "";
   },
   // 같은 사람의 지금 행 (멤버 ID, 멤버가 아니면 이름) — 한 사람이 두 줄이면 서브시스템이 같은 줄 먼저, 한 행은 한 번만
   _match(out) {

@@ -3,7 +3,6 @@
 // 서버 전체 백업 · 복원은 Workgroup 에만 있음 (공통 쪽에는 이 객체가 없음)
 var SystemBackup = {
   KINDS: { manual: "수동", auto: "자동", "before-restore": "복원 직전", uploaded: "PC 에서 올림", "before-clear": "Task 초기화 전" },
-  size(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB"; },
   _apply(res) {
     if (!res || !res.ok) return;
     this.list = res.backups || this.list || [];
@@ -13,7 +12,7 @@ var SystemBackup = {
         <td>${escapeHtml(b.createdAt || "")}</td>
         <td><span class="status-badge-chip ${b.kind === "auto" ? "chip-progress" : b.kind === "before-restore" ? "chip-delayed" : "chip-completed"}">${escapeHtml(this.KINDS[b.kind] || b.kind)}</span></td>
         <td>${b.type === "system" ? (b.withFiles ? `포함 (${b.files})` : "없음") : "-"}</td>
-        <td>${this.size(b.size)}</td>
+        <td>${TextUtil.fileSize(b.size)}</td>
         <td class="u-ff-monospace u-fs-xs">${escapeHtml(b.name)}</td>
         <td class="u-tc u-nowrap">
           <button class="btn btn-primary btn-sm" data-click="SystemBackup.download" data-click-args="${UiEvents.args(b.name)}">📥 다운로드</button>
