@@ -92,7 +92,7 @@ function eq(name, got, want) {
 {
   const ctx = { window: {}, console }; vm.createContext(ctx);
   const reg = fs.readFileSync(path.join(ROOT, "static/js/core/data-registry.js"), "utf8");
-  vm.runInContext(/var SubsysList = \{[\s\S]*?\n\};/.exec(reg)[0] + ";" + ["../common/util/text-util.js", "datasets.js", "permissions.js", "server-rules.js", "history.js", "approvals.js"].map(f => fs.readFileSync(path.join(ROOT, "static/js/core", f), "utf8")).join(";\n")
+  vm.runInContext(/var SubsysList = \{[\s\S]*?\n\};/.exec(reg)[0] + ";" + ["../common/util/text-util.js", "../common/util/day-util.js", "datasets.js", "permissions.js", "server-rules.js", "history.js", "approvals.js", "../common/calc/week-actual.js"].map(f => fs.readFileSync(path.join(ROOT, "static/js/core", f), "utf8")).join(";\n")
     + ";" + /var Permission = \{[\s\S]*?\n\};/.exec(reg)[0] + ";this.P = Permission; this.DataRegistry = { DEFS: DATASETS }; this.AuthManager = { getCurrentUser: () => this.U, normalizeRole: r => r };"
     + "this.S = ServerRules; this.H = ChangeHistory; this.L = SubsysList; this.Partition = { split: (k, rows) => new Map(rows.map(r => [String(r[DATASETS[k].part] == null ? \"\" : r[DATASETS[k].part]), true])) };", ctx);
   const C = JSON.parse(fs.readFileSync(path.join(ROOT, "workgroup/tools/tests/fixtures/shared_rules_cases.json"), "utf8")).cases;
@@ -107,6 +107,9 @@ function eq(name, got, want) {
       case "historyChanges": return ctx.H.changes(a.key, a.old, a.new, a.at, a.by);
       case "owns": return ctx.L.has(a.own, a.sys);
       case "isMe": return !!ctx.RowRules.isMe(a.v, a.user);
+      case "weekEnd": return ctx.WeekActual.weekEnd(a.iso, a.wsd);
+      case "weekRecord": { const r = ctx.WeekActual.record(Object.assign(a, { now: "N", who: "me" })); return [r.rows, r.parts]; }
+      case "reportNumbers": return ctx.S.reportNumbers(a.user, a.incoming, a.stored);
       case "movedOut": return ctx.S.movedOut(a.refused, a.kept);
       case "approvalMode": return ctx.Approvals.mode(a.cfg);
       case "approvers": return ctx.Approvals.approvers(a.kind, a.cfg, a.roles);
@@ -128,6 +131,20 @@ function eq(name, got, want) {
     if (c.fn === "historyChanges") { got = got.map(norm).sort(); want = want.map(norm).sort(); }
     eq(`shared rule case (JS = Python) ${c.fn}: ${c.name}`, norm(got), norm(want));
   });
+  // 주별 실적: 두 사람의 기록 합치기
+  const row = (week, v, upd, more) => Object.assign({ id: "WA-" + week + "-A", system: "A", week, v, _upd: upd }, more);
+  const u = ctx.WeekActual.union([row("2027-01-07", { a: 10, b: 10 }, "2027-01-07 10:00:00", { base: true })], [row("2027-01-07", { a: 20 }, "2027-01-08 10:00:00", { done: true }), row("2027-01-14", { b: 30 }, "2027-01-14 10:00:00")]);
+  eq("weekly actuals of two files: one row a week, each Task from the later save, marks of both kept", u.map(r => [r.week, r.v.a, r.v.b, !!r.done, !!r.base]), [["2027-01-07", 20, 10, true, true], ["2027-01-14", undefined, 30, false, false]]);
+  eq("weekly actuals: a week after the last entry keeps the last value, a week before the record is 0", ["2026-12-31", "2027-01-07", "2027-01-28"].map(w => ctx.WeekActual.at(ctx.WeekActual.index(u), ["b"], w)), [0, 10, 30]);
+}
+
+// ---- 점검에서 고친 계산 ----
+{
+  const ctx = load(), E = ctx.WBSEngine, rows = [{ id: "1", level: 1, system: "A" }, { id: "1.1", level: 2, system: "A" }, { id: "1.1.1", level: 3, system: "A", aProg: 100, aStart: "2027-01-01", aEnd: "2027-01-05", pStart: "2027-01-01", pEnd: "2027-01-05", weightScore: 1 },
+    { id: "1.1.2", level: 3, system: "A", aProg: 0, pStart: "2027-01-01", pEnd: "2027-01-05", weightScore: 0 }];
+  ctx.projectConfig.wbsWeightMode = "AUTO_SCORE"; E.markLeafNodes(rows); E.rollup(rows);
+  eq("rollup: a parent at 100% gets its finish date even when a Task left out (weight 0) is unfinished", [rows[1].aProg, rows[1].aEnd], [100, "2027-01-05"]);
+  eq("staffing: no plan up to the month = no rate, not 0%", [ctx.Metrics.staffSums([{ plan: { "2027-05": 1 }, actual: {} }], "2027-01").rate, ctx.Metrics.rateText(null)], [null, "-"]);
 }
 
 // ---- 행 단위 규칙 (RowRules — 서버 permission.row_filter · apply_patch 와 같은 규칙) ----
@@ -501,6 +518,7 @@ function eq(name, got, want) {
     ctx2.WbsRef.rows = [{ id: "1", level: 1, system: "PMO", pProg: 0, aProg: 0, _ref: true }, { id: "1.1", level: 2, system: "PMO", pStart: "2027-01-01", pEnd: "2027-01-21", aProg: 50, _ref: true, _refLite: true },
       { id: "2", level: 1, system: "MES", pProg: 0, aProg: 0, _ref: true }, { id: "2.1", level: 2, system: "MES", pStart: "2026-12-01", pEnd: "2027-01-01", aProg: 100, _ref: true, _refLite: true }];
     mine.forEach(t => { t.pStart = "2027-01-01"; t.pEnd = "2027-01-21"; t.aProg = 0; });
+    E2.calculatePlanProgress(mine, "2027-01-11"); E2.rollup(mine);
     const tot = E2.projectTotals();
     eq("projectTotals: other subsystems' plan recomputed at the report date from _refLite rows", [tot.plan, tot.actual], [68.3, 50]);
   }

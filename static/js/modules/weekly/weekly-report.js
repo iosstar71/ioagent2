@@ -162,7 +162,9 @@ var WeeklyReportManager = {
     this._draftBase = this._canon(base);
   },
 
-  buildReport(weekObj, scope, value) {
+  // 지난 주차는 그 주에 등록한 실적으로 (WeekView.asOf)
+  buildReport(weekObj, scope, value) { return WeekView.asOf(weekObj.endDate, () => this._build(weekObj, scope, value)); },
+  _build(weekObj, scope, value) {
     const weeks = this.getAllWeeks();
     const nextWeekObj = weeks[weekObj.weekNum] || {
       startDate: WBSEngine.addDays(weekObj.endDate, 1),
@@ -177,19 +179,12 @@ var WeeklyReportManager = {
     systems.forEach(sys => {
       wbsData.filter(t => t.system === sys && t.isLeaf).forEach(t => {
         if (this.isTaskInWeek(t, weekObj.startDate, weekObj.endDate)) {
-          const late = this.isOverdue(t, weekObj.startDate);
-          const st = late ? "지연" : this._taskStatus(t);
-          let detail = Metrics.isDone(st)
-            ? `${t.name} 완료 (${t.output || "Task 완료"})`
-            : late ? `⚠️ ${t.name} 지연 — 계획종료 ${t.pEnd} (${this.overdueDays(t, weekObj.endDate)}일 경과), 현재 진척률 ${Metrics.f1(t.aProg)}%`
-            : st === "지연" ? `${t.name} 지연 (계획 ${Metrics.f1(t.pProg)}% · 실적 ${Metrics.f1(t.aProg)}%)`
-            : (Metrics.isProg(st) ? `${t.name} 진행 중 (현재 진척률 ${Metrics.f1(t.aProg)}%)` : `${t.name} 착수 준비`);
           const sub = subCur({ wbsUid: t._uid, wbsId: t.id });
           curTasks.push({
             id: `CT-${sys}-${t.id}`, system: sys, wbsId: t.id, wbsUid: t._uid, level: t.level, name: t.name, owner: Who.name(t.owner) || "",
             pProg: t.pProg, aProg: t.aProg, pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd,
-            status: sub ? sub.status : st,
-            detail: sub && sub.detail ? sub.detail : detail
+            status: sub ? sub.status : this._weekStatus(t, weekObj),
+            detail: sub && sub.detail ? sub.detail : this._autoDetail(t, weekObj)
           });
         }
         if (this.isNextWeekTask(t, nextWeekObj.startDate, nextWeekObj.endDate, weekObj.endDate)) {
@@ -580,6 +575,7 @@ var WeeklyReportManager = {
     // 판 번호 + 작성 시점 자료 (지난 주간보고는 이 자료로 보여 주고 내려받음)
     rep.revision = (parseInt(rep.revision, 10) || 0) + 1;
     rep.snapshot = WeeklyExport.takeSnapshot(rep);
+    delete rep.updateNote;
     const copy = JSON.parse(JSON.stringify(rep));
     const idx = weeklyReportsData.findIndex(r => r.id === rep.id);
     if (idx !== -1) weeklyReportsData[idx] = copy;
@@ -630,10 +626,10 @@ var WeeklyReportManager = {
     const exCur = this._excludedOf("cur").slice();
     const exNxt = this._excludedOf("nxt").slice();
     // 작업자가 직접 추가한 WBS 과업(added)은 자동 편성 대상이 아니어도 유지하고 일정·진척만 최신화
-    const keepAdded = (list, freshList) => (list || []).filter(t => t.added && t.wbsId && !this.taskFinder(freshList)(t)).map(t => {
+    const keepAdded = (list, freshList) => WeekView.asOf(wObj.endDate, () => (list || []).filter(t => t.added && t.wbsId && !this.taskFinder(freshList)(t)).map(t => {
       const w = wbsData.find(x => (t.wbsUid ? x._uid === t.wbsUid : x.id === t.wbsId));
       return w ? Object.assign({}, t, { name: w.name, level: w.level, owner: Who.name(w.owner) || "", pProg: w.pProg, aProg: w.aProg, pStart: w.pStart, pEnd: w.pEnd, aStart: w.aStart, aEnd: w.aEnd }) : t;
-    });
+    }));
     const curFresh = freshReport.currentWeekTasks.filter(t => !exCur.includes(this._keyOf(t)));
     const nxtFresh = freshReport.nextWeekTasks.filter(t => !exNxt.includes(this._keyOf(t)));
     freshReport.currentWeekTasks = curFresh

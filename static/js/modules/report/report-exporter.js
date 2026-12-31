@@ -1,7 +1,6 @@
 // -------------------------------------------------------------
 // 주간/월간보고 Excel(.xlsx) & PPT(.pptx) 생성기
 // + 업데이트 날짜·시간 기반 자동 백업 JSON 매니저(BackupHistoryManager)
-// + 단일 서브시스템 지정 로컬 JSON 스마트 병합 매니저(JsonCollabManager)
 // -------------------------------------------------------------
 
 const BackupHistoryManager = {
@@ -250,11 +249,11 @@ const ReportExporter = {
     const projName = projectConfig.projectName || "차세대 통합 시스템 구축 프로젝트";
     const sysTitle = projectConfig.systemTitle || "Enterprise WBS & 프로젝트 통합 관리 시스템";
 
-    const rootItems = wbsData.filter(d => d.level === 1);
-    const wp = WBSEngine.weightedProgress(rootItems);   // 서브시스템별 진척률 × 서브시스템 가중치
+    const allRows = WBSEngine.projectRows();   // 담당만 받은 사용자도 「전체」는 프로젝트 전체 (다른 서브시스템은 서버가 보낸 요약)
+    const wp = WBSEngine.projectTotals();   // 서브시스템별 진척률 × 서브시스템 가중치
     const { plan: totalPlan, actual: totalActual, rate: achieveRate } = wp;
 
-    const allSystems = [...new Set([...subsystemsMeta.map(m => m.name), ...wbsData.map(d => d.system)].filter(Boolean))];
+    const allSystems = [...new Set([...subsystemsMeta.map(m => m.name), ...allRows.map(d => d.system)].filter(Boolean))];
     const sdlcList = (WBSEngine.getActiveSdlcList) ? WBSEngine.getActiveSdlcList() : [];
     const activeRounds = getActiveDeliverableRounds();
 
@@ -264,7 +263,7 @@ const ReportExporter = {
       const domain = meta.domain || WBSEngine.getSubsystemDomain(sys);
       const { plan: pVal, actual: aVal, rate, raw } = WBSEngine.sysProgress(sys);
       sysRaw[sys] = raw;
-      const leafTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
+      const leafTasks = allRows.filter(d => d.system === sys && d.isLeaf);
       const delCnt = Metrics.taskStats(leafTasks, repDate).late;
       const sdlcSpec = WBSEngine.getSubsystemSdlcSpec(sys);
       const typeLabel = meta.type === "REQ" ? "개선타입(REQ)" : (sdlcSpec ? sdlcSpec.name : "표준SDLC");
@@ -332,14 +331,5 @@ const ReportExporter = {
       delivStats
     };
   },
-
-};
-
-// -------------------------------------------------------------
-// 단일 서브시스템 제한 로컬 JSON 협업 매니저
-// - 여러 서브시스템이 포함된 JSON이 올라와도 작업자가 지정한 [단 1개의 서브시스템 데이터]만 필터링하여 병합!
-// - 병합 실행 시 업데이트 날짜 및 시간(YYYYMMDD_HHMMSS)으로 백업 JSON 자동 생성!
-// -------------------------------------------------------------
-const JsonCollabManager = {
 
 };

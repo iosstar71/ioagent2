@@ -12,7 +12,12 @@ var ReportData = {
     return ExecReport.week();
   },
   // opts.strict: 그 주차가 없으면 null (PPT) — 아니면 마지막 주차 · 기준일로 채움
+  //  지난 주차는 그 주에 등록한 실적으로 (WeekView.asOf — 안에서 보고서마다 다시 계산하지 않게 여기서 한 번)
   week(weekNum, opts = {}) {
+    const wObj = (WeeklyReportManager.getAllWeeks() || []).find(w => w.weekNum === this.weekNum(weekNum));
+    return WeekView.asOf(wObj ? wObj.endDate : "", () => this._week(weekNum, opts));
+  },
+  _week(weekNum, opts) {
     const Wm = WeeklyReportManager, weeks = Wm.getAllWeeks() || [], wn = this.weekNum(weekNum), rep = DayUtil.rep();
     /** @type {any} */
     let wObj = weeks.find(w => w.weekNum === wn);

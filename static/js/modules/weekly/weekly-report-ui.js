@@ -169,7 +169,7 @@ Object.assign(WeeklyReportManager, {
       <td>${escapeHtml(weekLabel)}</td>
       <td>${sc.scope === "ALL" ? "📊 " : sc.scope === "DOMAIN" ? "🏢 " : "🔧 "}${escapeHtml(this.scopeLabel(sc.scope, sc.value))}${mine ? " ⭐" : ""}</td>
       <td data-i18n-skip>${escapeHtml(r ? (r.author || "-") : "-")}</td>
-      <td class="u-tc">${status}</td>
+      <td class="u-tc">${status}${r && WeekView.changedAfter(r).length ? ` <span class="status-tag tag-delayed">${escapeHtml(I18N.t("실적 변경됨"))}</span>` : ""}</td>
       <td class="u-tc">${r ? `${(r.currentWeekTasks || []).length} / ${(r.nextWeekTasks || []).length}` : "-"}</td>
       <td class="u-fs-xs">${escapeHtml(r ? (r.updatedAt || "-") : "-")}</td>
       <td class="u-tc"><button class="btn btn-xs" data-btn="${r ? "nav" : "add"}" data-click="WeeklyReportManager.openUnit" data-click-args="${arg}" data-click-stop="1" title="${r ? "저장된 보고서 보기" : "이 단위의 주간보고를 만듭니다 (WBS 기준 자동 편성)"}">${r ? "보기" : "📝 만들기"}</button></td>
@@ -257,7 +257,7 @@ Object.assign(WeeklyReportManager, {
       ${writable ? "" : ` · <span class="u-bold wr-c-bad">🔒 조회 전용 (담당 서브시스템 ${escapeHtml(Permission.ownSubsystem())} 보고서만 저장 가능)</span>`}
       ${rep.snapshot ? `<span class="wr-basis snap" title="지표·요구사항·VOC·회의·Action Item 은 작성 완료 시점 자료로 표시·다운로드 합니다.">📌 작성 완료 시점 자료 (${escapeHtml(rep.snapshot.takenAt)})</span>`
         : `<span class="wr-basis live" title="작성 완료하면 그 시점의 자료가 보고서와 함께 저장됩니다.">⏱ 현재 자료 기준</span>`}
-      <div class="wr-docno">문서 번호 <code>${escapeHtml(WeeklyExport.docNo(rep))}</code></div>`;
+      <div class="wr-docno">문서 번호 <code>${escapeHtml(WeeklyExport.docNo(rep))}</code>${rep.updateNote ? ` · <span data-i18n-skip>${escapeHtml(this.updateNoteText(rep))}</span>` : ""}</div>${saved ? this.staleHtml(rep) : ""}`;
     const btn = document.getElementById("btnWrComplete");
     if (btn) {
       btn.disabled = !writable;

@@ -305,7 +305,7 @@ var OwnText = {
       });
     };
     // 주간보고 스냅샷은 프로그램이 만든 문장이 섞여 있고 이름은 모두 원본 자료에 있음
-    DataRegistry.KEYS.filter(k => k !== "weeklyReportsData" && k !== "historyData").forEach(k => walk(DataRegistry.get(k)));
+    DataRegistry.KEYS.filter(k => k !== "weeklyReportsData" && k !== "historyData" && k !== "actualsData").forEach(k => walk(DataRegistry.get(k)));
     ProjectContext.localList().forEach(p => add(String(p.name || "")));
     this._at = Date.now();
     return (this._set = set);

@@ -87,7 +87,7 @@ Object.assign(ExecDeck, {
 
   // Gantt 막대 (선명한 상태 색 + 연한 계획 바탕 + 오른쪽 실적/계획%)
   _laneGantt(Q, els, phases, box) {
-    const { P, CLR, T, R, p, fitBoxFont, rateLevel, xOf, refDate } = Q;
+    const { P, CLR, T, R, p, fitBoxFont, rateLevel, xOf } = Q;
     const { gx, ly, gw, laneH, compact } = box;
     const showPh = phases;   // 단계는 모두 (줄 높이를 줄임)
     const rh = Math.min(compact ? 0.25 : 0.21, (laneH - 0.08) / Math.max(1, showPh.length));
@@ -98,7 +98,7 @@ Object.assign(ExecDeck, {
       const ry = ly + 0.04 + i * rh;
       const { plan: pp, actual: pa, rate: ach } = WBSEngine.taskProgress(ph);
       const isDone = Metrics.taskDone(ph);
-      const isDel = WBSEngine.getTaskStatus(ph, refDate).code === "delayed";   // WBS 와 같은 지연
+      const isDel = WBSEngine.getTaskStatus(ph, DayUtil.rep()).code === "delayed";   // WBS 와 같은 지연 — 옆에 적는 계획 · 실적(%)과 같은 기준일로
       const isWarn = !isDone && !isDel && rateLevel(ach) !== "ok";
       // 선명한 UI 스타일 막대 색
       const planBg = isDel ? "FEE2E2" : isWarn ? "FFEDD5" : isDone ? "DCFCE7" : "E0E7FF";

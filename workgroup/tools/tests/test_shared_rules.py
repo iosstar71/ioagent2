@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """JS · Python 규칙 두 벌의 공통 시험 사례 (fixtures/shared_rules_cases.json) — Python 쪽.
 JS 쪽은 저장소 맨 위 tools/tests/unit/run_unit.js 가 같은 파일을 읽음. 실행: python tools/tests/test_shared_rules.py"""
+import datetime
 import json
 import pathlib
 import sys
@@ -9,7 +10,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]   # 조립한 Workgroup 폴더 · 저장소의 workgroup/
 sys.path.insert(0, str(ROOT))
 
-from server import approvals, history, permission, row_stamp  # noqa: E402
+from server import approvals, history, permission, row_stamp, week_actual  # noqa: E402
 
 CASES = json.loads((pathlib.Path(__file__).parent / "fixtures" / "shared_rules_cases.json").read_text(encoding="utf-8"))["cases"]
 
@@ -52,6 +53,12 @@ def run(fn, a):
         return list(approvals.keep_marks(a["kind"], a["cfg"], a["roles"], a["role"], a["manage"], a["incoming"], a["storedPart"], a["storedAll"]))
     if fn == "approvalDecisionOnly":
         return approvals.decision_only(a["kind"], a["cfg"], a["roles"], a["role"], a["incoming"], a["stored"])
+    if fn == "weekEnd":
+        return week_actual.week_end(datetime.date.fromisoformat(a["iso"]), a["wsd"])
+    if fn == "weekRecord":
+        return list(week_actual.record(a["wbs"], a["prev"], a["rows"], a["systems"], a["week"], ("N", "me")))
+    if fn == "reportNumbers":
+        return permission.report_numbers(a["user"], a["incoming"], a["stored"])
     if fn == "isMe":
         return bool(permission.is_me(a["v"], a["user"]))
     raise KeyError(fn)

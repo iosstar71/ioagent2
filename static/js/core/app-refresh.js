@@ -63,10 +63,16 @@ function renderReportDateLabels() {
 }
 
 function syncGlobalDate(newDate) {
-  projectConfig.reportDate = newDate;
+  WeekRegister.leave();   // 지난 주차 실적을 등록하던 중이면 끝냄 (고른 날짜가 새 기준일)
+  setReportDate(newDate);
+  SyncManager.saveSettingsQuiet();
+  WeekRegister.notice();   // 등록하지 않은 주가 있으면 알림
+}
+// 기준일을 바꿔 다시 계산 (저장은 하지 않음)
+function setReportDate(date) {
+  projectConfig.reportDate = date;
   renderReportDateLabels();
   rebuildAll();
-  SyncManager.saveSettingsQuiet();
 }
 
 // 전체 재계산 + 전 화면 재렌더링 (변경 알림 포함)

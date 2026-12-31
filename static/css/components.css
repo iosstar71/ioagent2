@@ -233,6 +233,7 @@ body[data-layout="sidebar-left"] .wr-split > .wr-list-rail { top: 12px; }
 .wr-basis.snap { background: var(--green-100); color: var(--green-800); }
 .wr-basis.live { background: var(--amber-100); color: var(--amber-800); }
 .wr-docno { margin-top: 4px; font-size: var(--fs-xs); color: var(--muted); }
+.wr-stale { margin-top: 6px; padding: 6px 10px; border: 1px solid var(--warn); border-radius: 6px; background: var(--warn-bg); color: var(--text); font-size: var(--fs-sm); }
 .wr-docno code { font-size: var(--fs-xs); background: var(--bg); padding: 1px 6px; border-radius: 4px; color: var(--text-sub); }
 /* 홈 경영 보고 카드 */
 .exec-report-info { margin: 6px 0 10px; padding: 10px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }

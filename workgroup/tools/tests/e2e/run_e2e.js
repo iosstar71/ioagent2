@@ -1799,6 +1799,10 @@ async function lockScenarios() {
     const chat = await A.evaluate(async () => { GShell.go("tab-notices"); await RealtimeChatManager.init(); return { on: RealtimeChatManager.isConnected, timer: !!RealtimeChatManager.pollTimer, hb: !!ServerHeartbeat.timer, text: (document.getElementById("chatServerStatusText") || {}).textContent || "" }; });
     check("Workgroup: no periodic server calls while idle (25 s); chat is locked like local storage mode; no heartbeat timer",
       calls === 0 && !chat.on && !chat.timer && !chat.hb && chat.text.includes("사용 안 함"), JSON.stringify({ calls, chat }));
+    // 주별 실적 (두 판 공통 시험) — 새 샘플 프로젝트에서, 체크아웃 필수
+    await switchProject(adm, await adm.evaluate(() => TestKit.addSample()));
+    const wk = await adm.evaluate(require("./week_check.js"));
+    Object.keys(wk).forEach(k => check("Weekly actuals: " + k, wk[k] === true, JSON.stringify(wk[k])));
     check("Workgroup: no page errors", A.errors.length + B.errors.length + adm.errors.length === 0, A.errors.concat(B.errors, adm.errors).join(" | "));
   } finally {
     try { srv.kill(); } catch (e) {}

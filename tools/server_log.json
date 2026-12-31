@@ -18,10 +18,10 @@
   "main.py": "675a9fa3b1ea261e",
   "meta.py": "1a47c2c2134e26eb",
   "mirror_writer.py": "04a21e40071e30a1",
-  "permission.py": "87494d1873adaec9",
+  "permission.py": "668a0e64e27825d6",
   "project_reset.py": "ac8c76cf270df038",
-  "project_store.py": "b2a5a4ba3d010322",
-  "request_body.py": "61dadde1449b3a06",
+  "project_store.py": "57afccd970f81e26",
+  "request_body.py": "cfe89e09f9c2859b",
   "row_stamp.py": "e4659ca5718b250c",
   "schema.py": "9dd15f171d54b264",
   "security.py": "3853af3d8772420a",
@@ -30,9 +30,10 @@
   "snapshots.py": "f40af363091e50bb",
   "sso.py": "825ef181fb9aa858",
   "sso_custom.py": "2669a513c7b7ff2c",
-  "store.py": "e2e98105d43ef353",
+  "store.py": "eff92c0d5b1640e3",
   "user_admin.py": "eb882d4b10c97f48",
-  "user_store.py": "a5d62d508f965451"
+  "user_store.py": "a5d62d508f965451",
+  "week_actual.py": "39abc3f906f6293a"
  },
- "log": "3c2237b99441141e"
+ "log": "f330aeb4dd5af085"
 }

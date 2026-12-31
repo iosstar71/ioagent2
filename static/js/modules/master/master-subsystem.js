@@ -356,7 +356,7 @@ var SubsysMeta = {
     return "";
   },
   // 지난 기록 — 세지도 지우지도 않음 (변경 이력 · 작성 완료한 통합 주간보고)
-  _record(k, row) { return k === "historyData" || (k === "weeklyReportsData" && row.scope !== "SYS" && row.status === "DONE"); },
+  _record(k, row) { return k === "historyData" || k === "actualsData" || (k === "weeklyReportsData" && row.scope !== "SYS" && row.status === "DONE"); },
   // 이 이름을 쓰는 자료 건수
   usage(name) { return SubsysData.usage(name, this._record); },
   _text(use) { return Object.keys(use).map(k => `${I18N.t(k === "projectConfig" ? "마일스톤" : DATASETS[k].label)} ${use[k]}`).join(" · "); },

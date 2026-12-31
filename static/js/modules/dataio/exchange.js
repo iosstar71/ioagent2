@@ -13,8 +13,8 @@
 var Exchange = {
   RANK: { SYS_ADMIN: 3, PM: 3, PMO: 3, LEAD: 2, MEMBER: 1 },
   // 서브시스템마다 나뉘는 자료 (행의 서브시스템 칸)
-  SYS_KEYS: { historyData: "system", wbsData: "system", reqMasterData: "system", deliverablesData: "system", vocData: "system", defectData: "system", patchData: "system", dependencyData: "system", riskData: "system", meetingsData: "system", weeklyReportsData: "scopeValue" },
-  LABELS: { historyData: "변경 이력", wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", vocData: "VOC", defectData: "테스트 결함", patchData: "패치", dependencyData: "외부 의존", riskData: "리스크 · 이슈", meetingsData: "회의", weeklyReportsData: "주간보고", noticesData: "공지", communicationsData: "소통", projectUsers: "멤버" },
+  SYS_KEYS: { actualsData: "system", historyData: "system", wbsData: "system", reqMasterData: "system", deliverablesData: "system", vocData: "system", defectData: "system", patchData: "system", dependencyData: "system", riskData: "system", meetingsData: "system", weeklyReportsData: "scopeValue" },
+  LABELS: { actualsData: "주별 실적", historyData: "변경 이력", wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", vocData: "VOC", defectData: "테스트 결함", patchData: "패치", dependencyData: "외부 의존", riskData: "리스크 · 이슈", meetingsData: "회의", weeklyReportsData: "주간보고", noticesData: "공지", communicationsData: "소통", projectUsers: "멤버" },
   _ctx: null,
 
   _rank(role) { return this.RANK[AuthManager.normalizeRole(role)] || 1; },
@@ -78,6 +78,7 @@ var Exchange = {
 
   // ---- 받은 파일 반영 ----
   pick() {
+    if (WeekView.closed()) return;
     GShell.closeMenus();
     const inp = document.getElementById("xchInput");
     if (inp) { inp.value = ""; inp.click(); }
@@ -123,6 +124,11 @@ var Exchange = {
       if (k === "historyData") {   // 이력은 쌓기만 하는 기록 — 내 것에 없는 줄만 더함 (지울 것을 묻지 않음)
         const more = ChangeHistory.missing(mine, c.data[k].filter(inPick));
         out[k] = Object.assign(r, { add: more.length, rows: mine.concat(DataRegistry.clone(more)) });
+        return;
+      }
+      if (k === "actualsData") {   // 주별 실적: 같은 주는 Task 마다 합침
+        const theirs = c.data[k].filter(inPick), rows = WeekActual.union(mine, DataRegistry.clone(theirs));
+        out[k] = Object.assign(r, { add: rows.length - mine.length, upd: rows.filter((x, i) => i < mine.length && !RowMerge.same(x, mine[i])).length, rows });
         return;
       }
       const ix = RowMerge.index(myRows);   // 같은 행 = _uid, 한쪽에 없으면 ID (두 PC 자동 합치기와 같은 기준)

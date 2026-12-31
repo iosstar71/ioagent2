@@ -9,6 +9,7 @@ from email.message import Message
 from io import BufferedIOBase
 from typing import Any
 
+from . import week_actual
 from .common import AuthError
 from .settings import DATASETS, MAX_BODY_BYTES, WHOLE
 
@@ -85,7 +86,9 @@ def _part_ok(key: str, part: str, value: Any) -> bool:
     if part == WHOLE and key in WHOLE_SHAPES:
         return isinstance(value, WHOLE_SHAPES[key])
     if DATASETS[key]["part"] in (None, "system"):
-        return isinstance(value, list) and all(isinstance(row, dict) for row in value)
+        return isinstance(value, list) and all(
+            isinstance(row, dict) and (key != "actualsData" or week_actual.shape_ok(row)) for row in value
+        )
     return isinstance(value, dict)
 
 

@@ -79,6 +79,31 @@ var ServerRules = {
     return Object.keys(kept || {}).filter(p => this._list(kept[p]).some(r => gone.has(keyOf(r)))).sort();
   },
 
+  // 작성 완료한 주간보고의 숫자만 고치기 (지난 주차 실적을 나중에 등록 → [업데이트]): 그 보고서를 쓸 수 없는 PL 도 담당 서브시스템의 실적이 바뀌었으면
+  //  저장본에 숫자 칸만 얹음 → 저장할 보고서, 해당 없으면 null. 사람이 쓴 글 · 목록은 들어온 값과 상관없이 저장본 그대로 (Python permission.report_numbers)
+  REPORT_METRICS: ["totalPlan", "totalActual", "achieveRate", "subsystemRows", "sysRaw"],
+  REPORT_PARTS: ["sdlc", "reqProg", "delayed", "baseline"],
+  REPORT_TASK: ["pProg", "aProg", "aStart", "aEnd", "status"],
+  reportNumbers(user, inc, prev) {
+    const done = r => !!r && typeof r === "object" && !Array.isArray(r) && (r.status || "DONE") === "DONE" && !!r.snapshot, note = inc && inc.updateNote;
+    if (!this._allows(user.role, "weeklyOwn") || !done(inc) || !done(prev) || !note || !Array.isArray(note.sys) || !note.sys.length) return null;
+    if (this._same(note, prev.updateNote) && inc.revision === prev.revision) return null;
+    if (!note.sys.every(s => SubsysList.has(user.subsystem, s))) return null;
+    const put = (to, from, keys) => { keys.forEach(k => { if (from && k in from) to[k] = from[k]; }); return to; };
+    const out = Object.assign({}, prev), body = t => String(t.detail || "").replace(/^⚠\uFE0F?\s*/, ""), auto = t => !!t.name && body(t).startsWith(String(t.name));
+    out.snapshot = put(Object.assign({}, prev.snapshot), inc.snapshot, this.REPORT_PARTS);
+    out.snapshot.metrics = put(Object.assign({}, prev.snapshot.metrics), inc.snapshot.metrics, this.REPORT_METRICS);
+    const byId = new Map(this._list(inc.currentWeekTasks).map(t => [t.id, t]));
+    out.currentWeekTasks = this._list(prev.currentWeekTasks).map(t => {
+      const n = byId.get(t.id);
+      if (!n || t.manual) return t;
+      const row = put(Object.assign({}, t), n, this.REPORT_TASK);
+      if (auto(t) && body(n).startsWith(String(t.name))) row.detail = n.detail;
+      return row;
+    });
+    return Object.assign(out, { revision: (parseInt(prev.revision, 10) || 0) + 1, updatedAt: inc.updatedAt || "", updatedBy: user.empNo || "", updateNote: note });
+  },
+
   clampProgress(key, value) {
     if (key !== "wbsData" || !Array.isArray(value)) return value;
     value.forEach(t => {

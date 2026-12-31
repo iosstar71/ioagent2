@@ -137,7 +137,7 @@ MilestoneDeck.EXTRA = {
       const sr = subs.map(sname => {
         const L = rows.filter(r => (r.subsystem || "-") === sname), s = Metrics.staffSums(L, ref);
         return kick ? [sname, `${s.people}명`, [...new Set(L.map(r => r.name))].join(", "), f2(s.plan)]
-          : [sname, `${s.people}명`, [...new Set(L.map(r => r.name))].join(", "), f2(s.plan), f2(s.planToRef), f2(s.actualToRef), done ? f2(s.actual) : `${Metrics.f1(s.rate)}%`];
+          : [sname, `${s.people}명`, [...new Set(L.map(r => r.name))].join(", "), f2(s.plan), f2(s.planToRef), f2(s.actualToRef), done ? f2(s.actual) : Metrics.rateText(s.rate)];
       });
       this._tbl(K, els, 0.35, 2.83, 12.63, kick ? ["서브시스템", "인원", "투입 인력", "총 계획 MM"] : ["서브시스템", "인원", "투입 인력", "총 계획", "누계 계획", "누계 실적", done ? "최종 실적" : "실적/계획"],
         sr, kick ? [1.0, 0.7, 6.0, 1.2] : [1.0, 0.6, 4.6, 0.9, 0.9, 0.9, 0.9], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr", "ctr"], size: 7.4 }, 4.1);

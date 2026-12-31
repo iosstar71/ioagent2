@@ -1148,6 +1148,30 @@ module.exports = async () => {
     const n = B.snapshots.length; B.snapshots = snaps; AppStore.setItem(B.STORAGE_KEY, JSON.stringify(snaps));
     if (tries !== 2 || n !== 5) return { tries, n };
   });
+  // 담당 서브시스템만 받은 사람: 번호가 겹치는 요약 행(그 사이 서브시스템 순서가 바뀜)이 있어도 「전체」 숫자는 모두 받은 사람과 같음
+  await T("someone who only gets the own subsystem sees the same whole-project progress, S-curve, final report and Task counts as everyone", () => {
+    const rows = wbsData, days = [-28, -14, 0].map(n => DayUtil.addDays(projectConfig.reportDate, n)), sys = [...new Set(rows.map(t => t.system))], mine = sys[1]; rebuildAll();
+    const look = () => { const m = ReportExporter._collectMetrics(), ms = MilestoneDeck.collect(), t = WBSEngine.projectTotals();
+      return JSON.stringify([Metrics.f1(t.plan), Metrics.f1(t.actual), WBSEngine.curve(days, projectConfig.reportDate).map(p => [Metrics.f1(p.plan), Metrics.f1(p.actual)]), m.subsystemRows.map(r => [r[1], r[5], r[6], r[7], r[9]]), ms.subStats.map(s => [s.code, s.delayed.length, Metrics.f1(s.aProg)])]); };
+    const want = look(), lite = t => Object.assign(Object.fromEntries(PERMISSIONS.view.refLite.filter(k => k in t).map(k => [k, t[k]])), { _ref: true, _refLite: true });
+    let got;
+    try {
+      const at = new Map(sys.map((s, i) => [s, String((i + 1) % sys.length + 1)]));   // 요약 행의 맨 앞 번호를 하나씩 밀어 내 것과 겹치게
+      WbsRef.rows = rows.filter(t => t.system !== mine).map(t => Object.assign(lite(t), { id: String(t.id).replace(/^\d+/, at.get(t.system)) }));
+      wbsData = cp(rows.filter(t => t.system === mine)); WBSEngine.clearRefs(); got = look();
+    } finally { WbsRef.rows = []; WBSEngine.clearRefs(); wbsData = rows; rebuildAll(); }
+    if (got !== want) return { got: got.slice(0, 1500), want: want.slice(0, 1500) };
+  });
+  await T("an actual set back to 0% clears the actual start; dates typed in the same edit stay", () => {
+    const run = (row, was) => { const t = Object.assign({ id: "9", isLeaf: true, aStart: "", aEnd: "" }, row); fillActualDates(t, was); return [t.aStart, t.aEnd]; }, was = { aProg: 100, aStart: "2027-01-04", aEnd: "2027-01-08" };
+    const r = [run({ aProg: 0, aStart: was.aStart, aEnd: was.aEnd }, was), run({ aProg: 0, aStart: "2027-01-05" }, was), run({ aProg: 50, aStart: was.aStart, aEnd: was.aEnd }, was)];
+    if (JSON.stringify(r) !== JSON.stringify([["", ""], ["2027-01-05", ""], ["2027-01-04", ""]])) return r;
+  });
+  await T("a reversed actual finish is saved but told on [Save]", async () => {
+    const t = leaf(), seen = [], toast = window.showToast; Object.assign(t, { aStart: "2027-01-10", aEnd: "2027-01-05", aProg: 100 }); Partition.touch(); window.showToast = m => { seen.push(String(m)); };
+    let r; try { r = await save({ notify: true }); } finally { window.showToast = toast; }
+    if (!r.ok || !seen.some(m => m.includes("실제 종료일이 실제 시작일보다 빠른"))) return [r, seen];
+  });
   DataRegistry.KEYS.forEach(k => { if (keep[k] !== null) DataRegistry.set(k, keep[k]); });
   rebuildAll(); await save(); await wait(200);
   return out;

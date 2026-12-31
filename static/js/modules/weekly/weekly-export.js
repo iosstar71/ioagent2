@@ -103,7 +103,9 @@ var WeeklyExport = {
       patches: ChangeHistory.rowsAt("patchData", at, patchData || []).filter(live)
     };
   },
-  takeSnapshot(rep) {
+  // 지난 주차는 그 주에 등록한 실적으로 (WeekView.asOf)
+  takeSnapshot(rep) { return WeekView.asOf(rep.endDate, () => this._snapshot(rep)); },
+  _snapshot(rep) {
     return {
       takenAt: DayUtil.stamp(),
       reportDate: projectConfig.reportDate || "",

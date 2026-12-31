@@ -1921,6 +1921,9 @@ async function main() {
     // 고친 오류가 다시 생기지 않는지: 저장 중 입력 · 받은 파일 · 폴더의 손상 파일 · 프로젝트 번호 · 산출물 차수 … (자료를 저장하므로 샘플 시험의 맨 끝에서)
     const rg = await sx.evaluate(require("./regress_check.js"));
     Object.keys(rg).forEach(k => check("Regression: " + k, rg[k] === true, JSON.stringify(rg[k])));
+    // 주별 실적: 기록 · 미등록 안내 · 지난 주차 등록 · 주간보고 업데이트 · 권한
+    const wc = await sx.evaluate(require("./week_check.js"));
+    Object.keys(wc).forEach(k => check("Weekly actuals: " + k, wc[k] === true, JSON.stringify(wc[k])));
     // 같은 수정을 화면 · 붙여넣기 · 엑셀 올리기로 했을 때 결과가 같은지
     const rt = await sx.evaluate(require("./route_check.js"));
     Object.keys(rt).forEach(k => check("Same result by every route: " + k, rt[k] === true, JSON.stringify(rt[k])));

@@ -38,7 +38,10 @@ var SyncManager = {
   // 화면별 [새로고침]은 그 화면 자료 + 모든 화면이 함께 쓰는 설정 정보(서브시스템 · 멤버 선택 목록, 진척률 기준 · 가중치)도 다시 받음
   //  — 다른 사람이 바꾼 설정이 어느 화면에서 새로고침해도 반영되게. [저장] 범위는 TAB_KEYS 그대로 (다른 화면에서 설정을 저장하지 않게)
   SHARED_KEYS: ["projectConfig", "subsystemsMeta", "projectUsers"],
-  refreshKeys(tabId) { const k = this.TAB_KEYS[tabId]; return k ? k.concat(this.SHARED_KEYS.filter(x => k.indexOf(x) === -1)) : null; },
+  refreshKeys(tabId) { const k = this.withActuals(this.TAB_KEYS[tabId]); return k ? k.concat(this.SHARED_KEYS.filter(x => k.indexOf(x) === -1)) : null; },
+
+  // WBS 를 저장 · 새로고침할 때는 주별 실적도 함께 (지난 주에 등록한 값은 거기에 적힘)
+  withActuals(keys) { return keys && keys.includes("wbsData") && !keys.includes("actualsData") ? keys.concat("actualsData") : keys; },
 
   backend() {
     return (DbConnector.isServerMode()) ? ServerBackend : LocalBackend;
@@ -51,6 +54,11 @@ var SyncManager = {
 
   // ---- 저장 ----
   async save(keys, opts = {}) {
+    const r = await this._save(keys, opts);
+    if (opts.notify && r && r.ok) WeekRegister.saved(r);   // 지난 주차 실적을 등록하던 중이면 다음 주차로
+    return r;
+  },
+  async _save(keys, opts) {
     if (ProjectManager._switching) return { ok: false, switching: true };
     if (this._busy) { this._pendingSave = { keys, opts }; return { ok: false, busy: true }; }
     // 열기를 취소해 자료를 받지 않은 상태 — 빈 화면을 저장하면 저장본을 지우게 됨
@@ -63,7 +71,7 @@ var SyncManager = {
     }
     // 작업자를 고르기 전에는 저장하지 않음 (화면 기본값 정리 등) — 작업자를 고른 뒤 저장
     if (!AuthManager.currentUser) return { ok: false, notPicked: true };
-    const scopeKeys = keys || DataRegistry.KEYS;
+    const scopeKeys = this.withActuals(keys) || DataRegistry.KEYS;
     const drafts = opts.notify && await this._saveDrafts(scopeKeys);   // [저장] 단추: 작성 중인 주간보고 · 회의록도 함께
     Partition.touch();   // 저장은 늘 지금 값으로 비교
     // 등록자 · 최종 수정 표시 · 변경 이력 · 허용 칸 반영은 서버 역할(LocalBackend.save · Workgroup store.save)이 함
@@ -216,8 +224,15 @@ var SyncManager = {
       const labels = Object.keys(changes).map(k => DataRegistry.DEFS[k].label).join(", ");
       showToast(`💾 저장 완료: ${labels} (${cnt}개 단위 변경 · ${this.backend().shortLabel})`);
     }
+    if (opts.notify && changes.wbsData) this._warnDates(changes.wbsData.parts);
     if (hasLate) showToast(I18N.t("✏️ 저장하는 동안 고친 내용은 화면에 그대로 두었습니다 — [저장]을 한 번 더 누르면 기록됩니다."), "warning");
     return { ok: true, blocked: (res.blocked || []).length };   // blocked: 권한이 없어 저장하지 않은 건수 (이미 알림)
+  },
+
+  // 실제 종료일이 실제 시작일보다 빠른 Task — 저장은 하고 알림만 (진척률은 실적(%)으로 셈하므로 막지 않음)
+  _warnDates(parts) {
+    const bad = Object.values(parts).flatMap(rows => rows || []).filter(t => Metrics.datesReversed(t));
+    if (bad.length) showToast(I18N.tf("⚠️ 실제 종료일이 실제 시작일보다 빠른 Task {n}건: {ids}", { n: bad.length, ids: bad.slice(0, 10).map(t => t.id).join(", ") }), "warning");
   },
 
   // 다른 사람이 먼저 저장한 서브시스템: 서버 최신본에 내가 바꾼 행만 다시 얹어 저장 (RowMerge) → 합친 결과 · 못 합치면 null
@@ -383,7 +398,7 @@ var SyncManager = {
   },
 
   async refresh(keys, opts = {}) {
-    const scopeKeys = keys || DataRegistry.KEYS;
+    const scopeKeys = this.withActuals(keys) || DataRegistry.KEYS;
     if (!opts.skipConfirm && this.isDirty(scopeKeys)) {
       const choice = await SyncUI.ask(
         "🔄 새로고침 확인",
@@ -440,6 +455,7 @@ var SyncManager = {
     if (Array.isArray(wbsData)) {
       WBSEngine.sortAndAutoNumber(wbsData); PatchList.relink();   // 패치의 원본(요구사항 · VOC · 결함) 번호도 따라감
       WBSEngine.markLeafNodes(wbsData);
+      WeekView.sync();
       WBSEngine.calculatePlanProgress(wbsData, projectConfig.reportDate);
       WBSEngine.rollup(wbsData);
       Who.reset(); Who.toIds();   // 사람 칸 → 멤버 ID (예전 자료의 이름 포함, 기준본에 포함)

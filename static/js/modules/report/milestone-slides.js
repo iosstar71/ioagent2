@@ -143,10 +143,12 @@ MilestoneDeck.BASE = {
     const ends = [c.startDate];
     for (let last = DayUtil.monthEnd(c.startDate); last < c.endDate; last = DayUtil.monthEnd(DayUtil.addDays(last, 1))) ends.push(last);
     ends.push(c.endDate);
+    const inside = c.refDate > c.startDate && c.refDate < c.endDate;
     const pts = WBSEngine.curve(ends, c.refDate);
     const planPts = pts.map(v => [xOf(v.date), 1 - v.plan / 100]);
+    if (inside) { planPts.push([xOf(c.refDate), 1 - Math.min(100, c.totalPlan) / 100]); planPts.sort((a, b) => a[0] - b[0]); }   // 기준일의 계획도 — 실적 끝점과 같은 날로 견줌
     const actPts = pts.filter(v => v.actual !== null).map(v => [xOf(v.date), 1 - Math.min(100, v.actual) / 100]);
-    if (c.refDate > c.startDate && c.refDate < c.endDate) actPts.push([xOf(c.refDate), 1 - Math.min(100, c.totalAct) / 100]);
+    if (inside) actPts.push([xOf(c.refDate), 1 - Math.min(100, c.totalAct) / 100]);
     axis.cells.forEach(c2 => { if (c2.label) els.push(T(gx + gw * c2.x0, gy + gh + 0.04, gw * (c2.x1 - c2.x0), 0.18, [p(c2.label, 6.8, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true })); });
     els.push({ t: "poly", x: gx, y: gy, w: gw, h: gh, pts: planPts, color: "94A3B8", width: 1.8 });
     if (actPts.length >= 2) els.push({ t: "poly", x: gx, y: gy, w: gw, h: gh, pts: actPts, color: CLR.DIV_L, width: 2.5 });

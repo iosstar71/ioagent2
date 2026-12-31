@@ -65,8 +65,8 @@ var PERMISSIONS = /*PERM-JSON*/{
   "actualFields": ["aStart", "aEnd", "aProg"],
   "view": {
     "commonSystems": ["", "ALL", "공통", "PMO"],
-    "refLite": ["id", "system", "level", "pStart", "pEnd", "aProg", "weight", "weightScore"],
-    "refFields": ["id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "isLeaf", "status", "pred"]
+    "refLite": ["id", "_uid", "system", "level", "pStart", "pEnd", "aStart", "aEnd", "aProg", "weight", "weightScore"],
+    "refFields": ["id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "weightScore", "isLeaf", "status", "pred"]
   },
   "tabs": {
     "tab-config": ["SYS_ADMIN"],

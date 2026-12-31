@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PM Hub (IOSTAR-PM Workgroup) v0.10.3 — 사용자 매뉴얼</title>
+  <title>PM Hub (IOSTAR-PM Workgroup) v0.11.0 — 사용자 매뉴얼</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUjKj0mLEMbJjEAAAAnNlEAAH8jKj0jHTAvSW+0VvwE/P4jKj0vxvtIM3IiKDwnLUHBU/4bZHhOpfhtRqytTPQbXG4G0tsP5PQjKjwmLUE3OGMvl8lYN4ZmOpiJd/cdSFsKydYhXXhzPKmKSc6EXNa0Zf8UnK8byfAQ1uskJDwoKEMlLUAkMDwoNUNDg8Z1Xs1hd9V1kf1qo/+UaPSHhP+mcv8bHigWc4IUgY4bn8INq7YTvtgiaYEt1f8h7P9RabJMnfBGv/9pbdN0ifmBRL+bSOGUWuMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsk0ebAAAAgHRSTlP9//8A/wLZ/////5b//y8v//////////+hmP///////////////////xUT0RUT/////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALf39SIAAAF0SURBVHjahVPXksIwDJRlh/QeSkIIcMDRO1zv7f8/6ZzAMEkgwZ7xg3fllSUtUCpQavpTyK2pbyYQ8GPmA4GzRcCfcRAEalYuwAmlYlIB6LwIjxlzLtEoxDmjQcGE0mWCSspwokLlwm0q5gSLKQIixmcmqG2ffg9MkgKOB2ltVlcexORClJrOZr3bEib/pN4gNeU+ERFt7dNZfUUuk2U9LcLaR6mhtmBxmn9ZHJ461eSFx9cm3AGS/kDXSZoxUmxgjDBNk/Bdwv4gJHKIqTRrSvW2PmpKmkPYd7QcuNizbs4IGid8MAyivYvo5gkHCceRAHWXq/9aYTqHjmLHSeJis+Il5LsleyRL6CZTxda7ZfzNlme1Mt98rncPbZCi/bbX82SeQaYXw7fuoV0Y9GXZ8rxsPED1hR2Ljsj0MFukfLsxbjfJTwQpHJirI2eUD61xfeyFSZlxJgK3nlFsPSO2nkDH6mXzquPYvInHDfXMHhXVSKB/ASkXCeYmbS8AAAAASUVORK5CYII=">
   <style>
     * { box-sizing: border-box; }
@@ -28,7 +28,7 @@
   </style>
 </head>
 <body>
-  <header><div><h1>PM Hub 사용자 매뉴얼</h1><p>IOSTAR-PM Workgroup v0.10.3 · 멤버 · PL · PM · PMO · 관리자용 사용 안내</p></div>
+  <header><div><h1>PM Hub 사용자 매뉴얼</h1><p>IOSTAR-PM Workgroup v0.11.0 · 멤버 · PL · PM · PMO · 관리자용 사용 안내</p></div>
     <button type="button" class="btn-print" onclick="window.print()">🖨 PDF로 내보내기</button></header>
   <nav>
     <a href="#start">1. 시작하기</a>
@@ -162,6 +162,8 @@
 <li><b>처음 만들기</b>: [템플릿 추가] 로 표준 단계를 넣거나 다른 WBS 를 복사하고, [엑셀 편집 (WBS)] 창에 쓰던 엑셀을 붙여넣거나, [+ Task 추가] 로 한 줄씩 넣습니다.</li>
 <li><b>일정 · 담당자 · 가중치 점수</b>는 맨 아래(최하위) Task 에만 넣습니다. 상위의 날짜와 진척률은 하위로 계산되고, 하위에 날짜가 하나도 없으면 상위도 빈칸입니다.</li>
 <li><b>실적</b>: 실제 시작 · 실적(%)을 넣고, 끝나면 100% 와 실제 종료를 넣습니다.</li>
+<li><b>주별 실적</b>: 실적은 주마다 따로 남습니다. 맨 위의 기준일을 지난 날로 바꾸면 그 주에 등록한 실적이 보입니다. 등록하지 않은 주는 앞 주의 실적이 그대로 이어집니다.</li>
+<li><b>빠진 주 등록</b>: 기준일을 바꿀 때 「미등록 실적 안내」가 나오면 [실적 등록 (WBS 화면)] 을 누릅니다. 빠진 주부터 차례로 열리고, 실적을 넣어 [저장] 하면 다음 주로 넘어갑니다. 바뀐 실적이 없으면 [변동 없음] 을 누릅니다. PM 은 모든 서브시스템, PL 은 담당 서브시스템만 등록합니다.</li>
 </ol>
 <ul>
 <li><b>엑셀 편집 창</b>: 서브시스템 하나를 표로 고칩니다. [열 순서] 에 내 엑셀의 머리글을 붙여넣으면 그 순서로 받습니다. [레벨 · WBS 정리] 로 번호를 맞추고 [WBS에 반영] 을 누릅니다. 붙인 실적 · 가중치가 지금 값과 다르면 「지금 값 유지」와 「붙인 값으로 덮어쓰기」 중에서 고릅니다.</li>
@@ -208,6 +210,7 @@
 <ol>
 <li><b>PL</b>: [회의·보고 › 보고서 › 주간보고 작성]에서 주차와 담당 서브시스템을 고릅니다. WBS · 회의 자료로 초안이 만들어집니다.</li>
 <li>총괄 요약 · 금주 실적 · 차주 계획 · 외부 의존 · 선행 현안을 다듬습니다. 초안을 만든 뒤 자료가 바뀌었으면 [최신 데이터 가져오기] 를 누릅니다. 직접 쓴 내용은 남습니다.</li>
+<li>작성 완료한 뒤에 그 주의 실적이 바뀌면 「실적 변경됨」이 보입니다. [업데이트] 를 누르면 숫자만 다시 계산하고, 직접 쓴 글은 그대로 둡니다.</li>
 <li>[작성 완료 (저장)] 을 누릅니다. <b>작성 완료한 서브시스템만 종합 보고서에 실립니다.</b></li>
 <li><b>PM</b>: 통합 주간보고를 쓰고 작성 완료한 뒤, 아래 형식으로 내보냅니다.</li>
 </ol>

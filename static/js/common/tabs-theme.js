@@ -40,7 +40,7 @@ var ScreenRender = {
       updateAllSubsystemFilterDropdowns();
       renderDashboard();
       setTimeout(() => {
-        DashboardChart.renderSCurve("scurveCanvas", wbsData, projectConfig.reportDate, WeekFmt.wsd(), "ALL");
+        DashboardChart.renderSCurve("scurveCanvas", WBSEngine.projectRows(), projectConfig.reportDate, WeekFmt.wsd(), "ALL");
       }, 60);
     },
     "tab-progress-v2": () => { SimpleDashboardV2.renderProgress(); },

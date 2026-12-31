@@ -407,6 +407,8 @@ def can_write(user: dict, key: str, part: str | None, row: dict | None) -> bool:
         return _write_subsystem(role, key, own, part)
     if scope == "weekly":
         return _write_weekly(role, own, row)
+    if scope == "actuals":   # 지난 주 실적 등록: PM 전체, PL 담당 서브시스템
+        return allows(role, "weeklyAll") or (allows(role, "weeklyOwn") and owns(own, part))
     if scope == "risk":   # 리스크 · 이슈: PM 전체, PL 담당 서브시스템 (프로젝트 공통 행은 PM)
         return allows(role, "subsystemAll") or (allows(role, "riskOwn") and str(part or "") != "" and owns(own, part))
     if scope == "personal":
@@ -506,6 +508,61 @@ def scope_view(key: str, rows: Any, revs: dict | None, user: dict, cfg: dict, de
     if key == "wbsData":
         kept = kept + _task_refs(rows, kept, _linked_tasks(kept, user, deps))
     return kept, out_revs
+
+
+REPORT_METRICS = ("totalPlan", "totalActual", "achieveRate", "subsystemRows", "sysRaw")
+REPORT_PARTS = ("sdlc", "reqProg", "delayed", "baseline")
+REPORT_TASK = ("pProg", "aProg", "aStart", "aEnd", "status")
+
+
+def _put(target: dict, source: Any, keys: tuple) -> dict:
+    return {**target, **{k: source[k] for k in keys if isinstance(source, dict) and k in source}}
+
+
+def _report_task(stored: dict, incoming: dict | None) -> dict:
+    """주간보고의 Task 한 줄: 숫자 · 상태, 내용은 둘 다 프로그램이 넣은 모양(Task 이름으로 시작)일 때만"""
+    if not incoming or stored.get("manual"):
+        return stored
+    row, name = _put(stored, incoming, REPORT_TASK), str(stored.get("name") or "")
+    texts = [re.sub(r"^⚠\uFE0F?\s*", "", str(t.get("detail") or "")) for t in (stored, incoming)]
+    if name and all(text.startswith(name) for text in texts):
+        row["detail"] = incoming.get("detail")
+    return row
+
+
+def _numbers_note(user: dict, incoming: Any, stored: Any) -> bool:
+    """담당 서브시스템의 실적이 바뀌어 작성 완료한 보고서를 업데이트하는 저장인가"""
+    done = [
+        isinstance(r, dict) and (r.get("status") or "DONE") == "DONE" and isinstance(r.get("snapshot"), dict)
+        for r in (incoming, stored)
+    ]
+    if not allows(user["role"], "weeklyOwn") or not all(done):
+        return False
+    note = incoming.get("updateNote")
+    systems = note.get("sys") if isinstance(note, dict) else None
+    if not isinstance(systems, list) or not systems:
+        return False
+    if note == stored.get("updateNote") and incoming.get("revision") == stored.get("revision"):
+        return False
+    return all(owns(user.get("subsystem"), s) for s in systems)
+
+
+def report_numbers(user: dict, incoming: Any, stored: Any) -> dict | None:
+    """작성 완료한 주간보고의 숫자만 고치기 → 저장본에 숫자 칸만 얹은 보고서, 해당 없으면 None (화면 ServerRules.reportNumbers)"""
+    if not _numbers_note(user, incoming, stored):
+        return None
+    snap = _put(stored["snapshot"], incoming["snapshot"], REPORT_PARTS)
+    snap["metrics"] = _put(stored["snapshot"].get("metrics") or {}, incoming["snapshot"].get("metrics"), REPORT_METRICS)
+    fresh = {t.get("id"): t for t in incoming.get("currentWeekTasks") or [] if isinstance(t, dict)}
+    return {
+        **stored,
+        "snapshot": snap,
+        "currentWeekTasks": [_report_task(t, fresh.get(t.get("id"))) for t in stored.get("currentWeekTasks") or []],
+        "revision": to_int(stored.get("revision")) + 1,
+        "updatedAt": incoming.get("updatedAt") or "",
+        "updatedBy": user.get("empNo") or "",
+        "updateNote": incoming["updateNote"],
+    }
 
 
 def upper_changed(rows_in: Any, rows_db: Any, level: int, check_weight: bool) -> bool:

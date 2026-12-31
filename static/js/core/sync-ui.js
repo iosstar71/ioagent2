@@ -29,7 +29,7 @@ var SyncUI = {
       bar.setAttribute("data-tab", tabId);
       bar.innerHTML = `
         <span class="sync-toolbar-scope">🗂️ ${keys ? keys.map(k => DataRegistry.DEFS[k].label).join(" · ") : "전체 데이터"}</span>
-        <span class="sync-toolbar-state" data-keys="${keys ? keys.join(",") : ""}">-</span>
+        <span class="sync-toolbar-state" data-keys="${keys ? SyncManager.withActuals(keys).join(",") : ""}">-</span>
         <button class="btn btn-primary btn-xs" data-click="SyncManager.save" data-click-args="${UiEvents.args(keys || null, { notify: true })}" title="이 화면의 변경 내용을 저장합니다.">💾 저장</button>
         <button class="btn btn-secondary btn-xs" data-click="SyncManager.refresh" data-click-args="${UiEvents.args(SyncManager.refreshKeys(tabId))}" title="이 화면의 데이터를 저장소의 최신 데이터로 다시 불러옵니다.">🔄 새로고침</button>`;
       pane.insertBefore(bar, pane.firstChild);
@@ -71,7 +71,8 @@ var SyncUI = {
   },
 
   // 범용 선택 모달 → Promise<choiceId>
-  ask(title, message, buttons) {
+  // extra: 글 아래에 넣을 마크업 (체크 칸 …) — 누른 뒤에 읽으려면 그 칸의 id 로
+  ask(title, message, buttons, extra) {
     return new Promise(resolve => {
       let modal = document.getElementById("syncAskModal");
       if (!modal) {
@@ -83,6 +84,7 @@ var SyncUI = {
           <div class="modal-content u-r-10 u-p-20 sync-ask-box">
             <h3 class="u-mb-10 u-fs-lg" id="syncAskTitle"></h3>
             <div class="u-fs-base u-mb-16 u-c-main sync-ask-msg" id="syncAskMsg"></div>
+            <div class="u-mb-16" id="syncAskExtra" hidden></div>
             <div class="u-flex u-gap-8 u-jc-end u-wrap" id="syncAskBtns"></div>
           </div>`;
         document.body.appendChild(modal);
@@ -90,6 +92,9 @@ var SyncUI = {
       const tr = v => I18N.t(v, true);
       modal.querySelector("#syncAskTitle").textContent = tr(title);
       modal.querySelector("#syncAskMsg").textContent = message.split("\n").map(line => tr(line)).join("\n");
+      const more = /** @type {HTMLElement} */ (modal.querySelector("#syncAskExtra"));
+      more.innerHTML = extra || "";
+      more.hidden = !extra;
       const box = modal.querySelector("#syncAskBtns");
       box.innerHTML = "";
       buttons.forEach(b => {

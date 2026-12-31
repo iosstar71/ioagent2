@@ -271,13 +271,19 @@ function applyPlanToActual(task) {
   fillActualDates(task);
 }
 // 실적 입력 규칙: 실적이 0 보다 크면 실제 시작일, 100% 면 실제 종료일 (비어 있을 때만 기준 주차로 채움)
-//  before = 고치기 전 실적(%): 100% 에서 내려가면 실제 종료일을 비움 (남겨 두면 주간보고가 끝난 Task 로 봄)
-function fillActualDates(task, before) {
+//  was = 고치기 전 행(실적 · 실제 날짜): 100% 에서 내려가면 실제 종료일을, 0% 가 되면 실제 시작일도 비움 (남겨 두면 끝난 · 시작한 Task 로 봄)
+//   함께 적어 넣은 날짜(고치기 전과 다른 날짜)는 그대로 둠
+function fillActualDates(task, was) {
   const rep = projectConfig.reportDate;
   const wk = WBSEngine.getWeekRange(rep, projectConfig.weekStartDay);
   const a = parseFloat(task.aProg) || 0;
   if (a > 0 && !task.aStart) task.aStart = task.pStart && task.pStart >= wk.start && task.pStart <= rep ? task.pStart : (task.pStart && task.pStart < wk.start ? wk.start : rep);
-  if (a < 100 && (parseFloat(before) || 0) >= 100 && task.aEnd) {
+  const before = was ? parseFloat(was.aProg) || 0 : 0, kept = f => (task[f] || "") === (was[f] || "");
+  if (a === 0 && before > 0 && task.aStart && kept("aStart")) {
+    showToast(I18N.tf("ℹ️ [{id}] 실적이 0% 가 되어 실제 시작일({d})을 비웠습니다.", { id: task.id, d: task.aStart }));
+    task.aStart = "";
+  }
+  if (a < 100 && before >= 100 && task.aEnd && kept("aEnd")) {
     showToast(I18N.tf("ℹ️ [{id}] 실적이 100% 아래로 내려가 실제 종료일({d})을 비웠습니다.", { id: task.id, d: task.aEnd }));
     task.aEnd = "";
   }

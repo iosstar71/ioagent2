@@ -61,6 +61,15 @@ var RowMerge = {
   },
   // 항목마다 ID 가 있는 목록 칸 (회의의 Action Item · 안건, 게시글의 댓글) — 통째로 비교하지 않고 항목마다 합침
   _items(v) { return Array.isArray(v) && v.every(x => x && typeof x === "object" && (x._uid || x.id)); },
+  _mergeMap(b, m, s, clashes, id) {
+    const out = Object.assign({}, s);
+    Object.keys(Object.assign({}, b, m)).forEach(k => {
+      if (this.same(m[k], b[k])) return;
+      if (!this.same(s[k], b[k]) && !this.same(s[k], m[k])) clashes.push(id + ":" + k);
+      if (m[k] === undefined) delete out[k]; else out[k] = m[k];
+    });
+    return out;
+  },
   // 한 행 합치기 → { row, clashes: ["행ID:칸"] }
   mergeRow(key, b, m, s) {
     const r = Object.assign({}, m), clashes = [];
@@ -69,6 +78,8 @@ var RowMerge = {
       if (this.same(s[f], b[f]) || this.same(m[f], s[f])) return;
       if (f === "updatedAt") { r[f] = String(m[f] || "") > String(s[f] || "") ? m[f] : s[f]; return; }   // 고친 시각 = 늦은 쪽
       const lists = [b[f] || [], m[f] || [], s[f] || []];
+      const maps = [b[f] || {}, m[f] || {}, s[f] || {}];   // 이름 → 값 묶음 (주별 실적의 Task 마다 값): 이름마다
+      if (key === "actualsData" && f === "v") { r[f] = this._mergeMap(...maps, clashes, m.id); return; }
       const sub = lists.every(v => this._items(v)) ? this.merge("", ...lists) : null;
       if (sub && !sub.clashes.length) r[f] = sub.rows; else clashes.push(m.id + ":" + f);
     });

@@ -117,7 +117,7 @@ var SimpleEnhancements = {
     const openDefs = Metrics.defectStats(defectData, today).openList.filter(d => inScope(d.system));
 
     const lines = [];
-    if (delayed.length) lines.push(`[WBS 지연 ${delayed.length}건] ` + delayed.slice(0, 3).map(t => `${t.system || ""} ${t.name}(${Metrics.f1(t.aProg ?? t.pProg ?? 0)}%)`).join(" / "));
+    if (delayed.length) lines.push(`[WBS 지연 ${delayed.length}건] ` + delayed.slice(0, 3).map(t => `${t.system || ""} ${t.name}(${Metrics.f1(t.aProg ?? 0)}%)`).join(" / "));
     if (openReqs.length) lines.push(`[미완료 요구사항 ${openReqs.length}건${addedReqs ? `(추가 ${addedReqs})` : ""}] ` + openReqs.slice(0, 3).map(r => `${r.system || ""} ${r.name || r.id}(${r.status || "진행전"})`).join(" / "));
     if (openActs.length) lines.push(`[미결 Action ${openActs.length}건] ` + openActs.slice(0, 3).map(a => `${a.system} ${a.title}(${Who.name(a.owner)}, ~${a.dueDate || "미정"})`).join(" / "));
     if (openVocs.length) lines.push(`[미조치 VOC ${openVocs.length}건] ` + openVocs.slice(0, 2).map(v => `${v.system || ""} ${v.title}`).join(" / "));

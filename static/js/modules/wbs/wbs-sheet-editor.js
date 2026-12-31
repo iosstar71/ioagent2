@@ -98,6 +98,7 @@ var WbsSheetEditor = (function () {
 
     // 처음 여는 범위: WBS 화면에서 고른 서브시스템 → 고른 Task 의 서브시스템 → WBS 가 있는 첫 서브시스템
     open(scopeArg) {
+      if (WeekView.closed()) return;
       // 멤버(허용 칸만)는 엑셀식 편집을 쓰지 않음 — 자기 Task 실적은 WBS 표 · 상세 패널에서
       if (Permission.fieldOnly("wbsData")) return showToast(I18N.t("⛔ 이 목록은 상태 · 실적 칸만 고칠 수 있습니다 (추가 · 삭제는 PL · PM)."), "warning");
       const list = this.systems(), sel = document.getElementById("wbsSubsystemFilter"), row = WbsDetail.row();
@@ -515,7 +516,7 @@ var WbsSheetEditor = (function () {
           next._newPhase = true;   // 단계(L1 · L2) 가중치는 기존 값 그대로 — 새 단계이거나 L3 이하에서 올라온 행은 아래에서 형제 평균으로
         }
         WbsKeep.settle(next, prev, r._paste, r._isLeaf, choice);
-        if (r._isLeaf && prev._uid && prev.isLeaf && (parseFloat(prev.aProg) || 0) !== next.aProg) fillActualDates(next, next.aEnd === prev.aEnd ? prev.aProg : 0);   // WBS 표에서 고칠 때와 같은 실제 날짜 규칙
+        if (r._isLeaf && (!prev._uid || prev.isLeaf) && (parseFloat(prev.aProg) || 0) !== next.aProg) fillActualDates(next, prev._uid ? prev : null);   // WBS 표에서 고칠 때와 같은 실제 날짜 규칙
         // 선행 Task · 요구사항이 바뀌었으면 고유번호 연결을 지워 새 번호로 다시 잇게 함
         if (String(prev.pred || "").trim() !== String(next.pred || "").trim()) next.predUids = [];
         if (String(prev.reqId || "").trim() !== String(next.reqId || "").trim()) next.reqUid = "";

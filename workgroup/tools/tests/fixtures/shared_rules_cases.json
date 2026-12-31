@@ -1741,7 +1741,8 @@
       "level": 2,
       "system": "B",
       "_ref": true,
-      "_refLite": true
+      "_refLite": true,
+      "_uid": "x3"
      }
     ],
     {
@@ -15501,6 +15502,1450 @@
     ],
     0
    ]
+  },
+  {
+   "fn": "weekEnd",
+   "name": "weeks starting on Monday end on Sunday",
+   "args": {
+    "iso": "2026-12-31",
+    "wsd": 1
+   },
+   "want": "2027-01-03"
+  },
+  {
+   "fn": "weekEnd",
+   "name": "weeks starting on Sunday end on Saturday",
+   "args": {
+    "iso": "2026-12-31",
+    "wsd": 0
+   },
+   "want": "2027-01-02"
+  },
+  {
+   "fn": "weekEnd",
+   "name": "the last day is in its own week",
+   "args": {
+    "iso": "2027-01-03",
+    "wsd": 1
+   },
+   "want": "2027-01-03"
+  },
+  {
+   "fn": "weekRecord",
+   "name": "first save keeps every actual as the base; nothing changed = not entered",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     },
+     {
+      "_uid": "b",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 0
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     },
+     {
+      "_uid": "b",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 0
+     }
+    ],
+    "rows": [],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "WA-2027-01-10-A",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "_upd": "N",
+      "_updBy": "me"
+     }
+    ],
+    [
+     "A"
+    ]
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "first save with a changed actual = entered",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 40
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     }
+    ],
+    "rows": [],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "WA-2027-01-10-A",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "a": 40
+      },
+      "base": true,
+      "done": true,
+      "_upd": "N",
+      "_updBy": "me"
+     }
+    ],
+    [
+     "A"
+    ]
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "a later week keeps only what changed",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50
+     },
+     {
+      "_uid": "b",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 0
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     },
+     {
+      "_uid": "b",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 0
+     }
+    ],
+    "rows": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     }
+    ],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     },
+     {
+      "id": "WA-2027-01-10-A",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "a": 50
+      },
+      "done": true,
+      "_upd": "N",
+      "_updBy": "me"
+     }
+    ],
+    [
+     "A"
+    ]
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "saving the plan only writes nothing",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     }
+    ],
+    "rows": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     }
+    ],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     }
+    ],
+    []
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "an actual that only followed an entry for a past week is not an entry for this week",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 45
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     }
+    ],
+    "rows": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 45
+      },
+      "base": true,
+      "done": true
+     }
+    ],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 45
+      },
+      "base": true,
+      "done": true
+     }
+    ],
+    []
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "second save in the same week updates the same row",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 60
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50
+     }
+    ],
+    "rows": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     },
+     {
+      "id": "WA-2027-01-10-A",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "a": 50
+      },
+      "done": true
+     }
+    ],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     },
+     {
+      "id": "WA-2027-01-10-A",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "a": 60
+      },
+      "done": true,
+      "_upd": "N",
+      "_updBy": "me"
+     }
+    ],
+    [
+     "A"
+    ]
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "a split Task takes over the record of the Task above it",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     },
+     {
+      "_uid": "c",
+      "id": "1.1.1",
+      "system": "A",
+      "aProg": 30
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     }
+    ],
+    "rows": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     }
+    ],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     }
+    ],
+    []
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "a new Task with an actual is an entry",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     },
+     {
+      "_uid": "n",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 10
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     }
+    ],
+    "rows": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     }
+    ],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     },
+     {
+      "id": "WA-2027-01-10-A",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "n": 10
+      },
+      "done": true,
+      "_upd": "N",
+      "_updBy": "me"
+     }
+    ],
+    [
+     "A"
+    ]
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "only the saved subsystems are written",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50
+     },
+     {
+      "_uid": "x",
+      "id": "2.1",
+      "system": "B",
+      "aProg": 5
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 30
+     },
+     {
+      "_uid": "x",
+      "id": "2.1",
+      "system": "B",
+      "aProg": 0
+     }
+    ],
+    "rows": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     }
+    ],
+    "systems": [
+     "B"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 30
+      },
+      "base": true,
+      "done": true
+     },
+     {
+      "id": "WA-2027-01-10-B",
+      "system": "B",
+      "week": "2027-01-10",
+      "v": {
+       "x": 5
+      },
+      "base": true,
+      "done": true,
+      "_upd": "N",
+      "_updBy": "me"
+     }
+    ],
+    [
+     "B"
+    ]
+   ]
+  },
+  {
+   "fn": "reportNumbers",
+   "name": "a PL updates the numbers of the whole-project report; text and lists stay as saved",
+   "args": {
+    "user": {
+     "empNo": "l1",
+     "name": "PL",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "incoming": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DONE",
+     "revision": 3,
+     "currentWeekSummary": "hacked",
+     "updatedAt": "2",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 45,
+       "integratedRows": [
+        9
+       ]
+      },
+      "milestones": [
+       "x"
+      ],
+      "sdlc": [
+       "s"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Renamed",
+       "wbsUid": "a",
+       "aProg": 45,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 45,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+      },
+      {
+       "id": "CT-9",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      }
+     ],
+     "updateNote": {
+      "by": "PL",
+      "at": "2027-01-12",
+      "sys": [
+       "A"
+      ]
+     }
+    },
+    "stored": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DONE",
+     "revision": 2,
+     "currentWeekSummary": "written",
+     "updatedAt": "1",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 30,
+       "integratedRows": [
+        1
+       ]
+      },
+      "milestones": [
+       "m"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "by hand"
+      }
+     ]
+    }
+   },
+   "want": {
+    "id": "R",
+    "scope": "ALL",
+    "status": "DONE",
+    "revision": 3,
+    "currentWeekSummary": "written",
+    "updatedAt": "2",
+    "snapshot": {
+     "metrics": {
+      "totalActual": 45,
+      "integratedRows": [
+       1
+      ]
+     },
+     "milestones": [
+      "m"
+     ],
+     "sdlc": [
+      "s"
+     ]
+    },
+    "currentWeekTasks": [
+     {
+      "id": "CT-1",
+      "name": "Build",
+      "wbsUid": "a",
+      "aProg": 45,
+      "pProg": 50,
+      "status": "진행",
+      "detail": "Build 진행 중 (현재 진척률 45.0%)"
+     },
+     {
+      "id": "CT-2",
+      "name": "Build",
+      "wbsUid": "a",
+      "aProg": 45,
+      "pProg": 50,
+      "status": "진행",
+      "detail": "by hand"
+     }
+    ],
+    "updatedBy": "l1",
+    "updateNote": {
+     "by": "PL",
+     "at": "2027-01-12",
+     "sys": [
+      "A"
+     ]
+    }
+   }
+  },
+  {
+   "fn": "reportNumbers",
+   "name": "not for a subsystem the PL does not lead",
+   "args": {
+    "user": {
+     "empNo": "l1",
+     "name": "PL",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "incoming": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DONE",
+     "revision": 3,
+     "currentWeekSummary": "hacked",
+     "updatedAt": "2",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 45,
+       "integratedRows": [
+        9
+       ]
+      },
+      "milestones": [
+       "x"
+      ],
+      "sdlc": [
+       "s"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Renamed",
+       "wbsUid": "a",
+       "aProg": 45,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 45,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+      },
+      {
+       "id": "CT-9",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      }
+     ],
+     "updateNote": {
+      "by": "PL",
+      "at": "2027-01-12",
+      "sys": [
+       "A",
+       "B"
+      ]
+     }
+    },
+    "stored": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DONE",
+     "revision": 2,
+     "currentWeekSummary": "written",
+     "updatedAt": "1",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 30,
+       "integratedRows": [
+        1
+       ]
+      },
+      "milestones": [
+       "m"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "by hand"
+      }
+     ]
+    }
+   },
+   "want": null
+  },
+  {
+   "fn": "reportNumbers",
+   "name": "not for a member",
+   "args": {
+    "user": {
+     "empNo": "l1",
+     "name": "PL",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "incoming": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DONE",
+     "revision": 3,
+     "currentWeekSummary": "hacked",
+     "updatedAt": "2",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 45,
+       "integratedRows": [
+        9
+       ]
+      },
+      "milestones": [
+       "x"
+      ],
+      "sdlc": [
+       "s"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Renamed",
+       "wbsUid": "a",
+       "aProg": 45,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 45,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+      },
+      {
+       "id": "CT-9",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      }
+     ],
+     "updateNote": {
+      "by": "PL",
+      "at": "2027-01-12",
+      "sys": [
+       "A"
+      ]
+     }
+    },
+    "stored": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DONE",
+     "revision": 2,
+     "currentWeekSummary": "written",
+     "updatedAt": "1",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 30,
+       "integratedRows": [
+        1
+       ]
+      },
+      "milestones": [
+       "m"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "by hand"
+      }
+     ]
+    }
+   },
+   "want": null
+  },
+  {
+   "fn": "reportNumbers",
+   "name": "not without a new update note",
+   "args": {
+    "user": {
+     "empNo": "l1",
+     "name": "PL",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "incoming": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DONE",
+     "revision": 2,
+     "currentWeekSummary": "written",
+     "updatedAt": "1",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 30,
+       "integratedRows": [
+        1
+       ]
+      },
+      "milestones": [
+       "m"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "by hand"
+      }
+     ]
+    },
+    "stored": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DONE",
+     "revision": 2,
+     "currentWeekSummary": "written",
+     "updatedAt": "1",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 30,
+       "integratedRows": [
+        1
+       ]
+      },
+      "milestones": [
+       "m"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "by hand"
+      }
+     ]
+    }
+   },
+   "want": null
+  },
+  {
+   "fn": "reportNumbers",
+   "name": "not for a draft",
+   "args": {
+    "user": {
+     "empNo": "l1",
+     "name": "PL",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "incoming": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DONE",
+     "revision": 3,
+     "currentWeekSummary": "hacked",
+     "updatedAt": "2",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 45,
+       "integratedRows": [
+        9
+       ]
+      },
+      "milestones": [
+       "x"
+      ],
+      "sdlc": [
+       "s"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Renamed",
+       "wbsUid": "a",
+       "aProg": 45,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 45,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+      },
+      {
+       "id": "CT-9",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      }
+     ],
+     "updateNote": {
+      "by": "PL",
+      "at": "2027-01-12",
+      "sys": [
+       "A"
+      ]
+     }
+    },
+    "stored": {
+     "id": "R",
+     "scope": "ALL",
+     "status": "DRAFT",
+     "revision": 2,
+     "currentWeekSummary": "written",
+     "updatedAt": "1",
+     "snapshot": {
+      "metrics": {
+       "totalActual": 30,
+       "integratedRows": [
+        1
+       ]
+      },
+      "milestones": [
+       "m"
+      ]
+     },
+     "currentWeekTasks": [
+      {
+       "id": "CT-1",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+      },
+      {
+       "id": "CT-2",
+       "name": "Build",
+       "wbsUid": "a",
+       "aProg": 30,
+       "pProg": 50,
+       "status": "진행",
+       "detail": "by hand"
+      }
+     ]
+    }
+   },
+   "want": null
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD (A) entering a past week of A",
+   "args": {
+    "user": {
+     "empNo": "x",
+     "name": "X",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "key": "actualsData",
+    "part": "A",
+    "row": null,
+    "incoming": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 10
+      },
+      "done": true
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD (B) entering a past week of A",
+   "args": {
+    "user": {
+     "empNo": "x",
+     "name": "X",
+     "role": "LEAD",
+     "subsystem": "B"
+    },
+    "key": "actualsData",
+    "part": "A",
+    "row": null,
+    "incoming": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 10
+      },
+      "done": true
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER (A) entering a past week of A",
+   "args": {
+    "user": {
+     "empNo": "x",
+     "name": "X",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "key": "actualsData",
+    "part": "A",
+    "row": null,
+    "incoming": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 10
+      },
+      "done": true
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO (ALL) entering a past week of A",
+   "args": {
+    "user": {
+     "empNo": "x",
+     "name": "X",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "key": "actualsData",
+    "part": "A",
+    "row": null,
+    "incoming": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 10
+      },
+      "done": true
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER (A) entering a past week of A",
+   "args": {
+    "user": {
+     "empNo": "x",
+     "name": "X",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "key": "actualsData",
+    "part": "A",
+    "row": null,
+    "incoming": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 10
+      },
+      "done": true
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM (ALL) entering a past week of A",
+   "args": {
+    "user": {
+     "empNo": "x",
+     "name": "X",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "key": "actualsData",
+    "part": "A",
+    "row": null,
+    "incoming": [
+     {
+      "id": "WA-2027-01-03-A",
+      "system": "A",
+      "week": "2027-01-03",
+      "v": {
+       "a": 10
+      },
+      "done": true
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
   }
  ]
 }

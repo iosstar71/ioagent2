@@ -81,7 +81,7 @@ var WeeklyView = {
     const c = document.getElementById("wvScurve");
     if (!c || !c.offsetParent) return;
     try {
-      DashboardChart.renderSCurve("wvScurve", wbsData, p.refDate, WeekFmt.wsd(), this.sys);
+      DashboardChart.renderSCurve("wvScurve", WBSEngine.projectRows(), p.refDate, WeekFmt.wsd(), this.sys);
       this._scurveDrawn = true;
     } catch (e) { console.warn("[WeeklyView] S-curve", e); }
   },
@@ -380,7 +380,7 @@ var WeeklyView = {
     host.innerHTML = `<canvas id="wvScurveDoc"></canvas>`;
     document.body.appendChild(host);
     try {
-      DashboardChart.renderSCurve("wvScurveDoc", wbsData, refDate, WeekFmt.wsd(), scopeSys || "ALL");
+      DashboardChart.renderSCurve("wvScurveDoc", WBSEngine.projectRows(), refDate, WeekFmt.wsd(), scopeSys || "ALL");
       const c = /** @type {HTMLCanvasElement} */ (document.getElementById("wvScurveDoc"));
       return { data: c.toDataURL("image/png"), w: c.width, h: c.height };
     } catch (e) { console.warn("[WeeklyView] S-curve image", e); return null; }

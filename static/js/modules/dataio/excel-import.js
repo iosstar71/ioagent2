@@ -357,12 +357,13 @@ Object.assign(ExcelSync, {
     return (before || []).filter(t => t._uid && !left.has(t._uid));
   },
 
-  // 올린 엑셀에서 실적(%)이 바뀐 기존 Task: 실제 시작 · 종료일을 WBS 표에서 고칠 때와 같은 규칙으로 (fillActualDates) — before: 올리기 전 행
+  // 올린 엑셀에서 실적(%)이 바뀐 Task · 새 Task: 실제 시작 · 종료일을 WBS 표에서 고칠 때와 같은 규칙으로 (fillActualDates) — before: 올리기 전 행
   _fillActualDates(before) {
-    const old = new Map(before.filter(t => t.isLeaf && t._uid).map(t => [t._uid, t]));
+    const old = new Map(before.filter(t => t.isLeaf && t._uid).map(t => [t._uid, t])), had = new Set(before.map(t => t._uid).filter(Boolean));
+    WBSEngine.markLeafNodes(wbsData);
     wbsData.forEach(t => {
       const p = old.get(t._uid);
-      if (p && p !== t && (parseFloat(p.aProg) || 0) !== (parseFloat(t.aProg) || 0)) fillActualDates(t, (t.aEnd || "") === (p.aEnd || "") ? p.aProg : 0);
+      if (p ? p !== t && (parseFloat(p.aProg) || 0) !== (parseFloat(t.aProg) || 0) : t.isLeaf && !had.has(t._uid)) fillActualDates(t, p || null);
     });
   },
 

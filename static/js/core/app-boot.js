@@ -12,6 +12,7 @@ var defectData = [];
 var patchData = [];
 var dependencyData = [];
 var riskData = [];   // 리스크 · 이슈 (modules/risk/risk-issue.js)
+var actualsData = [];   // 주별 실적 (common/calc/week-actual.js)
 var historyData = [];   // 변경 이력 — VOC · 요구사항의 바뀌기 전 행 (core/history.js)
 var staffingData = [];   // 투입 인력 (modules/staffing/staffing.js)
 
@@ -49,6 +50,7 @@ var InitialDataLoader = {
       if (Array.isArray(clone.patchData)) patchData = clone.patchData;
       if (Array.isArray(clone.dependencyData)) dependencyData = clone.dependencyData;
       if (Array.isArray(clone.riskData)) riskData = clone.riskData;
+      if (Array.isArray(clone.actualsData)) actualsData = clone.actualsData;
       if (Array.isArray(clone.historyData)) historyData = clone.historyData;
       if (Array.isArray(clone.staffingData)) staffingData = clone.staffingData;
       if (Array.isArray(clone.noticesData)) noticesData = clone.noticesData;
@@ -194,6 +196,7 @@ var AppBoot = {
     if (SimpleMode.onAppReady) SimpleMode.onAppReady();
     if (typeof ReportView !== "undefined" && ReportView.active) return ReportView.ready();   // 보고용 HTML: 보기 · 수정 모드 표시
     this.backupReminder();
+    WeekRegister.entered();
   },
 
   // 새 버전으로 바뀌었으면 한 번 알림 (자료는 그대로)

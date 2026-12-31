@@ -195,7 +195,9 @@ var LocalBackend = {
           const apCfg = k === "projectConfig" ? (prev || {}) : cfg;   // 승인 방식은 저장본 기준 (이번 저장에서 바꾼 방식은 다음부터)
           if (!Permission.canWritePart(k, p, row)) {
             const hit = kinds.find(n => Approvals.decisionOnly(n, apCfg, roles, role, inc, prev));
+            const nums = k === "weeklyReportsData" ? ServerRules.reportNumbers(this._viewUser() || {}, inc, prev) : null;   // 다른 보고서의 숫자만
             if (hit) { conflict(p); ok[p] = Approvals.withList(hit, prev, inc); }
+            else if (nums) { conflict(p); ok[p] = ServerRules.stamp(k, user, nums, prev, now); }
             else { refuse(p); refusedIn[p] = inc; }
             return;
           }
@@ -258,6 +260,18 @@ var LocalBackend = {
         g.out.historyData = { value: hv, parts: touched };   // 이력이 붙은 서브시스템만
         out.historyData = hv;
         outRevs.historyData = hr;
+      }
+      // ⑦-1 주별 실적: 이번 주에 바뀐 실적을 남김 (Python SaveJob.write_actuals)
+      if (accepted.wbsData && Object.keys(accepted.wbsData).length) {
+        const g = group(this._pidFor("actualsData")), before = g.rd.has("wbsData") ? g.rd.get("wbsData") : [];
+        const kept = g.out.actualsData ? g.out.actualsData.value : g.rd.get("actualsData"), r7 = g.revs.actualsData = g.revs.actualsData || {};
+        const rec = WeekActual.record({ wbs: out.wbsData, prev: before, rows: Array.isArray(kept) ? kept : [], systems: Object.keys(accepted.wbsData), week: WeekActual.weekEnd(DayUtil.today(), WeekFmt.wsd()), now, who: String(user.name || user.empNo || "") });
+        if (rec.parts.length) {
+          rec.parts.forEach(p => { r7[p] = { rev: (r7[p] ? r7[p].rev : 0) + 1, by: who || "", at: now }; });
+          g.out.actualsData = { value: rec.rows, parts: [...new Set(((g.out.actualsData || {}).parts || []).concat(rec.parts))] };
+          out.actualsData = rec.rows;
+          outRevs.actualsData = r7;
+        }
       }
       // ⑧ 쓰기 — 바뀐 파티션 항목만 (예전 한 덩어리 프로젝트는 이번에 나눈 모양으로 통째 바꿈)
       Object.keys(groups).forEach(pid => {

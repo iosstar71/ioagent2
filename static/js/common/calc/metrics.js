@@ -74,6 +74,7 @@ var Metrics = {
   actionStats(list, refDate) { const c = this.countOf(list), lateList = c.openList.filter(a => this.actionLate(a, refDate)); return Object.assign(c, { late: lateList.length, lateList }); },
   // 최하위 Task: 완료(실적 100%) · 지연 · 진행 · 진행전 건수와 임박 목록 (임박 = 완료 전이고 계획 종료가 기준일 ~ days 일 안)
   taskDone(t) { return (parseFloat(t && t.aProg) || 0) >= 100; },
+  datesReversed(t) { return !!(t && t.aStart && t.aEnd && t.aEnd < t.aStart); },
   taskDueSoon(t, refDate, days) { return !!t.pEnd && !this.taskDone(t) && t.pEnd >= refDate && t.pEnd <= DayUtil.addDays(refDate, days); },
   taskStats(leaves, refDate) {
     const by = { completed: 0, delayed: 0, progress: 0, ready: 0 }, lateList = [];
@@ -333,7 +334,7 @@ var Metrics = {
       Object.keys(r.actual || {}).forEach(k => { const v = this.mm(r.actual[k]); add(k, "actual", v); if (!refMonth || k <= refMonth) actualToRef += v; });
     });
     plan = this.mm(plan); planToRef = this.mm(planToRef); actualToRef = this.mm(actualToRef);
-    return { byMonth, plan, actual: actualToRef, planToRef, actualToRef, rate: planToRef > 0 ? this.achv(planToRef, actualToRef, 1) : 0, people: this.staffPeople(rows) };
+    return { byMonth, plan, actual: actualToRef, planToRef, actualToRef, rate: this.achv(planToRef, actualToRef, 1), people: this.staffPeople(rows) };
   },
   // 인원 — 한 사람이 두 줄(서브시스템마다)이어도 한 명, 정해지지 않은 자리(TBD)는 자리마다
   staffPeople(rows) {

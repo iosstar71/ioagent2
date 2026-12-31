@@ -6,9 +6,9 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Any, Callable, Iterable
 
-from . import approvals, db, history
+from . import approvals, db, history, week_actual
 from .settings import BODY_FIELDS, DATASETS, DB_LOCK, DEFAULT_PROJECT, READ_NO_LOCK
-from .common import AuthError, dkey, now_str, to_int
+from .common import AuthError, dkey, now_dt, now_str, to_int
 from .permission import (
     PERM,
     allows,
@@ -21,6 +21,7 @@ from .permission import (
     normalize_role,
     own_rows,
     owns,
+    report_numbers,
     row_filter,
     row_visible,
     scope_view,
@@ -160,6 +161,7 @@ class Store:
                 for key, ok_parts in job.accepted.items():
                     job.write(key, ok_parts)
                 job.write_history()
+                job.write_actuals()
                 MirrorWriter.write(
                     cur, job.accepted.keys(), pid, {key: set(parts) for key, parts in job.accepted.items()}
                 )
@@ -260,6 +262,11 @@ class SaveJob:
             kc.ok[part] = approvals.with_list(hit, stored, incoming)
             self._note_conflict(key, part, kc.base, kc.revs)
             return
+        numbers = self._report_numbers(key, part, incoming, stored)
+        if numbers:
+            kc.ok[part] = self_stamp(key, self.user, numbers, stored)
+            self._note_conflict(key, part, kc.base, kc.revs)
+            return
         if self._write_blocked(key, part, incoming, stored, kc.refused):
             return
         passed, incoming = self._apply_row_rules(kc, part, incoming, stored)
@@ -267,6 +274,14 @@ class SaveJob:
             return
         self._note_conflict(key, part, kc.base, kc.revs)
         kc.ok[part] = self_stamp(key, self.user, incoming, stored)
+
+    def _report_numbers(self, key: str, part: str, incoming: Any, stored: Any) -> dict | None:
+        """실적을 나중에 등록한 PL: 자기가 쓸 수 없는 주간보고(종합 · 다른 서브시스템)는 숫자만 (본문째 읽어 저장본에 얹음)"""
+        if key != "weeklyReportsData" or not isinstance(incoming, dict) or not incoming.get("updateNote") \
+                or not isinstance(stored, dict) or can_write(self.user, key, part, stored):
+            return None
+        full = DatasetIo.with_bodies(self.cur, dkey(self.pid, key), [stored], [part])[0]
+        return report_numbers(self.user, incoming, full)
 
     def _apply_row_rules(self, kc: KeyCheck, part: str, incoming: Any, stored: Any) -> tuple:
         """멤버 칸 · 행 단위 규칙 · 승인 → (저장해도 되는가, 받을 값)"""
@@ -415,6 +430,32 @@ class SaveJob:
         rows, revs = self._view("historyData")
         self.out_data["historyData"], self.out_revs["historyData"] = scope_view(
             "historyData", rows, revs, self.user, self._view("projectConfig")[0] or {})
+
+    def write_actuals(self) -> None:
+        """주별 실적 — 이번 주에 바뀐 실적을 남김 (화면 LocalBackend.save ⑦-1 과 같음)"""
+        changed = self.accepted.get("wbsData")
+        if not changed:
+            return
+        start_day = to_int((self._view("projectConfig")[0] or {}).get("weekStartDay"), 1)
+        rows, revs = self._view("actualsData")
+        rows, touched = week_actual.record(
+            self._view("wbsData")[0],
+            self.current["wbsData"][0],
+            rows,
+            list(changed),
+            week_actual.week_end(now_dt().date(), start_day),
+            (now_str(), self.user.get("name") or self.user["empNo"]),
+        )
+        if not touched:
+            return
+        revs = dict(revs or {})
+        for part in touched:
+            revs[part] = self._next_rev(revs, part)
+        parts = split_parts("actualsData", rows)
+        DatasetIo.write_parts(
+            self.cur, dkey(self.pid, "actualsData"), {part: parts.get(part) for part in touched}, revs, self.who
+        )
+        self.out_data["actualsData"], self.out_revs["actualsData"] = self._view("actualsData")
 
     def result(self) -> dict:
         return {"ok": True, "data": self.out_data, "revs": self.out_revs, "blocked": self.blocked, "audit": self.events,

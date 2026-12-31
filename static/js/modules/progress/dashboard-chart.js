@@ -27,14 +27,14 @@ const DashboardChart = {
   },
 
   // 주차마다 계획 · 실적 · 달성률 (보고 기준일 뒤의 실적은 비움)
-  _series({ roots, repDate, weeks, now, currentActual }) {
+  _series({ roots, rows, repDate, weeks, now, currentActual }) {
     const planCurve = [];
     const actualCurve = [];
     const achieveRates = [];
 
     // 최하위 Task 기준으로 주차마다 계획 · 실적을 다시 계산 (실적은 실적시작 · 완료일로 되짚음 — 지난 주 실제 흐름)
-    const leaves = WBSEngine.leafShares(WBSEngine.rootShares(roots));
-    const repIso = DayUtil.iso(repDate);
+    const leaves = WBSEngine.leafShares(WBSEngine.rootShares(roots), rows);
+    const repIso = DayUtil.iso(repDate), first = WeekView._first();
     const ends = weeks.map(wk => DayUtil.iso(wk.end));
     const repIdx = weeks.reduce((n, wk, i) => (wk.start <= repDate ? i : n), -1);   // 기준일이 든 주 (기간이 지났으면 마지막 주)
     const liveRef = repIso === projectConfig.reportDate;   // 지난 주차 보기면 Task 의 계획(%)이 그날 값이 아니므로 날짜로 계산
@@ -49,7 +49,7 @@ const DashboardChart = {
 
       if (wk.start <= repDate) {
         const at = ats[idx];
-        const actVal = at === repIso ? currentActual : Math.min(currentActual, aSums[idx]);
+        const actVal = at === repIso ? currentActual : first && at >= first ? aSums[idx] : Math.min(currentActual, aSums[idx]);   // 등록한 주는 그 값 그대로
         actualCurve.push(actVal);
         achieveRates.push(WBSEngine.progressOf(weekPlan, actVal).rate);
       } else {
@@ -279,7 +279,7 @@ const DashboardChart = {
     const now = WBSEngine.weightedProgress(roots);
     const currentActual = now.actual;
 
-    const { achieveRates, repIdx, planCurve, actualCurve } = this._series({ roots, repDate, weeks, now, currentActual });
+    const { achieveRates, repIdx, planCurve, actualCurve } = this._series({ roots, rows: wbsData, repDate, weeks, now, currentActual });
 
     const C = ChartTheme.get();
     this._drawAxes(ctx, C, pad, h, w);

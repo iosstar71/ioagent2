@@ -16,11 +16,11 @@ var DataRegistry = {
 
   get(key) {
     switch (key) {
-      case "projectConfig": return projectConfig;
+      case "projectConfig": return WeekRegister.config();   // 지난 주차 실적을 등록하는 동안 옮긴 기준일은 저장하지 않음
       case "subsystemsMeta": return subsystemsMeta;
       case "standardDeliverablesMeta": return standardDeliverablesMeta;
       case "projectUsers": return projectUsers;
-      case "wbsData": return wbsData;
+      case "wbsData": return WeekView.live();   // 지난 주 값을 보는 중이어도 지금 실적 (저장 · 비교 · 내보내기)
       case "deliverablesData": return deliverablesData;
       case "reqMasterData": return reqMasterData;
       case "vocData": return vocData;
@@ -28,6 +28,7 @@ var DataRegistry = {
       case "patchData": return typeof patchData !== "undefined" && Array.isArray(patchData) ? patchData : [];
       case "dependencyData": return Array.isArray(dependencyData) ? dependencyData : [];
       case "riskData": return typeof riskData !== "undefined" && Array.isArray(riskData) ? riskData : [];
+      case "actualsData": WeekView.capture(); return actualsData;
       case "historyData": return typeof historyData !== "undefined" && Array.isArray(historyData) ? historyData : [];
       case "staffingData": return typeof staffingData !== "undefined" && Array.isArray(staffingData) ? staffingData : [];
       case "noticesData": return typeof noticesData !== "undefined" ? noticesData : [];
@@ -43,6 +44,9 @@ var DataRegistry = {
     return undefined;
   },
 
+  // 그 자리에서 고칠 때 (이름 바꾸기 …) — 화면이 쓰는 행 그대로
+  raw(key) { return key === "wbsData" ? wbsData : key === "projectConfig" ? projectConfig : this.get(key); },
+
   set(key, val) {
     if (typeof Partition !== "undefined") Partition.touch();   // 자료 묶음을 통째로 바꿈 → 「저장 안 한 변경」 비교 글을 새로
     if (val === undefined || val === null) return;
@@ -52,6 +56,7 @@ var DataRegistry = {
           // 처음 기본값 + 받은 값 — 지금 화면 값에 얹으면 저장본에서 지운 칸 · 다른 프로젝트의 칸이 남음
           if (!this._configDefault) this._configDefault = this.clone(projectConfig);
           projectConfig = Object.assign(this.clone(this._configDefault), val);
+          WeekRegister.tookConfig(projectConfig);
           if (typeof ThemeScope !== "undefined") ThemeScope.apply();
         }
         break;
@@ -73,6 +78,7 @@ var DataRegistry = {
       case "patchData": if (Array.isArray(val)) patchData = val; break;
       case "dependencyData": if (Array.isArray(val)) dependencyData = val; break;
       case "riskData": if (Array.isArray(val)) riskData = val; break;
+      case "actualsData": if (Array.isArray(val)) WeekView.setRows(val); break;
       case "historyData": if (Array.isArray(val)) historyData = val; break;
       case "staffingData": if (Array.isArray(val)) staffingData = val; break;
       case "noticesData": if (Array.isArray(val)) noticesData = val; break;
@@ -242,7 +248,7 @@ class NameRefs {
   constructor(fieldsOf) { this.fieldsOf = fieldsOf; }
   _each(fn) {
     Object.keys(DATASETS).forEach(k => {
-      const fields = this.fieldsOf(k), v = DataRegistry.get(k);
+      const fields = this.fieldsOf(k), v = DataRegistry.raw(k);
       if (!fields.length || !v || typeof v !== "object") return;
       (Array.isArray(v) ? v : [v]).forEach(row => fields.forEach(spec => {
         if (!row || typeof row !== "object") return;
@@ -280,7 +286,7 @@ class NameRefs {
   usage(name, skip) {
     const out = {}, seen = new Set();
     this._each((k, obj, f, row) => {
-      const one = Array.isArray(DataRegistry.get(k)) ? row : obj;   // 목록이 아닌 묶음(프로젝트 설정)은 그 안의 항목 수
+      const one = Array.isArray(DataRegistry.raw(k)) ? row : obj;   // 목록이 아닌 묶음(프로젝트 설정)은 그 안의 항목 수
       if (!(skip && skip(k, row)) && this._has(obj[f], name) && !seen.has(one)) { seen.add(one); out[k] = (out[k] || 0) + 1; }
     });
     return out;
@@ -291,7 +297,7 @@ class NameRefs {
     const gone = {}, without = v => (Array.isArray(v) ? v.filter(x => !this._has(x, name)) : this._has(String(v).trim(), name) && String(v).trim() === String(name).trim() ? ""
       : String(v).split(",").map(x => x.trim()).filter(x => x !== String(name).trim()).join(","));
     Object.keys(DATASETS).forEach(k => {
-      const fields = this.fieldsOf(k), v = DataRegistry.get(k);
+      const fields = this.fieldsOf(k), v = DataRegistry.raw(k);
       if (!fields.length || !v || typeof v !== "object") return;
       const keep = row => {
         if (!row || typeof row !== "object" || skip(k, row)) return true;
@@ -436,6 +442,7 @@ var Permission = {
   // WBS 실적 칸을 이 행에서 고칠 수 있는가 (멤버는 자기 담당 Task 만)
   canEditActual(row) {
     if (!row) return false;
+    if (row._ov) return WeekView.canRegister(row.system);   // 지난 주 실적은 PM · 담당 PL 만
     if (this.canWriteSubsystem(row.system) && !this.fieldOnly("wbsData")) return true;
     return this.fieldOnly("wbsData", row.system) && RowRules.ownsTask(row, (typeof wbsData !== "undefined" ? wbsData : []).filter(t => t.system === row.system), this.user());
   },
@@ -515,6 +522,7 @@ var Permission = {
         return r.scope === "SYS" && SubsysList.has(this.ownSubsystem(), r.scopeValue);
       }
       case "shared": return this.allows("shared");
+      case "actuals": return this.allows("weeklyAll") || (this.allows("weeklyOwn") && SubsysList.has(this.ownSubsystem(), part));   // 지난 주 실적 등록: PM 전체 · PL 담당
       case "history": return false;   // 화면은 쓰지 않음 — 서버 역할이 저장할 때 기록 (LocalBackend.save · server/history.py)
       case "risk": return this.allows("subsystemAll") || (this.allows("riskOwn") && SubsysList.has(this.ownSubsystem(), part) && String(part || "") !== "");
       case "personal": {

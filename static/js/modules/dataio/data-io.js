@@ -30,7 +30,7 @@ var DataIO = {
 
   pick(kind) {
     const d = this.kind(kind);
-    if (!d) return;
+    if (!d || (kind === "wbs" && WeekView.closed())) return;
     const scope = this.scope(kind);
     if (scope === "ALL" && !SmartMergeCenter.canBulkWork()) {
       showToast(`🚫 [${d.label}] 전체 범위 업로드는 관리자 · PM(담당이 ALL 인 PL 포함)만 할 수 있습니다. [서브시스템 조회]에서 담당 서브시스템을 고른 뒤 올리세요.`);

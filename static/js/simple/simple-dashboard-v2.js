@@ -305,7 +305,7 @@ var SimpleDashboardV2 = {
     if (DashboardChart.renderSCurve) {
       setTimeout(() => {
         const scSys = (f.system !== "ALL") ? f.system : "ALL";
-        const scData = whole ? wbsData : tasks;
+        const scData = whole ? WBSEngine.projectRows() : tasks;
         try {
           DashboardChart.renderSCurve("scurveV2Canvas", scData, refDate, WeekFmt.wsd(), scSys);
         } catch (e) { console.warn("[simple-dashboard-v2]", e); }

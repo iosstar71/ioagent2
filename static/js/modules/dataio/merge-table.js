@@ -170,7 +170,7 @@ var MergeTable = {
   },
 
   // ---- 올리기 ----
-  pick() { UiH.clickEl("mtUpInput"); },
+  pick() { if (!WeekView.closed()) UiH.clickEl("mtUpInput"); },
   // 파일 하나 = 미리 보기, 여러 개 = 멤버 자료 한꺼번에 합치기 (MergeBatch — 파일마다 그 파일의 범위로)
   async upload(e) {
     const files = e && e.target && e.target.files ? [...e.target.files] : [];

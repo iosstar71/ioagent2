@@ -1302,6 +1302,46 @@ class ServerApiTest(unittest.TestCase):
         s, d = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W2": rows["W2"]}, "base": {"W2": base["W2"]}}}}, al)
         self.assertEqual((s, d.get("blocked")), (200, []), d)
 
+    def test_54b_weekly_actuals(self):
+        """주별 실적: 실적을 고친 저장은 서버가 이번 주 기록에 남기고, 지난 주는 담당 PL · PM 만 등록 (멤버 · 다른 담당은 거부)"""
+        for emp, role, sub in (("wa_pl", "LEAD", "W1"), ("wa_pl2", "LEAD", "W2"), ("wa_mem", "MEMBER", "W1")):
+            s, d = self.call("/api/admin/users/save", {"isNew": True, "empNo": emp, "name": emp, "sysAdmin": False,
+                                                       "projectRoles": {"DEFAULT": {"role": role, "subsystem": sub}}}, self.admin)
+            self.assertEqual(s, 200, d)
+        lead, other, member = (self.ready(e) for e in ("wa_pl", "wa_pl2", "wa_mem"))
+        data, revs = self.load(["wbsData"])
+        rows = [r for r in data["wbsData"] if r["system"] == "W1"]
+        for i, r in enumerate(rows):
+            r["_uid"] = r.get("_uid") or "wa_%d" % i
+        ids = [str(r["id"]) for r in rows]
+        leaf = next(r for r in rows if not any(i.startswith(str(r["id"]) + ".") for i in ids))
+        save = lambda key, part, val, base, who: self.call(  # noqa: E731
+            "/api/db/save", {"changes": {key: {"parts": {part: val}, "base": {part: base}}}}, who)
+        s, d = save("wbsData", "W1", rows, revs["wbsData"]["W1"]["rev"], lead)
+        self.assertEqual((s, d.get("blocked")), (200, []), d)
+        leaf["aProg"] = 7 if leaf.get("aProg") != 7 else 8
+        s, d = save("wbsData", "W1", rows, self.load(["wbsData"])[1]["wbsData"]["W1"]["rev"], lead)
+        self.assertEqual((s, d.get("blocked")), (200, []), d)
+        data, revs = self.load(["actualsData"])
+        now = max((r for r in data["actualsData"] if r["system"] == "W1"), key=lambda r: r["week"])
+        self.assertEqual((now["v"][leaf["_uid"]], now.get("done"), now["_updBy"]), (leaf["aProg"], True, "wa_pl"), now)
+        # 지난 주 등록
+        day = time.strftime("%Y-%m-%d", time.localtime(time.mktime(time.strptime(now["week"], "%Y-%m-%d")) - 7 * 86400 + 7200))
+        mine = [r for r in data["actualsData"] if r["system"] == "W1"]
+        past = {"id": "WA-" + day + "-W1", "system": "W1", "week": day, "v": {leaf["_uid"]: 5}, "done": True}
+        rev = revs["actualsData"]["W1"]["rev"]
+        for who in (other, member):
+            s, d = save("actualsData", "W1", mine + [past], rev, who)
+            self.assertEqual((s, d.get("blocked")), (200, ["actualsData[W1]"]), d)
+        s, d = save("actualsData", "W1", mine + [past], rev, lead)
+        self.assertEqual((s, d.get("blocked")), (200, []), d)
+        kept, revs = self.load(["actualsData"])
+        self.assertIn(past["id"], [r["id"] for r in kept["actualsData"]])
+        # 모양이 틀린 기록은 받지 않음 (남으면 다음 저장이 멈춤)
+        for wrong in ({"week": 5}, {"week": "언젠가"}, {"v": [1]}):
+            s, d = save("actualsData", "W1", [{**past, **wrong}], revs["actualsData"]["W1"]["rev"], lead)
+            self.assertEqual((s, d.get("code")), (400, "BAD_REQUEST"), d)
+
     def test_55_system_backup_restore(self):
         """시스템 전체 백업(첨부 선택) · 목록 · 내려받기 · 올리기 · 복원 · 자동 백업 설정 — 관리자 전용"""
         self.assertEqual(self.call("/api/admin/backup/list", {}, self.ready("pmo_kim"))[0], 403)

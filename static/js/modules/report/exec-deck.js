@@ -211,16 +211,17 @@ var ExecDeck = {
       if ((r.status || "DONE") !== "DONE" || (r.scope || "ALL") !== "ALL" ||   // 서브시스템 보고서의 합계는 쓴 사람이 보는 범위만일 수 있음
         !r.snapshot || !r.snapshot.metrics || r.weekNo > c.wObj.weekNum) return;
       const i = plan.findIndex(x => x.w === r.weekNo);
-      if (i >= 0) known[i] = parseFloat(r.snapshot.metrics.totalActual) || 0;
+      if (i >= 0 && !WeekView.pastWeek(r.endDate)) known[i] = parseFloat(r.snapshot.metrics.totalActual) || 0;   // 주별 실적을 기록한 주는 그 기록으로
     });
     const last = repIndex >= 0 ? repIndex : plan.length - 1;
     known[last] = parseFloat(c.m.totalActual) || 0;
     const idx = Object.keys(known).map(Number).sort((a, b) => a - b);
     // 저장한 보고서가 없는 주는 Task 의 실적 날짜로 되짚은 값 (화면 S-커브와 같은 계산), 앞뒤 저장본의 값 사이로 — 직선으로 이으면 초반 달성률이 크게 틀어짐
-    const back = WBSEngine.curve(this._weekEnds(plan.map(x => x.w)), c.data.reportDate || projectConfig.reportDate);
+    const ends = this._weekEnds(plan.map(x => x.w)), back = WBSEngine.curve(ends, c.data.reportDate || projectConfig.reportDate);
     const actual = plan.map((x, i) => {
       if (i > last) return null;
       if (known[i] !== undefined) return known[i];
+      if (WeekView.pastWeek(ends[i])) return back[i].actual || 0;
       const prev = idx.filter(k => k < i).pop(), next = idx.find(k => k > i);
       return Math.min(next === undefined ? 100 : known[next], Math.max(prev === undefined ? 0 : known[prev], back[i].actual || 0));
     });
@@ -239,10 +240,10 @@ var ExecDeck = {
   },
   // 서브시스템 하나의 S-커브 — 그 서브시스템의 Task 로 계산(화면 S-커브와 같은 함수), 기준 주차는 그 보고서의 계획 · 실적 값
   sysCurve(sc, sys, plan, actual, refDate) {
-    const pts = WBSEngine.curve(this._weekEnds(sc.weeks), refDate, sys), now = parseFloat(actual) || 0;
+    const ends = this._weekEnds(sc.weeks), pts = WBSEngine.curve(ends, refDate, sys), now = parseFloat(actual) || 0;
     return {
       plan: this._fitPlan(pts.map(v => v.plan), sc.repIndex, plan),
-      actual: pts.map((v, i) => i > sc.last ? null : i === sc.last || v.actual === null ? now : Math.min(now, v.actual))
+      actual: pts.map((v, i) => i > sc.last ? null : i === sc.last || v.actual === null ? now : WeekView.pastWeek(ends[i]) ? v.actual : Math.min(now, v.actual))
     };
   },
 

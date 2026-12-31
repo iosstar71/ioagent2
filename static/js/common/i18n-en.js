@@ -3976,6 +3976,26 @@ var I18N_EN = (function () {
     "다른 서브시스템 하위 Task 복사": "Copy lower Tasks from another subsystem",
     "폭포수 표준형 (Waterfall / 5단계)": "Waterfall standard (5 phases)",
     "이행 표준 순차형 공정": "Transition — standard sequential process",
+    "⚠️ 지난 주차 실적은 PM · 담당 PL 만 등록할 수 있습니다. 이번 주 실적은 기준일을 이번 주로 바꾼 뒤 입력해 주세요.": "⚠️ Only the PM and the responsible PL can enter actuals for past weeks. To enter this week's actuals, set the status date to this week.",
+    "⚠️ 지난 주차를 보는 중에는 할 수 없습니다. 기준일을 이번 주로 바꾼 뒤 다시 해 주세요.": "⚠️ Not available while viewing a past week. Set the status date to this week and try again.",
+    "미등록 실적 안내": "Missing actuals",
+    "등록 후 주간보고를 업데이트해 주세요.": "Enter them, then update the weekly report.",
+    "현황이 실제와 다를 수 있습니다.": "The status shown may differ from reality.",
+    "실적 등록 (WBS 화면)": "Enter actuals (WBS)",
+    "오늘 하루 보지 않기": "Do not show again today",
+    "ℹ️ 바뀐 실적이 없습니다. 실적이 그대로면 [변동 없음]을 눌러 주세요.": "ℹ️ No actuals have changed. If nothing changed that week, press [No change].",
+    "✅ 실적 등록 완료": "✅ Actuals entered",
+    "실적 등록 완료": "Actuals entered",
+    "주간보고 업데이트가 필요합니다.": "The weekly reports need an update.",
+    "주간보고 업데이트": "Update weekly reports",
+    "실적을 입력하고 [저장]하면 다음 주차로 넘어갑니다.": "Enter the actuals and [Save] to move to the next week.",
+    "실적을 입력하고 [저장]하면 등록이 끝납니다.": "Enter the actuals and [Save] to finish.",
+    "이 주차에 바뀐 실적이 없음 — 앞 주차와 같은 실적으로 등록합니다": "No actuals changed this week — records the same actuals as the week before",
+    "변동 없음": "No change",
+    "실적 변경됨": "Actuals changed",
+    "작성 완료 후 실적이 변경되었습니다.": "Actuals changed after this report was completed.",
+    "업데이트": "Update",
+    "주별 실적": "Weekly actuals",
   };
 
   const D = w => DAYS[w] || w;
@@ -4973,6 +4993,14 @@ var I18N_EN = (function () {
     "승인된 기준선 값 {n}건은 그대로 둠": "kept the approved baseline values of {n} Tasks",
     "실제 {s} ~ {e}": "Actual {s} ~ {e}",
     "실제 {s} ~ 진행 중 (기준일 {e} 까지)": "Actual {s} ~ in progress (to the status date {e})",
+    "ℹ️ [{id}] 실적이 0% 가 되어 실제 시작일({d})을 비웠습니다.": "ℹ️ [{id}] Actual is now 0%, so the actual start ({d}) was cleared.",
+    "{a} ~ {b} 중 {n}개 주차": "{n} weeks between {a} and {b}",
+    "{w} 실적이 등록되지 않았습니다. ({s})": "Actuals for {w} have not been entered. ({s})",
+    "남은 서브시스템: {s}": "Remaining subsystems: {s}",
+    "{n}주차 등록 중 ({i}/{t})": "Entering week {n} ({i}/{t})",
+    "✅ 주간보고 {n}건을 등록한 실적으로 업데이트했습니다.": "✅ Updated {n} weekly report(s) with the entered actuals.",
+    "{s} 실적 변경으로 업데이트 · {d} · {n}": "Updated for changed actuals of {s} · {d} · {n}",
+    "⚠️ 실제 종료일이 실제 시작일보다 빠른 Task {n}건: {ids}": "⚠️ {n} Task(s) whose actual finish is before the actual start: {ids}",
   };
   return { exact, patterns, phrases, templates };
 })();

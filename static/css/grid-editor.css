@@ -649,6 +649,9 @@ tr.gp-filter-hidden {
 @layer state {
 /* WBS 엑셀 편집 창 (#wbsSheetModal) */
 #confirmDialogMessage { white-space: pre-line; }
+/* 지난 주차 실적 등록 중 (WeekRegister) — 표 높이를 지키도록 늘 한 줄 */
+.wbs-register-bar { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; margin-bottom: 6px; border: 1px solid var(--warn); border-radius: 8px; background: var(--warn-bg); color: var(--text); font-size: var(--fs-sm); white-space: nowrap; }
+.wbs-register-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wbs-formula-bar { padding: 6px 12px; margin-bottom: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; line-height: 1.5; }
 body.wbs-sheet-open { overflow: hidden; }
 .wbs-sheet-overlay { position: fixed; inset: 0; z-index: 9500; background: rgba(15, 23, 42, 0.58); display: flex; align-items: center; justify-content: center; padding: 12px; }

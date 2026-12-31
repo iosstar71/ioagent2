@@ -83,7 +83,7 @@ function renderWbsTable() {
 // WBS 표 한 줄 (전체를 그릴 때와 보이는 줄만 그릴 때 같은 함수)
 function wbsRowHtml(row, idx, ctx) {
     const html = wbsRowHtmlRaw(row, idx, ctx);
-    if (ctx.fo) return wbsLockRow(html, ctx.own.has(row));
+    if (ctx.fo) return wbsLockRow(html, ctx.own.has(row) && !row._ov);
     return Permission.canEditPlan(row) ? html : wbsLockRow(html, false);   // 담당 밖 서브시스템: 고쳐도 저장할 때 되돌아가므로 미리 잠금
 }
 // 허용 칸만 고치는 역할: 행의 입력칸 · 단추를 잠금 — 실적 칸(wbs-act)은 내 담당 Task 만 열어 둠

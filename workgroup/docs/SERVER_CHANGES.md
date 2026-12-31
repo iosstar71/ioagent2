@@ -5,6 +5,21 @@ Java 서버처럼 이 서버를 옮겨 만드는 쪽이 **바뀐 것만 골라 �
 
 적을 것: API 경로 · 요청과 답의 칸 · DB 표 · **권한과 저장 규칙 · 오류 코드 · app.ini 설정 뜻**. 구조만 바꾸었으면 「동작 바뀜 없음」이라고 적습니다.
 
+## 0.11.0 (0.10.3 과 견줌)
+
+API 경로 · DB 표의 모양은 그대로입니다. 자료 묶음 하나(`actualsData`)와 저장할 때의 규칙 두 가지가 늘었습니다.
+
+| 무엇 | 0.10.3 | 0.11.0 | 어디 |
+|---|---|---|---|
+| 자료 묶음 `actualsData` (주별 실적) | 없음 | 서브시스템 파티션, 행 = `{id: "WA-<주>-<서브시스템>", system, week: 그 주의 마지막 날, v: {Task 고유 키: 실적%}, done, base}` | `datasets.js` DATA-JSON · 새 프로젝트의 빈 목록 `project_store.py` |
+| `wbsData` 를 저장할 때 | — | 저장한 서브시스템의 이번 주 행을 서버가 만들거나 고쳐 `actualsData` 에 적고, 답의 `data` · `revs` 에 함께 돌려줌. 「이번 주」 = 서버 시간대의 오늘과 `projectConfig.weekStartDay` | `store.SaveJob.write_actuals` · `week_actual.record` |
+| `actualsData` 를 직접 저장 (지난 주 등록) | — | PM(모든 서브시스템) · PL(담당 서브시스템)만. 그 밖은 `blocked`. 체크아웃 대상이 아님 | `permission.can_write` (범위 `actuals`) |
+| `actualsData` 의 모양 | — | `week` 가 날짜(YYYY-MM-DD)가 아니거나 `v` 가 묶음이 아니면 400 `BAD_REQUEST` | `request_body` · `week_actual.shape_ok` |
+| PL 이 쓸 수 없는 작성 완료 주간보고(종합 · 다른 서브시스템)를 저장 | `blocked` | `updateNote` 가 있고 저장본이 작성 완료이면 숫자 · 상태 칸만 저장본에 얹고 `revision` + 1. 글은 저장본 그대로 | `permission.report_numbers` |
+| 보는 범위 밖 서브시스템의 요약 행(`_ref`) | — | `_uid` · `aStart` · `aEnd` · `weightScore` 도 줌 (전체 진척률 계산에 씀) | `permissions.js` PERM-JSON `refLite` · `refFields` |
+
+규칙은 공통 시험 사례(`weekEnd` · `weekRecord` · `reportNumbers` · `saveRow` · `scopeView`)로 두 서버가 같은 결과인지 확인합니다.
+
 ## 0.10.3 (0.10.2 와 견줌)
 
 API 경로 · 맞는 요청의 답 · DB 표 · 권한 규칙은 그대로입니다. 요청 본문 확인을 새 파일 `server/request_body.py` 한 곳에 모았습니다.

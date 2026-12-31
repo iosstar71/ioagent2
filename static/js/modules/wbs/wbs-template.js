@@ -72,6 +72,7 @@ var WbsTemplate = {
   mode() { const r = document.querySelector('input[name="tplMode"]:checked'); return r ? r.value : "append"; },
 
   open(preset) {
+    if (WeekView.closed()) return;
     const sel = document.getElementById("tplSystemSelect");
     const list = this.metas();
     const cur = preset || this._val("wbsSubsystemFilter");

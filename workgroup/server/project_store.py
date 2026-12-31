@@ -125,6 +125,7 @@ class ProjectStore:
                     "patchData": [],
                     "dependencyData": [],
                     "riskData": [],
+                    "actualsData": [],
                     "historyData": [],
                     "staffingData": [],
                     "noticesData": [],

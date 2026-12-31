@@ -84,7 +84,7 @@ var CheckoutLock = {
   async checkin(systems) {
     systems = [].concat(systems || this.mySystems()).filter(s => this.mine(s));
     if (!systems.length) return showToast(I18N.t("ℹ️ 체크인할 내 체크아웃이 없습니다."));
-    const dirty = this.dirtySystems().filter(s => systems.includes(s));
+    const dirty = this.dirtySystems(SyncManager.withActuals(this.KEYS)).filter(s => systems.includes(s));
     let how = "save";
     if (dirty.length) {
       how = await SyncUI.ask(I18N.tf("체크인 — {s}", { s: systems.join(", ") }), I18N.tf("{s} 에 저장하지 않은 변경이 있습니다.", { s: dirty.join(", ") }),
@@ -117,21 +117,21 @@ var CheckoutLock = {
   },
 
   // ---- 변경 범위 ----
-  dirtySystems() {
-    const d = SyncManager.diff(this.KEYS);
+  dirtySystems(keys) {
+    const d = SyncManager.diff(keys || this.KEYS);
     const out = new Set();
     Object.keys(d).forEach(k => Object.keys(d[k].parts).forEach(p => out.add(p)));
     return [...out];
   },
-  partsFilter(systems) { const o = {}; this.KEYS.forEach(k => { o[k] = new Set(systems); }); return o; },
+  partsFilter(systems) { const o = {}; SyncManager.withActuals(this.KEYS).forEach(k => { o[k] = new Set(systems); }); return o; },
   revertParts(systems) {
-    this.KEYS.forEach(k => {
+    SyncManager.withActuals(this.KEYS).forEach(k => {
       const baseVals = SyncManager.baselineVal[k] || new Map();
       const restore = {};
       systems.forEach(s => { restore[s] = baseVals.has(s) ? DataRegistry.clone(baseVals.get(s)) : null; });
       DataRegistry.set(k, Partition.merge(k, DataRegistry.get(k), restore));
     });
-    SyncManager.afterDataApplied(this.KEYS, true);
+    SyncManager.afterDataApplied(SyncManager.withActuals(this.KEYS), true);
   },
   // 한 서브시스템(파티션)만 기준본 갱신
   _setPartBase(k, p, val, rev) {
@@ -167,7 +167,7 @@ var CheckoutLock = {
       });
     });
     if (compare.length) await this.openCompare(compare);
-    SyncManager.afterDataApplied(this.KEYS, true);
+    SyncManager.afterDataApplied(SyncManager.withActuals(this.KEYS), true);
     // 비교 기준 = 화면이 다시 계산한 뒤의 값 (서버 원본으로 두면 조회만 해도 「저장하지 않은 변경」이 됨)
     const now = {};
     fresh.forEach(([k, p, rev]) => { const m = now[k] || (now[k] = Partition.split(k, DataRegistry.get(k))); this._setPartBase(k, p, m.get(p), rev); });
@@ -281,7 +281,7 @@ var CheckoutLock = {
       if (!this.KEYS.includes(k)) return;
       DataRegistry.set(k, Partition.merge(k, DataRegistry.get(k), { [p]: h[key].rows }));
     });
-    SyncManager.afterDataApplied(this.KEYS, true);
+    SyncManager.afterDataApplied(SyncManager.withActuals(this.KEYS), true);
     const sys = [...new Set(keys.map(x => x.split("|")[1]))];
     showToast(`⏸ 보류 중인 변경 ${keys.length}건(${sys.join(", ")})을 화면에 다시 올렸습니다. [📝 체크아웃]하면 최신 자료와 비교해 저장합니다.`);
   },

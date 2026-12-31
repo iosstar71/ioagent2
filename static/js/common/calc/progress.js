@@ -173,14 +173,14 @@ Object.assign(WBSEngine, /** @type {ThisType<any>} */ ({
             item.pStart = pStarts[0] || "";
             item.pEnd = pEnds[pEnds.length - 1] || "";
             item.aStart = aStarts[0] || "";
-            const allCompleted = children.every(c => c.aProg >= 100 && c.aEnd);
+            const ws = this.splitShare(1, children);
+            const allCompleted = children.every((c, idx) => ws[idx] === 0 || (c.aProg >= 100 && c.aEnd));   // 가중치 0 은 진척률처럼 완료 판정에서도 뺌
             if (allCompleted && aEnds.length > 0) item.aEnd = aEnds[aEnds.length - 1];
             else item.aEnd = "";
 
             item._effDays = this.taskDays(item, basis, holidaySet);
             item._sumWeight = Math.round(children.reduce((a, c) => a + (parseFloat(c._sumWeight) || 0), 0) * 100) / 100;
 
-            const ws = this.splitShare(1, children);
             if (isAuto && lvl >= 3) {
               item._effRawW = Math.round(children.reduce((a, c) => a + this.wOf(c), 0) * 100) / 100;   // 모두 0(제외)이면 위에서도 0
             }
@@ -277,24 +277,36 @@ Object.assign(WBSEngine, /** @type {ThisType<any>} */ ({
   },
   // 서브시스템 하나의 진척률 — 최상위(L1) 행이 여러 개여도 모두 (화면 · 보고서가 모두 이것만, 첫 행만 읽지 않음). L1 이 없으면 최하위 Task 의 가중 평균
   sysProgress(sys, data) {
-    const rows = (data || wbsData || []).filter(t => t && t.system === sys), roots = rows.filter(t => (Number(t.level) || 1) === 1);
+    let rows = (data || wbsData || []).filter(t => t && t.system === sys);
+    if (!data && !rows.length) rows = this.refRows().filter(t => t.system === sys);   // 담당 밖 서브시스템은 서버가 보낸 요약 행으로
+    const roots = rows.filter(t => (Number(t.level) || 1) === 1);
     if (roots.length) return this.weightedProgress(roots);
     return this.leafProgress(rows.filter(t => t.isLeaf));
   },
   // 프로젝트 전체 공정률 (서브시스템 최상위 행 + 서버가 보낸 다른 서브시스템 요약 WbsRef) — 담당 서브시스템만 보는 사용자의 「전체」 한 줄
   //  서버가 다른 서브시스템의 숫자(_refLite — 일정 · 실적 · 가중치, 이름 없음)를 보냈으면 기준일로 다시 계산 (저장된 계획%는 그 서브시스템을 마지막 저장한 때 값)
-  projectTotals() {
-    const mine = typeof wbsData !== "undefined" ? wbsData : [], refAll = typeof WbsRef !== "undefined" ? WbsRef.rows : [];
-    if (refAll.some(t => t && t._refLite)) {
-      const shadow = mine.concat(refAll).filter(Boolean).map(t => ({ id: t.id, level: t.level, system: t.system, pStart: t.pStart, pEnd: t.pEnd, aProg: t.aProg, weight: t.weight, weightScore: t.weightScore }));
-      this.markLeafNodes(shadow);
-      this.calculatePlanProgress(shadow, (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "");
-      this.rollup(shadow);
-      return this.weightedProgress(shadow.filter(t => (Number(t.level) || 1) === 1));
+  projectTotals() { return this.weightedProgress(this.projectRows().filter(t => (Number(t.level) || 1) === 1)); },
+  // 프로젝트 전체 행 = 받은 WBS + 다른 서브시스템 요약 — 「전체」를 셈하는 곳(진척률 · S-커브 · 보고서)은 모두 이것으로.
+  //  요약 행은 따로 계산해 이어 붙임 (그 사이 서브시스템 순서가 바뀌면 번호가 겹쳐, 섞어 계산하면 남의 하위 Task 가 붙음)
+  projectRows() {
+    const mine = (typeof wbsData !== "undefined" && wbsData || []).filter(Boolean), refs = this.refRows();
+    return refs.length ? mine.concat(refs) : mine;
+  },
+  _refs: null,
+  clearRefs() { this._refs = null; },
+  refRows() {
+    const src = typeof WbsRef !== "undefined" ? WbsRef.rows : [];
+    if (!src.length) return src;
+    const rep = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "";
+    if (this._refs && this._refs.src === src && this._refs.rep === rep) return this._refs.rows;
+    const have = new Set((wbsData || []).map(t => t && t.system)), rows = src.filter(t => t && !have.has(t.system)).map(t => Object.assign({}, t));
+    if (rows.some(t => t._refLite)) {
+      this.markLeafNodes(rows);
+      this.calculatePlanProgress(rows, rep);
+      this.rollup(rows);
     }
-    const own = mine.filter(t => t && (Number(t.level) || 1) === 1);
-    const refs = refAll.filter(t => (parseInt(t.level, 10) || 1) === 1);
-    return this.weightedProgress(own.concat(refs));
+    this._refs = { src, rep, rows };
+    return rows;
   },
   // 최하위 Task 묶음의 가중 평균 계획 · 실적 — 단계별 · 요구사항별 진척, 기준선 공통. 가중치 = WBS 와 같은 몫 (partOf: 일수 → 단계 → 서브시스템)
   //  몫이 모두 0(제외한 Task 만)이거나 아직 계산하지 않은 행이면 그 묶음 안의 가중치로
@@ -329,8 +341,7 @@ Object.assign(WBSEngine, /** @type {ThisType<any>} */ ({
   // 프로젝트 전체 S-커브 점: 날짜마다 계획 · 실적(기준일까지) — 대시보드 S-커브와 같은 계산 (보고서 장표용)
   //  sys 를 주면 그 서브시스템만의 곡선 (전체 곡선을 줄이거나 늘려 그리지 않음 — 일정 모양이 서브시스템마다 다름)
   curve(dates, rep, sys) {
-    const own = sys ? wbsData.filter(t => t && t.system === sys) : wbsData;
-    const data = own.length || !sys ? own : WbsRef.rows.filter(t => t && t.system === sys);   // 담당 밖 서브시스템은 서버가 보낸 요약 행으로
+    const all = this.projectRows(), data = sys ? all.filter(t => t.system === sys) : all;
     const leaves = this.leafShares(this.rootShares(data.filter(t => t && (Number(t.level) || 1) === 1)), data);
     const ds = dates || [], plan = this.planSums(leaves, ds), act = this.actualSums(leaves, ds.map(d => d <= rep ? d : null), rep);
     const r2 = v => Math.round(v * 100) / 100;   // 정수로 줄이지 않음 — 초반 주의 달성률(실적 ÷ 계획)이 크게 틀어짐
@@ -350,15 +361,37 @@ Object.assign(WBSEngine, /** @type {ThisType<any>} */ ({
     const rows = [...byDates.values()];
     return isos.map(iso => (iso ? rows.reduce((sum, g) => sum + this.planRaw(g, iso, basis, holidays) * g.share, 0) : 0));
   },
+  //  주별 실적을 기록하기 시작한 뒤의 지난 주는 그 주에 등록한 값 (WeekActual) — 되짚은 값은 기록을 시작한 주의 실적까지만
   actualSums(leaves, isos, rep) {
-    const { basis, holidays } = this.planBasis(), bySpan = new Map();
+    const { basis, holidays } = this.planBasis(), bySpan = new Map(), sums = isos.map(() => 0), rec = this._recorded(rep);
+    const ends = rec ? isos.map(iso => (iso ? WeekView.weekEnd(iso) : "")) : [];   // 그날이 든 주
     leaves.forEach((s, t) => {
-      const a = parseFloat(t.aProg) || 0;
+      const from = rec && rec.begun[String(t.system || "")];
+      let a = parseFloat(t.aProg) || 0, to = rep;
+      if (from && from <= rec.last) {
+        const chain = rec.chain(t);
+        ends.forEach((w, i) => { if (w && w >= from) sums[i] += s * (w > rec.last ? a : WeekActual.at(rec.index, chain, w)); });
+        a = WeekActual.at(rec.index, chain, from); to = from;
+      }
       if (!a) return;
-      const as = t.aStart || "", end = t.aEnd && t.aEnd < rep ? t.aEnd : rep, k = `${as}|${end}`, g = bySpan.get(k);
-      if (g) g.sum += a * s; else bySpan.set(k, { pStart: as, pEnd: end, sum: a * s });
+      const as = t.aStart || "", end = t.aEnd && t.aEnd < to ? t.aEnd : to, until = to === rep ? "" : to, k = `${as}|${end}|${until}`, g = bySpan.get(k);
+      if (g) g.sum += a * s; else bySpan.set(k, { pStart: as, pEnd: end, until, sum: a * s });
     });
     const rows = [...bySpan.values()];
-    return isos.map(iso => (iso ? rows.reduce((sum, g) => sum + (!rep || iso >= g.pEnd ? g.sum : g.sum * this.planRaw(g, iso, basis, holidays) / 100), 0) : 0));
+    return isos.map((iso, i) => (iso ? rows.reduce((sum, g) => sum + (g.until && ends[i] >= g.until ? 0 : !rep || iso >= g.pEnd ? g.sum : g.sum * this.planRaw(g, iso, basis, holidays) / 100), sums[i]) : 0));
+  },
+  // 주별 기록: 기록을 시작한 주 · 기록으로 볼 마지막 주(이번 주는 화면의 값으로 봄) · Task 의 위 Task 키
+  _recorded(rep) {
+    if (typeof WeekView === "undefined" || !WeekView.rows().length || !rep) return null;
+    const now = WeekView.thisWeek(), at = WeekView.weekEnd(rep), last = at < now ? at : DayUtil.addDays(now, -7), byId = new Map();
+    this.projectRows().forEach(t => byId.set(`${t.system}|${t.id}`, t));
+    return {
+      begun: WeekView.starts(), last, index: WeekActual.index(WeekView.rows()),
+      chain(t) {
+        const out = [WeekActual.key(t)], id = String(t.id || "");
+        for (let at = id.lastIndexOf("."); at > 0; at = id.lastIndexOf(".", at - 1)) { const up = byId.get(`${t.system}|${id.slice(0, at)}`); if (up) out.push(WeekActual.key(up)); }
+        return out;
+      }
+    };
   },
 }));

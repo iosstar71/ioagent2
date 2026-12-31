@@ -38,6 +38,7 @@ var DATASETS = /*DATA-JSON*/{
   "patchData":               {"part": "system", "scope": "subsystem", "label": "패치 목록", "stamp": true, "reg": true, "history": true, "view": true, "task": true, "io": {"k": "patch", "n": 6, "group": "work", "unit": "sys", "icon": "🚀", "label": "패치 목록", "file": "패치", "desc": "패치 일자 · 대상 · 상태 · 출처(요구사항 · VOC · 결함)", "sheet": "12_패치목록", "rx": "패치|patch"}},
   "dependencyData":          {"who": ["owner"], "sys": ["system", "systems"], "part": "system", "scope": "subsystem", "label": "외부 의존", "stamp": true, "reg": true, "view": true, "task": true, "io": {"k": "dep", "n": 7, "group": "work", "unit": "sys", "icon": "🔗", "label": "외부 의존", "file": "외부의존", "desc": "부서 · 시스템 · 협력사 협조, 필요일 · 관련 Task · 상태", "sheet": "13_외부의존", "rx": "외부\\s*의존|dependency"}},
   "riskData":                {"who": ["owner"], "part": "system", "scope": "risk", "label": "리스크 · 이슈", "stamp": true, "reg": true, "view": true, "task": true},
+  "actualsData":             {"part": "system", "scope": "actuals", "label": "주별 실적", "stamp": true, "task": true},
   "historyData":             {"part": "system", "scope": "history", "label": "변경 이력", "view": true, "task": true},
   "staffingData":            {"who": ["empNo"], "sys": ["subsystem"], "part": null, "scope": "staffing", "label": "투입 인력", "stamp": true, "task": true},
   "noticesData":             {"part": "id", "scope": "shared", "label": "공지", "stamp": true, "task": true, "io": {"k": "notices", "n": 13, "group": "none", "unit": "prj", "label": "공지", "rx": "공지"}},

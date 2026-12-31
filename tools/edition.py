@@ -69,7 +69,8 @@ def assemble_workgroup(dst: Path) -> Path:
             shutil.copy2(s, web / name)
     for name in ("grid_check.js", "staff_grid_check.js"):   # 두 판의 E2E 가 함께 쓰는 시험
         shutil.copy2(ROOT / "tools" / "tests" / "e2e" / name, dst / "tools" / "tests" / "e2e" / name)
-    shutil.copy2(ROOT / "tools" / "tests" / "e2e" / "test_kit.js", dst / "tools" / "tests" / "e2e" / "test_kit.js")
+    for name in ("test_kit.js", "week_check.js"):   # 두 판이 함께 쓰는 시험
+        shutil.copy2(ROOT / "tools" / "tests" / "e2e" / name, dst / "tools" / "tests" / "e2e" / name)
     for name in ("check_ui_debt.py", "ui_debt.json"):   # 화면은 한 벌이라 기준도 한 벌 (판마다 두면 한쪽이 예전 값으로 남음)
         shutil.copy2(ROOT / "tools" / name, dst / "tools" / name)
     (dst / "docs").mkdir(exist_ok=True)
