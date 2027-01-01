@@ -4,6 +4,7 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 사용자에게 알릴 것 (새 대화를 시작하면 먼저 사용자에게 말한다 — 끝나면 지움)
+- **[Cost · Bridge 를 수정할 때만 알림]** 계산 · 유틸을 제품군 공통 라이브러리로 모으기로 함 → 그 수정과 함께 할지 묻기 (`docs/design/PLAN_shared_library.md`). 2027-01-01 사용자 「나중에 코스트나 브릿지 수정할 때 알려줘」 — 그 밖의 대화에서는 먼저 말하지 않음
 - **PM Hub Cost 의 Dark 색을 SimpleL 0.9.94 에 맞추기** (2026-12-30 사용자 승인 — Cost 는 Cost 세션에서 사용자가 고침): `--bg #161A21` `--card #222833` `--sub #2A313E` `--line #3A4353` `--line-strong #525E73` `--muted #9CA7B8` `--primary #5FA0DC` `--primary-hover #77B2E8` `--primary-tint #21344D` `--ok-bg #1F362E` `--warn-bg #352D1B` `--bad-bg #3B2328` `--chip #313948` `--c1 #5FA0DC` · 맨 위 줄 · 메뉴 `#0D1016` · 화면명 배너 `#213046`(선 `#38506F`, 왼쪽 띠 3px 주 색) · 표 칸 선 `#323B4B` · 입력칸 테두리 `#728099`. 글자 · 정상 · 주의 · 위험 색은 그대로
 - **PM Hub Cost 의 Light 색을 SimpleL 에 맞추기** (2026-12-29 사용자): 1.9.21 때 「SimpleL 색을 Cost 에 맞추고 이름만 Light」로 잘못 알아들어 SimpleL Light 를 Cost 값으로 바꿨었음. 사용자가 원한 것은 **SimpleL 색(예전 Urban Slate)이 기준이고 Cost 가 그것을 따르는 것**. 0.9.83 에서 SimpleL Light 를 되돌림(`themes.css` Light 블록). Dark 도 0.9.94 부터 SimpleL 이 기준 — 값은 위 줄. **Cost v1.13.3 (2026-12-30, 사용자 「여기서 수정해주는 게 낫겠다」)에서 두 테마 모두 맞춤** (`v5-serverless` 에 올림). **Prism 0.90.4 도 같은 값** — `iosstar71/iostar-pm-prism` `main` 에 합침 (`8a7c37e`). Bridge 의 색은 예전 값 그대로 (다른 세션 담당)
 
@@ -175,6 +176,7 @@
 - **버전 마무리 절차**: 화면 모양을 건드리는 정리는 시작 전에 `css_safety_net.js --save`, 끝나고 `--check`. 보고할 때 한 것 · 못 한 것을 함께 알림
 
 ## 다음 할 일 (로드맵)
+- **제품군 공통 라이브러리 (계산 · 유틸) — Workgroup 이 안정된 뒤 (2027-01-01 사용자)**: 계획 · 조사 결과 `docs/design/PLAN_shared_library.md`. 지금은 시작하지 않음
 - **0.9.84 = 맨 위 줄 · 조회 범위 · 체크인 (2026-12-29 사용자)**: 테마 화면 이름 Slate · Obsidian · Pop(저장 값 그대로). 맨 위 「도메인 › 서브시스템」 = `common/scope-pick.js` (`Scope.match(서브시스템, 화면 도메인, 화면 서브시스템)` — 화면 필터는 그 안에서만, 보고서는 따르지 않음, 처음 값 내 담당, 브라우저에 멤버 · 프로젝트별). 담당 외 조회 처음 값 = 허용(`viewAllSubsystems !== false`, 두 서버 + 공통 사례). Workgroup 체크인 하나(저장하고 / 버리고 / 닫기), [체크아웃 취소] 없앰. 맨 위 줄 넘침은 `HeaderFit`(넘칠 때만 hs1 ~ hs7, 탭 전환 경로 밖) + E2E 폭 × 글자 × 언어 × 테마 시험. 🎨 메뉴 → 사용자 메뉴
 - **0.9.85 = 권한 · 로그인 · 사용자 전환 · 조회 범위 · 글자 대비 (2026-12-29 사용자 「0.9.85 진행해줘」)**: 검토서 9(`docs/check/09_권한_화면_검토.md`) A1 ~ A11 · PERM · AUTH · PWD 고침.
   - 권한: 행을 만들 · 옮길 수 있는 서브시스템 `Permission.writableSystems` · `newRowSystem`, 행 잠금 `rowEditMode`, 담당 밖으로 옮긴 행은 빠지는 쪽도 저장하지 않음 `ServerRules.movedOut` = `permission.moved_out`. 빈 담당 서브시스템 = 담당 없음(예전 「전체」 아님 — `SubsysList` · `owns`). 관리자는 자기 관리자 권한을 해제 못 함(두 서버)
