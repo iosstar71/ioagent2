@@ -142,7 +142,7 @@
 | 읽기 약속 (load · body · 보는 범위) | `backend().load(keys)` · `body(key, ids)` — SimpleL `LocalBackend` · Workgroup `ServerBackend`. 보는 범위 거르기는 JS 서버 `ServerRules.scopeView` · `rowVisible` · `ownRows` = Python `scope_view` · `row_visible` · `own_rows` (켜고 끔 `editions.viewScope` — SimpleL 끔 · Workgroup 켬), 로그인 뒤 다시 받기 `SyncManager.needsLoad` |
 | 로그인 방식(아이디만 · 암호) · 판마다 다른 기본값 | 판별 기본값은 권한 표 `permissions.js` 의 `editions` (`Edition.get` — 로그인 방식 · 프로젝트 관리 역할 · 기본 프로젝트 숨김 · 보는 범위, 서버 `permission.EDITION` · `project_admin`), 로그인 `core/access-control.js` (`getAuthPolicy`, `idOnlyLogin`, `pwdVerified`) |
 - **여러 파일을 같은 식으로 고칠 때**는 파이썬 스크립트 한 번으로 고친다(파일마다 Edit 반복 금지). 고친 뒤 다시 읽어 확인하지 않는다.
-- **시험은 필요한 만큼만**: 작은 수정 → `node --check <파일>` + `python tools/check_ui_debt.py`; 계산 수정 → `node tools/tests/unit/run_unit.js`(1초); 화면 동작 변경 → E2E 1회.
+- **시험은 필요한 만큼만**: **크기 · 색 · 문구처럼 화면 모양만 바꾼 수정은 배포 버전이라도 전체 시험을 돌리지 않음** — 검사 도구 + 전후 캡처 + `layout_check.js` 만 (2027-01-01 사용자); 작은 수정 → `node --check <파일>` + `python tools/check_ui_debt.py`; 계산 수정 → `node tools/tests/unit/run_unit.js`(1초); 화면 동작 변경 → E2E 1회.
   E2E 는 끝에 한 번 돌린다(Standalone ~3분, Workgroup ~4분 — 2026-11 실측 249초, 그중 25초는 "주기 통신 없음" 확인용 대기).
 - **화면 확인 캡처**는 deviceScaleFactor 1, 필요한 영역만 clip. 사용자에게 보낼 것만 2배/합성.
 - 미리보기용 정적 서버: 배포 폴더 이름이 `/pprjmgmt` 이어야 한다(심볼릭 링크 폴더를 쓸 때 기존 폴더가 있으면 그 안에 링크가 생기니 새 폴더로).
