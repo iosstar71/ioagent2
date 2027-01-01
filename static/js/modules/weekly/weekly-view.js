@@ -81,7 +81,7 @@ var WeeklyView = {
     const c = document.getElementById("wvScurve");
     if (!c || !c.offsetParent) return;
     try {
-      DashboardChart.renderSCurve("wvScurve", WBSEngine.projectRows(), p.refDate, WeekFmt.wsd(), this.sys);
+      DashboardChart.renderSCurve("wvScurve", WBSEngine.projectRows(), p.refDate, WeekFmt.wsd(), this.sys, WeeklyExport.savedCurve(this._col.payload, this.sys));
       this._scurveDrawn = true;
     } catch (e) { console.warn("[WeeklyView] S-curve", e); }
   },
@@ -131,6 +131,11 @@ var WeeklyView = {
     return { plan: v.plan, act: v.actual, achv: v.rate };
   },
 
+  // 이 화면의 범위에서 실적을 확정하지 않은 서브시스템 (작성 완료본이면 없음)
+  _off(d) { return !d.unconfirmed ? null : this.sys === "ALL" ? d.unconfirmed : Object.assign({}, d.unconfirmed, { list: d.unconfirmed.list.filter(s => s === this.sys) }); },
+  _tmp(d) { const t = WeekView.tmpText(this._off(d)); return t ? ` (${t})` : ""; },
+  _foot(d) { const t = WeekView.footText(this._off(d)); return t ? `<div class="uc-foot" data-i18n-skip>${escapeHtml(t)}</div>` : ""; },
+
   // ---- 핵심 숫자 4칸 (화면 · Word 공통 값) ----
   _kpiData(d) {
     const { plan, act, achv } = this._progNums(d);
@@ -140,7 +145,7 @@ var WeeklyView = {
     const vocOpen = Metrics.vocOpen(d.vocs.filter(v => this._in(v.system))).length;
     const wk = this._week(d.patches.filter(x => this._in(x.system)), "patchDate");
     return [
-      { t: I18N.t("공정 진척률 (실적)"), v: `${Metrics.f1(act)}%`, sub: I18N.tf("계획 {p}% · 달성률 {a}", { p: Metrics.f1(plan), a: Metrics.rateText(achv) }), cls: { ok: "kpi-b-success", warn: "kpi-b-warning", bad: "kpi-b-danger" }[Metrics.rateLevel(achv, d.rateRule)] },
+      { t: I18N.t("공정 진척률 (실적)"), v: `${Metrics.f1(act)}%${this._tmp(d)}`, sub: I18N.tf("계획 {p}% · 달성률 {a}", { p: Metrics.f1(plan), a: Metrics.rateText(achv) }), cls: { ok: "kpi-b-success", warn: "kpi-b-warning", bad: "kpi-b-danger" }[Metrics.rateLevel(achv, d.rateRule)] },
       { t: I18N.t("요구사항 이행"), v: `${req.done} / ${req.total}`, sub: I18N.tf("진행 {n}건 · 완료율 {r}", { n: req.prog, r: req.rateText }), cls: "kpi-b-primary" },
       { t: I18N.t("미결 현안"), v: `${delayed + defOpen + vocOpen}`, sub: I18N.tf("지연 Task {a} · 미결 결함 {b} · 미조치 VOC {c}", { a: delayed, b: defOpen, c: vocOpen }), cls: delayed + defOpen ? "kpi-b-danger" : "kpi-b-success" },
       { t: I18N.t("금주 패치"), v: `${wk.cur.length}`, sub: I18N.tf("이후 계획 {n}건", { n: wk.next.length }), cls: "kpi-b-accent" }
@@ -184,7 +189,7 @@ var WeeklyView = {
   _scurveSec(d) {
     const { plan, act, achv } = this._progNums(d);
     const achvHtml = (Metrics.rateLevel(achv, d.rateRule) !== "ok") ? `<span class="wr-brief-warn">${Metrics.rateText(achv)}</span>` : Metrics.rateText(achv);
-    const brief = `${escapeHtml(I18N.tf("계획 {p}% · 실적 {a}% · 달성률 ", { p: Metrics.f1(plan), a: Metrics.f1(act) }))}${achvHtml}`;
+    const brief = `${escapeHtml(I18N.tf("계획 {p}% · 실적 {a}% · 달성률 ", { p: Metrics.f1(plan), a: Metrics.f1(act) }))}${achvHtml}${escapeHtml(this._tmp(d))}`;
     return this._secCard(
       "scurve",
       `📈 ${escapeHtml(I18N.t("공정 S-커브 (계획 대비 실적)"))}`,
@@ -240,10 +245,10 @@ var WeeklyView = {
     const body = reps.map(r => {
       const cDel = (r.currentWeekTasks || []).filter(t => t.status === "지연").length;
       const sysBrief = `${escapeHtml(I18N.tf("금주 {c}건 · 차주 {n}건", { c: r.currentWeekTasks.length, n: r.nextWeekTasks.length }))}${cDel ? ` · <span class="wr-brief-warn">${escapeHtml(I18N.tf("지연 {n}", { n: cDel }))}</span>` : ""}`;
-      return `<details class="wv-sys" open><summary><b data-i18n-skip>${escapeHtml(r.system)}</b>
+      return `<details class="wv-sys" open><summary><b class="${WeekView.cls(d.unconfirmed, r.system)}" data-i18n-skip>${escapeHtml(r.system)}</b>
         ${this._tag(r.status === "DONE" ? I18N.t("작성 완료") : I18N.t("작성 중"))}
         <span class="wr-sec-brief">${sysBrief}</span>
-        <span class="wv-sys-prog">${escapeHtml(I18N.tf("작성 {who}", { who: r.author }))} · ${escapeHtml(this._sysProg(d, r))}</span></summary>
+        <span class="wv-sys-prog${WeekView.cls(d.unconfirmed, r.system)}">${escapeHtml(I18N.tf("작성 {who}", { who: r.author }))} · ${escapeHtml(this._sysProg(d, r))}</span></summary>
         <div class="wv-narr wv-sys-narr">
           <div class="wv-narr-box wv-ok"><div class="wv-narr-label">${escapeHtml(I18N.t("금주 실적"))}</div><div class="wv-narr-text" data-i18n-skip>${escapeHtml(r.currentWeekSummary || "-")}</div></div>
           <div class="wv-narr-box wv-plan"><div class="wv-narr-label">${escapeHtml(I18N.t("차주 계획"))}</div><div class="wv-narr-text" data-i18n-skip>${escapeHtml(r.nextWeekSummary || "-")}</div></div>
@@ -255,7 +260,7 @@ var WeeklyView = {
         ${this._table(this._taskCols(true), r.nextWeekTasks, I18N.t("차주 Task 가 없습니다."))}
       </details>`;
     }).join("");
-    return this._secCard("subsystems", `🏢 ${escapeHtml(I18N.t("서브시스템별 보고"))}`, brief, body);
+    return this._secCard("subsystems", `🏢 ${escapeHtml(I18N.t("서브시스템별 보고"))}`, brief, this._foot(d) + body);
   },
 
   // ---- 리스크 · 이슈 (위: 등록한 것, 아래: 자동 도출 — 요약 한 줄, 펼치면 상세) ----
@@ -380,7 +385,7 @@ var WeeklyView = {
     host.innerHTML = `<canvas id="wvScurveDoc"></canvas>`;
     document.body.appendChild(host);
     try {
-      DashboardChart.renderSCurve("wvScurveDoc", WBSEngine.projectRows(), refDate, WeekFmt.wsd(), scopeSys || "ALL");
+      DashboardChart.renderSCurve("wvScurveDoc", WBSEngine.projectRows(), refDate, WeekFmt.wsd(), scopeSys || "ALL", WeeklyExport.savedCurve(this._col.payload, scopeSys));
       const c = /** @type {HTMLCanvasElement} */ (document.getElementById("wvScurveDoc"));
       return { data: c.toDataURL("image/png"), w: c.width, h: c.height };
     } catch (e) { console.warn("[WeeklyView] S-curve image", e); return null; }
@@ -402,14 +407,14 @@ var WeeklyView = {
     const narr = this._narrRep(d);
     /** @type {any[]} */
     const sections = [
-      { title: I18N.t("핵심 숫자"), info: this._kpiData(d).map(k => [k.t, `${k.v}  (${k.sub})`]) },
+      { title: I18N.t("핵심 숫자"), info: this._kpiData(d).map(k => [k.t, `${k.v}  (${k.sub})`]), note: WeekView.footText(this._off(d)) },
       { title: I18N.t("공정 S-커브 (계획 대비 실적)"), image: this._scurvePng(p.refDate, "ALL") },
       { title: this._narrTitle(), texts: [[I18N.t("금주 실적"), narr.currentWeekSummary || I18N.t("작성된 내용이 없습니다.")],
         [I18N.t("차주 계획"), narr.nextWeekSummary || I18N.t("작성된 내용이 없습니다.")], [I18N.t("현안 · 리스크 · 지원 요청"), narr.issuesNotes || I18N.t("특이사항 없음")]] }
     ];
     this._sysReps(d).forEach(r => sections.push({
       title: `${I18N.t("서브시스템별 보고")} — ${r.system}`,
-      info: [[I18N.t("작성"), r.author || "-"], [I18N.t("진척"), this._sysProg(d, r)]],
+      info: [[I18N.t("작성"), r.author || "-"], [I18N.t("진척"), this._sysProg(d, r)]], mute: WeekView.isOff(d.unconfirmed, r.system),
       texts: [
         [I18N.t("금주 실적"), r.currentWeekSummary || "-"],
         [I18N.t("차주 계획"), r.nextWeekSummary || "-"],

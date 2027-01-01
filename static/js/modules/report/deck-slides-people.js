@@ -81,7 +81,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   domains(K) {
     const { c } = K;
-    const { W, on, TYPO, CLR, T, p, rateLevel, rateColor, statusInfo, headA4, drawTable, addSlide, mark, rows } = K;
+    const { W, on, TYPO, CLR, T, p, rateLevel, rateColor, statusInfo, headA4, drawTable, addSlide, mark, rows, gray } = K;
     // 도메인별 서브시스템 요약: 서브시스템 한 줄씩 (진척 · 상태 · 지연 · 금주 요약 · 현안) — 도메인마다 묶음 머리 줄, 넘치면 (계속) 장
     //  서브시스템이 25개면 서브시스템별 장 25장 대신 2 ~ 3장
     if (on("domains") && rows.length) {
@@ -103,7 +103,8 @@ Object.assign(ExecDeck.SLIDES, {
           nDel += sDel;
           const rep = c.sysReps.find(x => x.scopeValue === r[1]) || {};
           const iss = firstLine(rep.issuesNotes);
-          tRows.push([{ text: r[1], bold: true }, r[3] || "-", `${Metrics.f1(sp)}%`, `${Metrics.f1(sa)}%`, { text: Metrics.rateText(sr), bold: rateLevel(sr) !== "ok", color: rateColor(sr) },
+          const g = v => gray(r[1], v);
+          tRows.push([g({ text: r[1], bold: true }), r[3] || "-", g(`${Metrics.f1(sp)}%`), g(`${Metrics.f1(sa)}%`), g({ text: Metrics.rateText(sr), bold: rateLevel(sr) !== "ok", color: rateColor(sr) }),
             { text: st.label, pill: true, pillBg: st.bg, color: st.fg }, { text: String(sDel), color: sDel ? CLR.RED : CLR.MUTE, bold: sDel > 0 },
             { text: firstLine(rep.currentWeekSummary) || "-", color: rep.currentWeekSummary ? CLR.BODY : CLR.MUTE },
             { text: iss && iss !== "특이사항 없음" ? iss : "-", color: iss && iss !== "특이사항 없음" ? CLR.RED : CLR.MUTE }]);

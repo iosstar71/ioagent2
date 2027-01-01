@@ -21,6 +21,15 @@ Object.assign(WBSEngine, /** @type {ThisType<any>} */ ({
   planned(t) { return !!(t && t.pStart && t.pEnd); },
   // 「일정 없음」으로 알릴 행: 일정이 빠진 최하위 Task, 일정이 하나도 없는 단계(L2). 가중치를 0 으로 둔 단계는 하지 않는 단계라 뺌
   noPlan(t) { return !!t && !this.planned(t) && (parseInt(t.level, 10) === 2 ? this.manualWOf(t) > 0 : !!t.isLeaf); },
+  // 「일정 없음 n건」으로 셀 행: 하지 않는 단계(가중치 0) 아래는 빼고, 하위 Task 가 있는 단계는 그 Task 로 셈 (단계와 Task 를 두 번 세지 않음)
+  noPlanRows(rows) {
+    let off = false;
+    return (rows || []).filter(t => {
+      const lv = parseInt(t && t.level, 10) || 1;
+      if (lv <= 2) off = lv === 2 && this.manualWOf(t) === 0;
+      return !off && this.noPlan(t) && !(lv === 2 && !t.isLeaf);
+    });
+  },
   // 상위로 합칠 때 세는 행: 서브시스템 · 단계(L1 · L2)는 늘(가중치가 몫), 그 아래 Task 는 일정이 있을 때만. _added = 기준선 뒤에 더한 행 (Baseline.measure 의 사본)
   counted(t) { return !!t && !t._added && ((parseInt(t.level, 10) || 1) <= 2 || this.planned(t)); },
   // 진척 · 실적에서 세는 최하위 Task (일정이 있는 것) — 건수 · 목록 · 보고서가 모두 이것만
@@ -153,7 +162,7 @@ Object.assign(WBSEngine, /** @type {ThisType<any>} */ ({
       item._effDays = this.taskDays(item, basis, holidaySet);
       if (item.isLeaf) {
         const sc = isAuto ? this.scoreOf(item) : this.manualWOf(item);
-        item._sumWeight = Math.round(sc * 100) / 100;
+        item._sumWeight = this.counted(item) ? Math.round(sc * 100) / 100 : 0;
         item._effRawW = isAuto ? (lvl <= 2 ? this.manualWOf(item) : Math.round(item._effDays * sc * 100) / 100) : this.manualWOf(item);
       } else {
         item._sumWeight = 0;

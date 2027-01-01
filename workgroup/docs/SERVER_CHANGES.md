@@ -5,6 +5,21 @@ Java 서버처럼 이 서버를 옮겨 만드는 쪽이 **바뀐 것만 골라 �
 
 적을 것: API 경로 · 요청과 답의 칸 · DB 표 · **권한과 저장 규칙 · 오류 코드 · app.ini 설정 뜻**. 구조만 바꾸었으면 「동작 바뀜 없음」이라고 적습니다.
 
+## 0.12.0 (0.11.1 과 견줌)
+
+API 경로 · DB 표는 그대로입니다. 주별 실적에 **확정**이 생기고, 주간보고 숫자를 따로 받던 예외를 지웠습니다.
+
+| 무엇 | 0.11.1 | 0.12.0 | 어디 |
+|---|---|---|---|
+| `actualsData` 행의 칸 | `done` | `done` 없앰. `confirmAt`(확정한 시각) · `confirmBy`(이름). 취소하면 둘 다 `""` | `week_actual.record` |
+| 확정한 주 | — | 서브시스템마다 `confirmAt` 이 있는 행 가운데 가장 늦은 주까지가 모두 확정. 어느 주가 확정인지 = 가장 늦은 확정 주 > 그 주의 마지막 날 − 7일 | `week_actual.through` · `covers` |
+| `actualsData` 저장 | 들어온 대로 | 저장본과 들어온 것이 **모두 확정**인 주까지는 저장본 그대로. 새로 확정한 행의 `confirmAt` · `confirmBy` 는 서버가 적음(보낸 값은 쓰지 않음). 행의 `confirmAt` · `confirmBy` 는 고친 것으로 세지 않음(`_upd` 그대로) | `week_actual.guard` · `row_stamp` |
+| `wbsData` 저장 | — | 이번 주가 확정된 서브시스템(저장본의 `actualsData` 로 판정)은 최하위 Task 의 `aProg` · `aStart` · `aEnd` 를 저장본 값으로 되돌려 저장하고 `blocked` 에 `wbsData[<서브시스템>] (확정한 실적 n건은 그대로 둠)`. 새 Task · 계획 · 구조는 받음. 행 규칙 바로 뒤, 충돌 확인 앞 | `store.SaveJob` · `week_actual.keep` |
+| 쓸 수 없는 작성 완료 주간보고의 숫자 | 담당 줄 · 전체 숫자만 받음 | 받지 않음 (다른 행과 같은 권한 규칙, `blocked`) | `permission.report_numbers` 지움 |
+| 주간보고 `snapshot` | — | `curves`(계획 · 실적 곡선) 칸이 늘어남. 서버는 해석하지 않음. `numAt` 은 쓰지 않음 | — |
+
+공통 시험 사례: `reportNumbers` 지움, `weekRecord` 고침, `weekThrough` · `weekKeep` · `weekGuard` 더함.
+
 ## 0.11.1 (0.11.0 과 견줌)
 
 API 경로 · DB 표는 그대로입니다. 주간보고 숫자 업데이트와 주별 실적의 「이번 주」가 바뀌었습니다.

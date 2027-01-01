@@ -1324,11 +1324,11 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual((s, d.get("blocked")), (200, []), d)
         data, revs = self.load(["actualsData"])
         now = max((r for r in data["actualsData"] if r["system"] == "W1"), key=lambda r: r["week"])
-        self.assertEqual((now["v"][leaf["_uid"]], now.get("done"), now["_updBy"]), (leaf["aProg"], True, "wa_pl"), now)
+        self.assertEqual((now["v"][leaf["_uid"]], now.get("confirmAt"), now["_updBy"]), (leaf["aProg"], None, "wa_pl"), now)
         # 지난 주 등록
         day = time.strftime("%Y-%m-%d", time.localtime(time.mktime(time.strptime(now["week"], "%Y-%m-%d")) - 7 * 86400 + 7200))
         mine = [r for r in data["actualsData"] if r["system"] == "W1"]
-        past = {"id": "WA-" + day + "-W1", "system": "W1", "week": day, "v": {leaf["_uid"]: 5}, "done": True}
+        past = {"id": "WA-" + day + "-W1", "system": "W1", "week": day, "v": {leaf["_uid"]: 5}}
         rev = revs["actualsData"]["W1"]["rev"]
         for who in (other, member):
             s, d = save("actualsData", "W1", mine + [past], rev, who)
@@ -1341,6 +1341,32 @@ class ServerApiTest(unittest.TestCase):
         for wrong in ({"week": 5}, {"week": "언젠가"}, {"v": [1]}):
             s, d = save("actualsData", "W1", [{**past, **wrong}], revs["actualsData"]["W1"]["rev"], lead)
             self.assertEqual((s, d.get("code")), (400, "BAD_REQUEST"), d)
+        # 실적 확정: 시각 · 이름은 서버가 적고, 확정한 뒤의 실적 저장은 저장본 그대로 (계획은 받음)
+        part = lambda key: [r for r in self.load([key])[0][key] if r["system"] == "W1"]  # noqa: E731
+        rev = lambda key: self.load([key])[1][key]["W1"]["rev"]  # noqa: E731
+        rows = [{**r, "confirmAt": "2000-01-01 00:00:00", "confirmBy": "x"} if r["week"] == now["week"] else r for r in part("actualsData")]
+        for who in (other, member):
+            s, d = save("actualsData", "W1", rows, rev("actualsData"), who)
+            self.assertEqual((s, d.get("blocked")), (200, ["actualsData[W1]"]), d)
+        s, d = save("actualsData", "W1", rows, rev("actualsData"), lead)
+        self.assertEqual((s, d.get("blocked")), (200, []), d)
+        row = next(r for r in part("actualsData") if r["week"] == now["week"])
+        self.assertEqual((row["confirmBy"], row["confirmAt"] > "2026"), ("wa_pl", True), row)
+        wbs = part("wbsData")
+        mine = next(r for r in wbs if r["_uid"] == leaf["_uid"])
+        mine.update(aProg=55, output="확정 뒤 산출물")
+        s, d = save("wbsData", "W1", wbs, rev("wbsData"), lead)
+        self.assertEqual((s, len(d.get("blocked"))), (200, 1), d)
+        got = next(r for r in part("wbsData") if r["_uid"] == leaf["_uid"])
+        self.assertEqual((got["aProg"], got["output"]), (leaf["aProg"], "확정 뒤 산출물"), got)
+        # 확정한 기록은 고쳐 보내도 그대로, 확정을 취소하면 다시 고칠 수 있음
+        s, d = save("actualsData", "W1", [{**r, "v": {**r["v"], leaf["_uid"]: 99}} for r in part("actualsData")], rev("actualsData"), lead)
+        self.assertEqual(next(r for r in part("actualsData") if r["week"] == now["week"])["v"][leaf["_uid"]], leaf["aProg"], d)
+        s, d = save("actualsData", "W1", [{**r, "confirmAt": "", "confirmBy": ""} for r in part("actualsData")], rev("actualsData"), lead)
+        self.assertEqual((s, d.get("blocked")), (200, []), d)
+        s, d = save("wbsData", "W1", wbs, rev("wbsData"), lead)
+        got = next(r for r in part("wbsData") if r["_uid"] == leaf["_uid"])
+        self.assertEqual((d.get("blocked"), got["aProg"]), ([], 55), d)
 
     def test_55_system_backup_restore(self):
         """시스템 전체 백업(첨부 선택) · 목록 · 내려받기 · 올리기 · 복원 · 자동 백업 설정 — 관리자 전용"""

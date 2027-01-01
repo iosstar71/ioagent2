@@ -205,7 +205,7 @@ var ExecDeck = {
   scurve(c) {
     const plan = (c.data.planCurve && c.data.planCurve.length ? c.data.planCurve : WeeklyExport._planCurve());
     const weeks = plan.map(x => x.w), repIndex = weeks.indexOf(c.wObj.weekNum), last = repIndex >= 0 ? repIndex : plan.length - 1;
-    const sc = { labels: plan.map(x => x.label), weeks, last, repIndex };
+    const sc = { labels: plan.map(x => x.label), weeks, last, repIndex, data: c.data };
     return Object.assign(sc, this.sysCurve(sc, "", c.m.totalPlan, c.m.totalActual, c.data.reportDate || projectConfig.reportDate), { actNow: parseFloat(c.m.totalActual) || 0 });
   },
   _weekEnds(nums) {
@@ -213,10 +213,13 @@ var ExecDeck = {
     return nums.map(w => ends.get(w) || "");
   },
   // S-커브 (sys 가 비면 전체, 있으면 그 서브시스템) — 화면 S-커브와 같은 함수, 기준 주차만 그 보고서의 계획 · 실적 값. estTo = 추정(점선)인 마지막 주
+  //  작성 완료한 보고서(sc.data)는 그때 저장한 곡선으로
   sysCurve(sc, sys, plan, actual, refDate) {
+    const saved = WeeklyExport.savedCurve(sc.data, sys);
+    if (saved && saved.actual) return saved;
     const pts = WBSEngine.curve(this._weekEnds(sc.weeks), refDate, sys), at = (i, v, now) => (i === sc.last ? parseFloat(now) || 0 : v);
     return {
-      plan: pts.map((v, i) => at(i, v.plan, plan)),
+      plan: pts.map((v, i) => at(i, saved && saved.plan.length === pts.length ? saved.plan[i] : v.plan, plan)),
       actual: pts.map((v, i) => i > sc.last ? null : at(i, v.actual || 0, actual)),
       estTo: pts.reduce((n, v, i) => (v.est && i < sc.last ? i : n), -1)
     };

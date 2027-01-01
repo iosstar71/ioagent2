@@ -55,13 +55,14 @@ var MilestoneDeck = {
       };
     });
 
+    const unconfirmed = WeekView.unconfirmed(refDate, order);
     const { plan: totalPlan, actual: totalAct, rate: totalRate } = WBSEngine.mixProgress(subStats.map(x => ({ sys: x.code, raw: x.raw })));   // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
     const allDelayed = subStats.flatMap(s => s.delayed).filter(t => t.name);   // 담당 밖 서브시스템의 요약 행은 이름이 없음 — 건수에만
     const allDefsOpen = Metrics.countOf(testDefs).openList;
 
     return {
       projName, fileCode, refDate, startDate, endDate, order, subs, subStats, wbs, reqs, vocs, mtgs, milestones,
-      totalPlan, totalAct, totalRate, allDelayed, allDefsOpen,
+      totalPlan, totalAct, totalRate, allDelayed, allDefsOpen, unconfirmed,
       reqN: Metrics.reqStats(reqs), taskN: Metrics.taskStats(allRows, refDate)   // Task 건수 = 최하위 Task (화면 · 주간보고와 같음)
     };
   },
@@ -90,7 +91,7 @@ var MilestoneDeck = {
       T(0.48, 0.68, W - 0.90, 0.34, [p(keyMsg, 8.6, { bold: true, color: CLR.INK })], { anchor: "ctr", tight: true }),
       R(0, Hh - 0.30, W * 0.68, 0.015, CLR.DIV_L),
       R(W * 0.68, Hh - 0.30, W * 0.32, 0.015, CLR.DIV_R),
-      T(0.35, Hh - 0.27, 7.5, 0.24, [p(`${O.title}  |  고객사 제출용`, 7.4, { color: CLR.MUTE })], { anchor: "ctr", tight: true }),
+      T(0.35, Hh - 0.27, 7.5, 0.24, [p(`${O.title}  |  고객사 제출용`, 7.4, { color: CLR.MUTE })], { anchor: "ctr", tight: true, foot: true }),
       T(W - 3.20, Hh - 0.27, 2.85, 0.24, [p(`${docNo}   |   %%PG%%`, 7.4, { color: CLR.MUTE, align: "r" })], { anchor: "ctr", tight: true })
     ];
     badge(els, W - 2.38, 0.18, 0.82, 0.24, T_INFO.tag, TH.id === "exec_a4" ? CLR.RED_BG : CLR.BG_TH, CLR.DIV_L, 7.4, CLR.DIV_L);
@@ -112,6 +113,11 @@ var MilestoneDeck = {
     return rows.slice(0, at - 1).concat({ more, unit: rows[at].unit }, rows.slice(at + 1));
   },
 
+  // 실적을 확정하지 않은 서브시스템의 이름 · 계획 · 실적 · 달성률은 회색
+  _gray(c, sys, v) { return WeekView.isOff(c.unconfirmed, sys) ? { text: v, mute: true } : v; },
+  // 회색을 쓴 장의 바닥 왼쪽 글은 안내 한 줄로 (주간보고 PPT 와 같게)
+  _grayFoot(c, els) { const t = WeekView.footText(c.unconfirmed), e = t && els.find(x => x.foot); if (e) e.paras[0].text = t; },
+
   // 표: 예전처럼 자리(h)를 다 채움 — 행마다 글자가 다 들어가는 높이를 재고, 남는 높이는 낮은 행부터 고르게 나눠 줌 (글자는 줄이거나 자르지 않음)
   //  글자가 많아 자리를 넘으면 넘는 행은 다음 장 (계속) 으로 — PowerPoint 가 행을 키워 아래 소제목 · 아래 선을 넘지 않게
   _drawTable(K, els, x, y, w, h, headers, rows, ratios, o = {}) {
@@ -128,15 +134,17 @@ var MilestoneDeck = {
         const cell = { fill: CLR.WHITE, line: CLR.LINE, lineW: 0.4, gridSpan: headers.length, paras: [p(this._moreText(r), fz, { color: CLR.MUTE, align: "r" })] };
         return { h: Math.max(o.fixRh || minRh, ExecDeck.cellNeed(cell.paras, w, this.TBL)), cells: [cell].concat(headers.slice(1).map(() => ({ hMerge: true }))) };
       }
-      const isTot = (ri === rows.length - 1 && String(r[0] || "").startsWith("합계"));
+      const isTot = (ri === rows.length - 1 && String((r[0] && r[0].text) || r[0] || "").startsWith("합계"));
       const rowBg = isTot ? CLR.BG_TH : (ri % 2 === 1 ? CLR.BG_SUB : CLR.WHITE);
-      const cells = r.map((val, ci) => {
+      const cells = r.map((cellVal, ci) => {
+        const mute = !!(cellVal && cellVal.mute), val = mute ? cellVal.text : cellVal;   // 실적을 확정하지 않은 서브시스템의 칸 (_gray)
         const txt = String(val == null ? "" : val);
         const isMan = txt.includes("[직접 작성");
         const al = (o.aligns && o.aligns[ci]) || "ctr";
         let fg = (isTot || ci === 0) ? CLR.INK : CLR.BODY;
         let bd = isTot || ci === 0 || isMan || (o.highlightCol === ci);
         if (isMan) fg = CLR.MAN_FG;
+        else if (mute) fg = CLR.MUTE;
         else if (txt.length <= 18 && /지연|높음|치명|긴급/.test(txt) && !/없음/.test(txt)) { fg = CLR.RED; bd = true; }
         else if (txt.length <= 18 && /주의|보완/.test(txt)) { fg = CLR.ORG; bd = true; }
         else if (txt.length <= 18 && (txt === "정상" || Metrics.isDone(txt) || o.highlightCol === ci && /100%|102%/.test(txt))) { fg = CLR.OK_FG; bd = true; }

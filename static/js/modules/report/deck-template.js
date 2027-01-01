@@ -115,7 +115,7 @@ var DeckTemplate = {
       기준일: refDate,
       작성자: (c && c.author) || (AuthManager.getCurrentUser()?.name) || "PM",
       계획진척: `${pVal.toFixed(1)}%`,
-      실적진척: `${aVal.toFixed(1)}%`,
+      실적진척: `${aVal.toFixed(1)}%${WeekView.tmpText(data.unconfirmed) ? " (잠정)" : ""}`,
       달성률: `${Metrics.rateText(rate)}`,
       공정차이: `${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%p`,
       전체작업수: `${leaves.length}건`,

@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """주별 실적 — WBS 를 저장할 때 그 주의 실적을 actualsData 에 남김 (화면 static/js/common/calc/week-actual.js 와 같은 규칙)
 
-  행 하나 = 서브시스템 × 주: {id, system, week: 그 주의 마지막 날, v: {Task 고유 키: 실적%}, done, base}
-  v 는 그 주에 바뀐 Task 만 — 어느 주의 값 = 그 주까지의 마지막 기록. done = 그 주에 등록함, base = 기록을 시작한 주(그때의 실적 모두)
+  행 하나 = 서브시스템 × 주: {id, system, week: 그 주의 마지막 날, v: {Task 고유 키: 실적%}, confirmAt, confirmBy, base}
+  v 는 그 주에 바뀐 Task 만 — 어느 주의 값 = 그 주까지의 마지막 기록. base = 기록을 시작한 주(그때의 실적 모두)
+  confirmAt · confirmBy = 그 주까지의 실적을 확정한 시각 · 사람 — 마지막으로 확정한 주까지가 모두 확정이고 그 실적은 잠김 (취소한 뒤에만 고침)
 """
 from __future__ import annotations
 
@@ -92,39 +93,82 @@ def leaves(tasks: list) -> list:
     return out
 
 
-def _changes(tasks: list, before: dict, index: dict, first: bool, week: str) -> tuple:
-    """한 서브시스템 → (적을 값 {키: 실적%}, 실적을 등록했나)"""
+ACTUAL = ("aProg", "aStart", "aEnd")
+
+
+def through(rows: Any) -> str:
+    """마지막으로 확정한 주 (없으면 "") — rows 는 서브시스템 하나의 기록"""
+    return max((str(r.get("week") or "") for r in rows or [] if isinstance(r, dict) and r.get("confirmAt")), default="")
+
+
+def covers(last: str, week: str) -> bool:
+    """그 주(마지막 날)가 확정되었나 (주 시작 요일을 바꾼 뒤에도 — 그 7일 안)"""
+    return bool(last) and last > (datetime.datetime.strptime(week, DAY) - datetime.timedelta(days=7)).strftime(DAY)
+
+
+def _actual(task: dict) -> tuple:
+    return num(task.get("aProg")), str(task.get("aStart") or ""), str(task.get("aEnd") or "")
+
+
+def _leaf_map(rows: Any) -> dict:
+    return {task_key(t): t for t, _ in leaves([r for r in rows or [] if isinstance(r, dict)])}
+
+
+def keep(rows: list, prev: Any) -> tuple:
+    """이번 주를 확정한 서브시스템의 저장: 최하위 Task 의 실적 · 실제 일자는 저장본 그대로 → (행 목록, 되돌린 건수). 새 Task · 계획 · 구조는 보지 않음"""
+    was = _leaf_map(prev)
+    back = {
+        id(t): was[key] for key, t in _leaf_map(rows).items() if key in was and _actual(t) != _actual(was[key])
+    }
+    return [
+        {**t, **{f: back[id(t)][f] for f in ACTUAL if f in back[id(t)]}} if id(t) in back else t for t in rows
+    ], len(back)
+
+
+def guard(rows: list, prev: Any, stamp: tuple) -> list:
+    """기록을 저장할 때: 앞뒤로 모두 확정인 주는 저장본 그대로(확정 취소를 먼저), 새로 확정한 행에는 서버가 시각 · 이름을 적음"""
+    stored = [r for r in prev or [] if isinstance(r, dict)]
+    till, old = min(through(stored), through(rows)), {r.get("id"): r for r in stored}
+    out = [r for r in stored if str(r.get("week")) <= till]
+    for row in rows:
+        if str(row.get("week")) <= till:
+            continue
+        if row.get("confirmAt"):
+            was = old.get(row.get("id")) or {}
+            at, by = (was["confirmAt"], was.get("confirmBy")) if was.get("confirmAt") else stamp
+            row = {**row, "confirmAt": at, "confirmBy": by}
+        out.append(row)
+    return out
+
+
+def _changes(tasks: list, index: dict, first: bool, week: str) -> dict:
+    """한 서브시스템 → 적을 값 {키: 실적%}"""
     values: dict = {}
-    done = False
     for task, chain in leaves(tasks):
-        now, was = num(task.get("aProg")), before.get(chain[0])
-        known = None if first else value_at(index, chain, week)
-        if now != (known or 0):
+        now = num(task.get("aProg"))
+        if now != (0 if first else value_at(index, chain, week)):
             values[chain[0]] = now
-        # 이미 기록된 값(나눈 Task 가 이어받은 값 · 지난 주 등록이 따라온 값)은 이번 주 등록이 아님
-        if now != known and (now != 0 if was is None else was != now):
-            done = True
-    return values, done
+    return values
 
 
-def record(wbs: Any, prev: Any, rows: Any, systems: list, week: str, stamp: tuple) -> tuple:
+def record(wbs: Any, rows: Any, systems: list, week: str, stamp: tuple) -> tuple:
     """저장할 때 이번 주 기록: 지금 실적이 기록의 마지막 값과 다른 Task 만 → (행 목록, 바뀐 서브시스템). stamp = (시각, 이름)"""
     out = list(rows or [])
     begun, index = starts(out), index_of(out)
-    before = {task_key(t): num(t.get("aProg")) for t in prev or [] if isinstance(t, dict)}
     parts = []
     for system in systems:
         tasks = [t for t in wbs or [] if isinstance(t, dict) and str(t.get("system") or "") == system]
         if not tasks:
             continue
         first = system not in begun
-        values, done = _changes(tasks, before, index, first, week)
-        old = row_of(out, system, week)
-        if not (values or first or (done and not (old or {}).get("done"))):
+        values = _changes(tasks, index, first, week)
+        if not (values or first):
             continue
+        old = row_of(out, system, week)
         row = {"id": f"WA-{week}-{system}", "system": system, "week": week, **(old or {})}
         row["v"] = {**(row.get("v") or {}), **values}
-        row.update({name: True for name, on in (("base", first), ("done", done)) if on})
+        if first:
+            row["base"] = True
         row["_upd"], row["_updBy"] = stamp
         if old is None:
             out.append(row)

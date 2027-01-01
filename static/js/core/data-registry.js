@@ -441,7 +441,7 @@ var Permission = {
   },
   // WBS 실적 칸을 이 행에서 고칠 수 있는가 (멤버는 자기 담당 Task 만)
   canEditActual(row) {
-    if (!row) return false;
+    if (!row || WeekView.locked(row.system)) return false;   // 확정한 주의 실적은 확정을 취소한 뒤에
     if (row._ov) return WeekView.canRegister(row.system);   // 지난 주 실적은 PM · 담당 PL 만
     if (this.canWriteSubsystem(row.system) && !this.fieldOnly("wbsData")) return true;
     return this.fieldOnly("wbsData", row.system) && RowRules.ownsTask(row, (typeof wbsData !== "undefined" ? wbsData : []).filter(t => t.system === row.system), this.user());

@@ -1,4 +1,4 @@
-// 주별 실적: 기록 · 미등록 안내 · 지난 주차 등록 · 주간보고 업데이트 · 권한 (page.evaluate 에 넘김) → { 규칙: true | 틀린 값 }
+// 주별 실적: 기록 · 실적 확정(잠금 · 취소) · 미확정 안내와 잠정 표시 · 지난 주차 등록 · 작성 완료 조건 · 주간보고 업데이트 · 권한 (page.evaluate 에 넘김) → { 규칙: true | 틀린 값 }
 //  날짜는 시험하는 날에 맞춰 만듦 (4주 전부터 기록한 프로젝트). 자료는 시험 전으로 되돌림
 module.exports = async () => {
   const wait = ms => new Promise(r => setTimeout(r, ms)), cp = v => JSON.parse(JSON.stringify(v)), out = {}, add = (d, n) => DayUtil.addDays(d, n);
@@ -23,22 +23,27 @@ module.exports = async () => {
   const W0 = WeekView.thisWeek(), wk = n => add(W0, -7 * n), S = wk(4);
   const L = wbsData.filter(t => t.isLeaf && t.system === A), one = () => wbsData.find(t => t._uid === L[0]._uid), live = () => DataRegistry.get("wbsData").find(t => t._uid === L[0]._uid);
   const X = wbsData.find(t => t.isLeaf && t.system === B)._uid, other = () => wbsData.find(t => t._uid === X);
-  // 4주 전부터 기록 (모두 20%), 2주 전에 40% — A 는 3주 전 · 지난주, B 는 지난주 미등록, 나머지는 모두 등록
-  const rows = () => names.flatMap(s => {
+  // 4주 전부터 기록 (모두 20%), 2주 전에 40% — 확정은 A 4주 전까지 · B 2주 전까지 · 나머지 지난주까지
+  const till = { [A]: 4, [B]: 2 }, ok = week => ({ confirmAt: week + " 18:00:00", confirmBy: "시험" });
+  const rows = (last = till) => names.flatMap(s => {
     const v = p => Object.fromEntries(wbsData.filter(t => t.isLeaf && t.system === s).map(t => [t._uid, p]));
     return [4, 3, 2, 1].map(n => Object.assign({ id: WeekActual.rowId(s, wk(n)), system: s, week: wk(n), v: n === 4 ? v(20) : n === 2 ? v(40) : {}, _upd: wk(n) + " 09:00:00" },
-      n === 4 ? { base: true } : {}, (s === A && (n === 3 || n === 1)) || (s === B && n === 1) ? {} : { done: true }));
+      n === 4 ? { base: true } : {}, n >= (last[s] || 1) ? ok(wk(n)) : {}));
   });
+  // 저장된 확정을 먼저 취소하고(확정한 주는 저장해도 그대로이므로) 새 기록으로 바꿔 저장
+  const clear = () => actualsData.forEach(r => { r.confirmAt = ""; r.confirmBy = ""; });
+  const put = async list => { clear(); Partition.touch(); await quiet(); await SyncManager.save(null, { notify: false }); actualsData = list; Partition.touch(); rebuildAll(); await SyncManager.save(null, { notify: false }); };
+  const win = () => document.getElementById("weekConfirmModal");
   actualsData = rows();
   Partition.touch(); await SyncManager.save(null, { notify: false });
   // 저장이 이번 주 기록을 남기지 않는지도 봄 (바뀐 실적 없음)
   await T("saving without a changed actual writes no entry for this week", () => same(actualsData.filter(r => r.week === W0).map(r => r.v), []));
-  await T("missing weeks: ended weeks without an entry, oldest first, only the subsystems that did not enter", () => same(WeekView.missing().map(x => [x.week, x.systems]), [[wk(3), [A]], [wk(1), names.filter(s => s === A || s === B)]]));
+  await T("missing weeks: ended weeks without an entry, oldest first, only the subsystems that are not confirmed", () => same(WeekView.missing().map(x => [x.week, x.systems]), [[wk(3), [A]], [wk(2), [A]], [wk(1), names.filter(s => s === A || s === B)]]));
   await T("a week before the record began and this week are never missing; a finished or not started subsystem is skipped", () => {
     const was = cp(wbsData);
     wbsData.filter(t => t.isLeaf && t.system === B).forEach(t => { t.pStart = add(today, 10); }); const v = cp(actualsData); actualsData.filter(r => r.system === B).forEach(r => { r.v = {}; });
     const r = WeekView.missing().map(x => x.systems); wbsData = was; actualsData = v; rebuildAll();
-    return same(r, [[A], [A]]);
+    return same(r, [[A], [A], [A]]);
   });
 
   await T("another 기준일 shows the notice (also a date in the future), the checkbox hides it for today until a new week is missing", async () => {
@@ -46,9 +51,9 @@ module.exports = async () => {
     syncGlobalDate(add(today, 21)); got.push(box() ? box().querySelector("#syncAskMsg").textContent.includes(A) : "no notice");
     got.push([...box().querySelectorAll("#syncAskBtns button")].map(b => b.textContent)); document.getElementById("weekNoticeHide").checked = true; await press("나중에");
     syncGlobalDate(today); got.push(!!box());
-    const was = cp(actualsData); actualsData.find(r => r.system === B && r.week === wk(2)).done = false; syncGlobalDate(add(today, -1)); got.push(!!box()); if (box()) await press("나중에");
+    const was = cp(actualsData); actualsData.find(r => r.system === B && r.week === wk(2)).confirmAt = ""; syncGlobalDate(add(today, -1)); got.push(!!box()); if (box()) await press("나중에");
     actualsData = was; localStorage.removeItem(WeekRegister._key("HIDE")); AppStore.removeItem(WeekRegister._key("HIDE")); rebuildAll();
-    return same(got, [true, ["실적 등록 (WBS 화면)", "나중에"], false, true]);
+    return same(got, [true, ["실적 확정 (WBS 화면)", "나중에"], false, true]);
   });
 
   await T("an old 기준일 shows the actuals entered for that week; the stored actual stays", () => {
@@ -68,34 +73,32 @@ module.exports = async () => {
   await T("a report written later uses the actuals of its week", () => same([rep(3, "ALL"), rep(2, "ALL")].map(r => r.currentWeekTasks.find(t => t.wbsUid === L[0]._uid).aProg), [20, 40]));
   const before = cp(weeklyReportsData);
 
-  await T("entering: opens the WBS at the oldest missing week, keeps the 기준일 of the project, [Save] moves on, [변동 없음] closes the rest, the 기준일 comes back", async () => {
-    const got = [];
-    syncGlobalDate(today); await press("실적 등록 (WBS 화면)"); await wait(200);
-    got.push([document.getElementById("tab-wbs").classList.contains("active"), projectConfig.reportDate === wk(3), DataRegistry.get("projectConfig").reportDate === today, bar().includes("(1/2)"), document.getElementById("wbsWeightFormulaBar").hidden, one().aProg]);
+  await T("entering: opens the WBS at the oldest week that is not confirmed, keeps the 기준일 of the project, [실적 확정] moves on, the 기준일 comes back", async () => {
+    const got = [], confirm = () => { WeekRegister.confirm(); return WeekConfirm.confirm(); };
+    syncGlobalDate(today); await press("실적 확정 (WBS 화면)"); await wait(200);
+    got.push([document.getElementById("tab-wbs").classList.contains("active"), projectConfig.reportDate === wk(3), DataRegistry.get("projectConfig").reportDate === today, bar().includes("(1/3)"), document.getElementById("wbsWeightFormulaBar").hidden, one().aProg]);
     const b = document.getElementById("wbsRegisterBar"); got.push([b.offsetHeight, b.scrollWidth <= b.clientWidth, document.documentElement.scrollHeight <= innerHeight]);   // 한 줄 · 표의 스크롤 칸은 그대로
     const f = one(); f.aProg = 30; fillActualDates(f, { aProg: 20, aStart: f.aStart, aEnd: f.aEnd }); rebuildAll();
     got.push([one().aProg, live().aProg, (WeekActual.rowOf(actualsData, A, wk(3)).v || {})[L[0]._uid]]);   // 뒤 주(2주 전)에 40% 를 따로 등록해 지금 실적은 그대로
-    await saveBtn({ notify: true });
-    got.push([projectConfig.reportDate === wk(1), bar().includes("(2/2)")]);
-    one().aProg = 55; rebuildAll(); await saveBtn({ notify: true });
-    got.push([projectConfig.reportDate === wk(1), bar().includes(B), live().aProg]);
-    await saveBtn({ notify: true }); got.push(!!WeekRegister.active);   // 바뀐 것이 없으면 넘어가지 않음
-    await until(() => !SyncManager._busy); WeekRegister.noChange(); got.push(await until(() => !WeekRegister.active && box())); got.push([projectConfig.reportDate === today, bar(), one().aProg, WeekView.missing().length]);
-    return same(got, [[true, true, true, true, true, 20], [36, true, true], [30, 40, 30], [true, true], [true, true, 55], true, true, [true, "", 55, 0]]);
+    await saveBtn({ notify: true }); got.push([projectConfig.reportDate === wk(3), bar().includes("(1/3)")]);   // 저장만으로는 넘어가지 않음
+    await confirm(); got.push([projectConfig.reportDate === wk(2), bar().includes("(2/3)"), !!win()]);
+    await confirm(); got.push([projectConfig.reportDate === wk(1), bar().includes("(3/3)")]);   // 바뀐 실적이 없어도 확정
+    one().aProg = 55; rebuildAll();
+    WeekRegister.confirm(); WeekConfirm.pick(B, false); await WeekConfirm.confirm(); got.push([projectConfig.reportDate === wk(1), bar().includes(B), live().aProg, !!win()]);   // 하나만 확정하면 창과 주차는 그대로
+    const last = WeekConfirm.confirm(); got.push(await until(() => !WeekRegister.active && box())); got.push([projectConfig.reportDate === today, bar(), one().aProg, WeekView.missing().length, !!last]);
+    return same(got, [[true, true, true, true, true, 20], [36, true, true], [30, 40, 30], [true, true], [true, true, false], [true, true], [true, true, 55, true], true, [true, "", 55, 0, true]]);
   });
-  await T("the entry for a past week is not taken as this week's entry", () => same(actualsData.filter(r => r.week === W0 && r.done).length, 0));
-  await T("update: the reports of the changed weeks get new numbers, the written text stays, the version goes up, other reports of the week only the total", async () => {
+  await T("confirming a past week leaves this week open", () => same([actualsData.filter(r => r.week === W0 && Object.keys(r.v || {}).length).length, WeekView.confirmed(A, wk(1)), WeekView.confirmed(A, W0)], [0, true, false]));
+  await T("update: every report of a changed week gets all numbers again, the written text stays, the version goes up, the other reports are not touched", async () => {
     const stale = WeekView.staleReports().map(r => [r.endDate, r.scope, r.scopeValue || ""].join("|")).sort(), old = new Map(before.map(r => [r.id, r]));
-    const want = [[3, "ALL", ""], [3, "SYS", A], [1, "ALL", ""], [1, "SYS", A], [1, "SYS", B]].map(([n, s, v]) => [wk(n), s, v].join("|")).sort();
+    const want = [3, 1].flatMap(n => [["ALL", ""], ["SYS", A]].map(([s, v]) => [wk(n), s, v].join("|"))).sort();
     await press("주간보고 업데이트"); await until(() => !WeekView.staleReports().length && !SyncManager._busy && !SyncManager.isDirty());
     const t = r => r.currentWeekTasks.find(x => x.wbsUid === L[0]._uid), sysRow = r => r.snapshot.metrics.subsystemRows.find(x => x[1] === A)[7], bad = [];
-    if (JSON.stringify(stale.filter(x => !x.endsWith(B))) !== JSON.stringify(want.filter(x => !x.endsWith(B)))) bad.push(["stale", stale]);
+    if (JSON.stringify(stale) !== JSON.stringify(want)) bad.push(["stale", stale, want]);
     [3, 1].forEach(n => [["ALL", ""], ["SYS", A]].forEach(([s, v]) => { const r = rep(n, s, v), o = old.get(r.id);
       if (t(r).aProg !== (n === 3 ? 30 : 55) || !t(r).detail.includes(n === 3 ? "30.0%" : "55.0%")) bad.push([n, s, t(r).aProg, t(r).detail]);
       if (r.currentWeekSummary !== "사람이 쓴 요약" || r.revision !== 2 || !r.updateNote || sysRow(r) === sysRow(o)) bad.push([n, s, r.revision, r.updateNote, sysRow(r), sysRow(o)]); }));
-    const b3 = rep(3, "SYS", B), ob = old.get(b3.id);
-    if (total(b3) !== total(rep(3, "ALL")) || JSON.stringify(b3.currentWeekTasks) !== JSON.stringify(ob.currentWeekTasks)) bad.push(["other", total(b3), total(rep(3, "ALL"))]);
-    if (rep(2, "ALL").revision !== 1) bad.push(["week 2 touched", rep(2, "ALL").revision]);
+    [rep(3, "SYS", B), rep(1, "SYS", B), rep(2, "ALL")].forEach(r => { if (r.revision !== 1 || total(r) !== total(old.get(r.id))) bad.push(["other", r.id, r.revision]); });
     if (WeekView.staleReports().length || SyncManager.isDirty()) bad.push(["left", WeekView.staleReports().length, SyncManager.isDirty()]);
     return bad.length ? bad.slice(0, 5) : undefined;
   });
@@ -109,7 +112,7 @@ module.exports = async () => {
   });
 
   await T("a finished past week set back to unfinished clears the finish date only where the Task is not finished later", async () => {
-    projectConfig.reportDate = wk(1); rebuildAll(); one().aProg = 100; fillActualDates(one(), { aProg: 55, aEnd: "", aStart: one().aStart }); rebuildAll(); const a = [live().aProg, !!live().aEnd];
+    clear(); projectConfig.reportDate = wk(1); rebuildAll(); one().aProg = 100; fillActualDates(one(), { aProg: 55, aEnd: "", aStart: one().aStart }); rebuildAll(); const a = [live().aProg, !!live().aEnd];
     projectConfig.reportDate = wk(2); rebuildAll(); const b = [one().aProg, one().aEnd, live().aProg, !!live().aEnd]; projectConfig.reportDate = today; rebuildAll();
     return same([a, b], [[100, true], [40, "", 100, true]]);
   });
@@ -138,13 +141,66 @@ module.exports = async () => {
     return same([n, !!document.querySelector("#wbsSheetModal.open, #wbsSheetEditorModal.open")], [0, false]);
   });
 
+  // ---- 이번 주 확정 ----
+  const Rows = o => rows(Object.assign({ [A]: 1, [B]: 1 }, o));
+  await T("this week: unconfirmed subsystems are named by weight, grey and 잠정 on the screen and in the live report; gone once all are confirmed", async () => {
+    await put(Rows()); const got = [], off = () => WeekView.unconfirmed(today), n = off().list.length, big = names.slice().sort((a, b) => WBSEngine.sysWeight(b) - WBSEngine.sysWeight(a)).find(s => off().list.includes(s));
+    const W = wObj(0), data = () => WeeklyExport.data(WeeklyReportManager.buildReport(W, "ALL", "")), view = () => { SimpleDashboardV2.renderProgress(); const d = document.getElementById("progressV2Root"); return [d.querySelectorAll("td.uc").length > 0, !!d.querySelector(".uc-line"), !!d.querySelector(".uc-tag")]; };
+    got.push([n > 1, off().list[0] === big, WeekView.noticeText(off()).includes(`${big} 외 ${n - 1}개`), view(), data().unconfirmed.list.length === n]);
+    const text = x => JSON.stringify(x), deck = () => text(ExecDeck.build(W.weekNum).slides), foot = () => WeekView.footText(off());
+    got.push([deck().includes(text(foot()).slice(1, -1)), deck().includes("(잠정)"), text(WeeklyExport.model(data())).includes("(잠정)"), MailReport.generate({ weekNum: W.weekNum }).body.includes("(잠정)"), text(MilestoneDeck.build("midterm")).includes("회색은")]);
+    await WeekView.confirm(names, W0);
+    got.push([off().list.length, WeekView.noticeText(off()), view(), !!(data().unconfirmed || { list: [] }).list.length, deck().includes("잠정"), MailReport.generate({ weekNum: W.weekNum }).body.includes("잠정")]);
+    return same(got, [[true, true, true, [true, true, true], true], [true, true, true, true, true], [0, "", [false, false, false], false, false, false]]);
+  });
+  await T("confirmed: who and when are kept, the actuals are locked on every route and in the stored data, the plan is not; cancel opens them again", async () => {
+    const got = [], now = one().aProg, end = one().aEnd, stored = () => (SyncManager.baselineVal.wbsData.get(A) || []).find(t => t._uid === L[0]._uid), row = () => WeekActual.rowOf(actualsData, A, W0);
+    got.push([!!row().confirmAt, !!row().confirmBy, WeekView.locked(A), Permission.canEditActual(one())]);
+    one().aProg = 77; one().aEnd = add(today, 1); rebuildAll(); got.push([one().aProg === now, one().aEnd === end]);
+    const g = WeekView._guard; WeekView._guard = () => {};   // 화면의 잠금을 지나쳐도 서버 역할이 저장본을 지킴
+    try { one().aProg = 78; one().output = "확정 뒤에 고친 산출물"; rebuildAll(); await saveBtn({ notify: false }); } finally { WeekView._guard = g; }
+    await SyncManager.refresh(["wbsData", "actualsData"], { silent: true, skipConfirm: true });
+    got.push([stored().aProg === now, one().aProg === now, one().output]);
+    await WeekView.unconfirm([A], W0); got.push([WeekView.locked(A), row().confirmAt]);
+    one().aProg = 79; rebuildAll(); got.push(one().aProg); await WeekView.confirm([A], W0); got.push([stored().aProg, WeekView.locked(A)]);   // 고친 실적과 확정을 한 번에 저장
+    return same(got, [[true, true, true, false], [true, true], [true, true, "확정 뒤에 고친 산출물"], [false, ""], 79, [79, true]]);
+  });
+  await T("[작성 완료] needs every subsystem confirmed: the window opens, closing it leaves the draft, confirming completes the report; a draft can still be exported", async () => {
+    await put(Rows()); weeklyReportsData = []; const WM = WeeklyReportManager, W = wObj(0), got = [], max = WM.MAX_REPORT_CHARS; WM.MAX_REPORT_CHARS = 1e7;   // 시험 자료는 모든 Task 가 이번 주에 진행 중이라 보고서가 큼
+    WM.init(); WM.openReport(W.weekNum, "ALL", ""); got.push(ExecDeck.build(W.weekNum).slides.length > 3);
+    let p = WM.completeReport(false); got.push([await until(win), document.getElementById("wcLead").textContent.includes("작성 완료하려면")]); WeekConfirm.close(); got.push([await p, WM.currentWeekReport.status === "DONE", !!win()]);
+    p = WM.completeReport(false); await until(win); await WeekConfirm.confirm(); const fin = await p, r = weeklyReportsData.find(x => x.endDate === W0), d = WeeklyExport.data(r); WM.MAX_REPORT_CHARS = max;
+    got.push([fin, r.status, !!r.snapshot.curves, !!d.unconfirmed, !!win()]);
+    return same(got, [true, [true, true], [false, false, false], [true, "DONE", true, false, false]]);
+  });
+  await T("[저장] keeps what was written: as a draft while actuals are not confirmed (no window), text only on a completed report", async () => {
+    const WM = WeeklyReportManager, W = wObj(0), max = WM.MAX_REPORT_CHARS, got = [], open = () => { WM.openReport(W.weekNum, "ALL", ""); return WM.currentWeekReport; }, cur = () => weeklyReportsData.find(x => x.endDate === W0), write2 = async text => { open().issuesNotes = text; const el = document.getElementById("wrIssuesNotes"); if (el) el.value = text; await saveBtn({ notify: true }); };   // 사람이 누르는 [저장]
+    const fin = cp(cur()); WM.MAX_REPORT_CHARS = 1e7;
+    try {
+      await WeekView.unconfirm(names, W0); await write2("완료 뒤에 고친 글"); got.push([cur().status, cur().issuesNotes, cur().snapshot.takenAt === fin.snapshot.takenAt, !!win()]);
+      weeklyReportsData = []; await write2("확정 전에 쓴 글"); got.push([cur().status, cur().issuesNotes, !!cur().snapshot, !!win(), WM.isDirty()]);
+      weeklyReportsData = [fin]; await WeekView.confirm(names, W0);
+    } finally { WM.MAX_REPORT_CHARS = max; }
+    return same(got, [["DONE", "완료 뒤에 고친 글", true, false], ["DRAFT", "확정 전에 쓴 글", false, false, false]]);
+  });
+  await T("the S-curves of a completed report are the saved ones: a later plan change does not move them", async () => {
+    const W = wObj(0), sc = () => { const c = ExecDeck.collect(W.weekNum), x = ExecDeck.scurve(c); return JSON.stringify([x.plan, x.actual, WeeklyExport.savedCurve(c.data, A)]); }, a = sc(), was = cp(wbsData), liveNow = () => WBSEngine.curve([add(today, -30)], today, A)[0].plan, p0 = liveNow();
+    wbsData.filter(t => t.isLeaf && t.system === A).forEach(t => { t.pStart = add(today, 20); t.pEnd = add(today, 90); }); rebuildAll(); const b = sc(), moved = liveNow() !== p0; wbsData = was; rebuildAll();
+    return same([a === b, moved, a.length > 50], [true, true, true]);
+  });
+  await T("the confirm window: counts to look at before confirming, nobody confirms a subsystem they may not enter", async () => {
+    await put(Rows()); const at = i => wbsData.find(t => t._uid === L[i]._uid); Object.assign(at(0), { aProg: 100, aEnd: "" }); at(1).pEnd = ""; at(2).pEnd = add(today, -3); rebuildAll(); WeekConfirm.open();
+    const tr = [...win().querySelectorAll("tbody tr")].find(r => r.cells[1].textContent === A), got = [...tr.cells].slice(3).map(c => +c.textContent); WeekConfirm.close(); return same([got, !!win()], [[1, 1, 1], false]);
+  });
+
   // 역할: PL(담당 A) · 멤버
   const base = projectUsers.find(u => (ProjectContext.member(u) || {}).role === "LEAD"), as = (role, sub) => {
     const u = projectUsers.find(x => x.empNo === base.empNo); u.projectRoles = Object.assign({}, u.projectRoles, { [ProjectContext.current]: Object.assign({}, ProjectContext.member(u), { role, subsystem: sub }) });
     AuthManager.currentUser = AuthManager._buildSessionUser(u);
   };
-  const miss = sys => { actualsData = rows(); actualsData.forEach(r => { r.done = !sys.includes(r.system) || r.week !== wk(1); }); rebuildAll(); };
+  const missRows = sys => Rows(Object.fromEntries(sys.map(s => [s, 2]))), miss = sys => { actualsData = missRows(sys); rebuildAll(); };
   if (base) {
+    await put(Rows()); Object.assign(one(), { aProg: 40, aEnd: "" }); wbsData.filter(t => t.isLeaf).forEach(t => { t.pStart = add(today, -60); t.pEnd = add(today, 60); }); rebuildAll();
     await T("a PL enters only the own subsystem; missing weeks of others are only told", async () => {
       const got = [];
       as("LEAD", A); miss([B]); syncGlobalDate(today); got.push([box().querySelector("#syncAskMsg").textContent.includes("현황이 실제와 다를 수 있습니다"), [...box().querySelectorAll("#syncAskBtns button")].map(b => b.textContent)]); await press("확인");
@@ -154,25 +210,23 @@ module.exports = async () => {
       projectConfig.reportDate = today; rebuildAll(); syncGlobalDate(today); got.push([...box().querySelectorAll("#syncAskBtns button")].map(b => b.textContent)); await press("확인");
       return same(got, [[true, ["확인"]], [false, true], [40, false, true], [40, false], ["확인"]]);
     });
-    await T("a PL updates the whole-project report too, but only its numbers are saved", async () => {
-      AuthManager.currentUser = me; miss([]); write(); Partition.touch(); await quiet(); await SyncManager.save(null, { notify: false }); await wait(1100);
-      as("LEAD", A); projectConfig.reportDate = wk(1); rebuildAll(); one().aProg = 80; rebuildAll(); projectConfig.reportDate = today; rebuildAll();
-      await quiet(); const s = await SyncManager.save(["wbsData", "actualsData"], { notify: false }), was = total(rep(1, "ALL")), n = WeeklyReportManager.staleForMe().length;
-      await WeeklyReportManager.updateStale(); const r = rep(1, "ALL"), ok = [s.ok, s.blocked || 0, n, total(r) !== was, r.revision, WeekView.staleReports().length];
-      r.currentWeekSummary = "바꿔치기"; Partition.touch(); await quiet(); await SyncManager.save(["weeklyReportsData"], { notify: false });
-      return same(ok.concat(rep(1, "ALL").currentWeekSummary), [true, 0, 2, true, 2, 0, "사람이 쓴 요약"]);
+    await T("after completion a changed actual is shown on every report of that week; each is updated only by someone who can write it", async () => {
+      AuthManager.currentUser = me; WeeklyReportManager.currentWeekReport = null; await put(Rows()); write(); Partition.touch(); await quiet(); await SyncManager.save(null, { notify: false }); await wait(1100);
+      as("LEAD", A); await WeekView.unconfirm([A], wk(1)); projectConfig.reportDate = wk(1); rebuildAll(); one().aProg = 80; rebuildAll(); projectConfig.reportDate = today; rebuildAll();
+      await quiet(); const s = await SyncManager.save(["wbsData", "actualsData"], { notify: false }), all = () => rep(1, "ALL"), was = total(all()), n = WeeklyReportManager.staleForMe().map(r => r.scope + r.scopeValue);
+      const btn = () => [WeeklyReportManager.staleHtml(all()).includes("실적이 변경"), WeeklyReportManager.staleHtml(all()).includes("<button")], pl = btn();
+      const p = WeeklyReportManager.updateStale(); const asked = await until(win); await WeekConfirm.confirm(); await p;   // 고친 주를 다시 확정해야 업데이트됨
+      const mid = [asked, rep(1, "SYS", A).revision, all().revision, total(all()) === was]; AuthManager.currentUser = me; const pm = btn(); await WeeklyReportManager.updateStale();
+      return same([s.ok, s.blocked || 0, n, pl, mid, pm, all().revision, total(all()) !== was, WeekView.staleReports().length], [true, 0, ["SYS" + A], [true, false], [true, 2, 1, true], [true, true], 2, true, 0]);
     });
-    await T("two PLs changed the same week: one updates their own rows and the total, the other's change stays marked; a domain report is updated too", async () => {
-      AuthManager.currentUser = me; miss([]); write(); const all = rep(1, "ALL"), dom = WBSEngine.getSubsystemDomain(A);
-      weeklyReportsData.push(Object.assign(cp(all), { id: all.id + "-D", scope: "DOMAIN", scopeValue: dom })); Partition.touch(); await quiet(); await SyncManager.save(null, { notify: false }); await wait(1100);
-      const old = cp(rep(1, "ALL")), row = (r, s) => r.snapshot.metrics.subsystemRows.find(x => x[1] === s)[7];
-      projectConfig.reportDate = wk(1); rebuildAll(); one().aProg = 80; other().aProg = 80; rebuildAll(); projectConfig.reportDate = today; rebuildAll(); await quiet(); await SyncManager.save(["wbsData", "actualsData"], { notify: false });
-      const both = WeekView.changedAfter(rep(1, "ALL")).sort(); as("LEAD", A); await WeeklyReportManager.updateStale(); const r = rep(1, "ALL"), d = rep(1, "DOMAIN", dom);
-      const got = [both.length, row(r, A) !== row(old, A), row(r, B) === row(old, B), total(r) !== total(old), WeekView.changedAfter(r), d.revision, WeekView.changedAfter(d).includes(A)];
-      as("LEAD", B); await WeeklyReportManager.updateStale(); return same(got.concat([row(rep(1, "ALL"), B) !== row(old, B), WeekView.changedAfter(rep(1, "ALL"))]), [2, true, true, true, [B], 2, false, true, []]);
+    await T("a PL and a member cannot complete a report while another PL has not confirmed: they are told who", async () => {
+      AuthManager.currentUser = me; await put(missRows([A, B])); const got = [], said = []; const toast = showToast; window.showToast = (t, k) => { said.push(t); return toast(t, k); };
+      try { as("LEAD", A); got.push(await WeekConfirm.ensure(wk(1), [A, B]), !!win()); as("MEMBER", A); got.push(await WeekConfirm.ensure(wk(1), [A]), !!win()); } finally { window.showToast = toast; }
+      AuthManager.currentUser = me; return same(got.concat(said.map(t => [t.includes("PL"), t.includes(B), t.includes(A)])), [false, false, false, false, [true, true, false], [true, false, true]]);
     });
   }
   AuthManager.currentUser = me; WeekRegister.leave(); if (box()) box().style.display = "none";
+  WeekConfirm.close(); clear(); Partition.touch(); await quiet(); await SyncManager.save(null, { notify: false });   // 확정을 취소해야 실적이 되돌아감
   DataRegistry.KEYS.forEach(k => { if (keep[k] !== null) DataRegistry.set(k, keep[k]); });
   WeekView._stale = false; AppStore.removeItem(WeekRegister._key("HIDE")); AppStore.removeItem(WeekRegister._key("SEEN"));
   rebuildAll(); await SyncManager.save(null, { notify: false }); await wait(200);

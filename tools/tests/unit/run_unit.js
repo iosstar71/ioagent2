@@ -109,7 +109,9 @@ function eq(name, got, want) {
       case "isMe": return !!ctx.RowRules.isMe(a.v, a.user);
       case "weekEnd": return ctx.WeekActual.weekEnd(a.iso, a.wsd);
       case "weekRecord": { const r = ctx.WeekActual.record(Object.assign(a, { now: "N", who: "me" })); return [r.rows, r.parts]; }
-      case "reportNumbers": return ctx.S.reportNumbers(a.user, a.incoming, a.stored);
+      case "weekThrough": { const w = ctx.WeekActual.through(a.rows); return [w, ctx.WeekActual.covers(w, a.week)]; }
+      case "weekKeep": { const r = ctx.WeekActual.keep(a.rows, a.prev); return [r.n, r.rows]; }
+      case "weekGuard": return ctx.WeekActual.guard(a.rows, a.prev, "N", "me");
       case "movedOut": return ctx.S.movedOut(a.refused, a.kept);
       case "approvalMode": return ctx.Approvals.mode(a.cfg);
       case "approvers": return ctx.Approvals.approvers(a.kind, a.cfg, a.roles);
@@ -133,8 +135,8 @@ function eq(name, got, want) {
   });
   // 주별 실적: 두 사람의 기록 합치기
   const row = (week, v, upd, more) => Object.assign({ id: "WA-" + week + "-A", system: "A", week, v, _upd: upd }, more);
-  const u = ctx.WeekActual.union([row("2027-01-07", { a: 10, b: 10 }, "2027-01-07 10:00:00", { base: true })], [row("2027-01-07", { a: 20 }, "2027-01-08 10:00:00", { done: true }), row("2027-01-14", { b: 30 }, "2027-01-14 10:00:00")]);
-  eq("weekly actuals of two files: one row a week, each Task from the later save, marks of both kept", u.map(r => [r.week, r.v.a, r.v.b, !!r.done, !!r.base]), [["2027-01-07", 20, 10, true, true], ["2027-01-14", undefined, 30, false, false]]);
+  const u = ctx.WeekActual.union([row("2027-01-07", { a: 10, b: 10 }, "2027-01-07 10:00:00", { base: true })], [row("2027-01-07", { a: 20 }, "2027-01-08 10:00:00", { confirmAt: "2027-01-08 11:00:00", confirmBy: "pl" }), row("2027-01-14", { b: 30 }, "2027-01-14 10:00:00")]);
+  eq("weekly actuals of two files: one row a week, each Task from the later save, marks of both kept", u.map(r => [r.week, r.v.a, r.v.b, r.confirmBy, !!r.base]), [["2027-01-07", 20, 10, "pl", true], ["2027-01-14", undefined, 30, undefined, false]]);
   eq("weekly actuals: a week after the last entry keeps the last value, a week before the record is 0", ["2026-12-31", "2027-01-07", "2027-01-28"].map(w => ctx.WeekActual.at(ctx.WeekActual.index(u), ["b"], w)), [0, 10, 30]);
 }
 
@@ -435,7 +437,7 @@ function eq(name, got, want) {
 {
   const { WBSEngine: E } = load();
   const kinds = (ws, days) => {
-    const d = [{ id: "S-1", system: "S", level: 1 }, { id: "S-1.1", system: "S", level: 2 }].concat(ws.map((w, i) => ({ id: `S-1.1.${i + 1}`, system: "S", level: 3, isLeaf: true, weightScore: w, _effDays: days ? days[i] : 7 })));
+    const d = [{ id: "S-1", system: "S", level: 1 }, { id: "S-1.1", system: "S", level: 2 }].concat(ws.map((w, i) => ({ id: `S-1.1.${i + 1}`, system: "S", level: 3, isLeaf: true, pStart: "2027-01-04", pEnd: "2027-01-12", weightScore: w, _effDays: days ? days[i] : 7 })));
     const m = E.scoreIssues(d); return d.slice(2).map(t => (m.get(t) || []).map(x => x.k + (x.n || "")).join(""));
   };
   eq("scoreIssues: ordinary weights are fine", [kinds([1, 1, 1.5, 2, 0]), kinds([1, 3, 5]), kinds(["", "", ""])].map(x => x.join("")), ["", "", ""]);

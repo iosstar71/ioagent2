@@ -73,10 +73,11 @@ Object.assign(ExecDeck, {
   // 테마별 머리줄 · 바닥줄 (Classic Navy는 진한 네이비 헤더 바, 나머지는 화이트 헤더 + 듀얼 구분선)
   _headEls(K, title) {
     const { c, D, W, Hh, P, TYPO, CLR, T, R, p, weekRight } = K;
+    // 앞에서부터 차례: 바닥 왼쪽 글(foot) — 회색 표시가 있는 장은 안내 한 줄로 바꿈 (_finishDeck)
     const footer = [
       R(0, Hh - 0.32, W * 0.68, 0.018, CLR.DIV_L),
       R(W * 0.68, Hh - 0.32, W * 0.32, 0.018, CLR.DIV_R),
-      T(0.36, Hh - 0.29, 6.8, 0.26, [p(`${c.projName}  ·  주간보고서`, TYPO.CAP, { color: CLR.MUTE })], { anchor: "ctr" })
+      T(0.36, Hh - 0.29, 6.8, 0.26, [p(`${c.projName}  ·  주간보고서`, TYPO.CAP, { color: CLR.MUTE })], { anchor: "ctr", foot: true })
     ];
     if (D.headerStyle === "dark") {
       return [
@@ -189,7 +190,9 @@ Object.assign(ExecDeck, {
   // 장 하나 더하기 — 그 장의 표가 넘긴 행은 바로 뒤에 (계속) 장을 만들어 이어 그림 (표마다 같은 x 자리, 위에서부터 차례로)
   _addSlide(K, sl) {
     const { TYPO, CLR, T, p, BOT, drawTable, headA4, slides } = K;
-    slides.push(sl);
+    const note = K.grayOn ? K.grayNote : "";   // 이 장에 회색(실적 미확정) 글자를 썼으면 안내 한 줄
+    K.grayOn = false;
+    slides.push(Object.assign(sl, { note }));
     let src = sl.els, k = 1;
     while (src.cont && src.cont.length) {
       const list = src.cont;
@@ -204,7 +207,7 @@ Object.assign(ExecDeck, {
         }
         yAt[t.x] = drawTable(els, t.x, y, t.cols, t.rows, t.rh, Object.assign({}, t.o, { maxY: BOT })) + 0.16;
       });
-      slides.push({ name: `${String(sl.name).replace(/ \(계속\)$/, "")} (계속 ${k++})`, els });
+      slides.push({ name: `${String(sl.name).replace(/ \(계속\)$/, "")} (계속 ${k++})`, els, note });
       src = els;
     }
   },
@@ -305,6 +308,12 @@ Object.assign(ExecDeck, {
       headA4: title => Object.assign(this._headEls(K, title), { title }),
       drawTable: (...a) => this._drawTable(K, ...a),
       addSlide: sl => this._addSlide(K, sl),
+      // 실적을 확정하지 않은 서브시스템: 칸 글자를 회색으로 (주의 · 지연 색은 그대로), 전체 숫자 옆 「(잠정)」
+      off: sys => (WeekView.isOff(c.data.unconfirmed, sys) ? (K.grayOn = true) : false),
+      gray: (sys, v) => (!K.off(sys) ? v : typeof v === "object" && v !== null ? ([K.CLR.RED, K.CLR.WARN].includes(v.color) ? v : Object.assign({}, v, { color: K.CLR.MUTE })) : { text: v, color: K.CLR.MUTE }),
+      tmp: c.data.unconfirmed && c.data.unconfirmed.list.length ? " (잠정)" : "",
+      grayOn: false,
+      grayNote: WeekView.footText(c.data.unconfirmed),
       rows: c.m.subsystemRows || [],
       allVocs: c.data.vocs || [],
       allDefs: Metrics.defectStats(c.data.defects, refDate).list,   // 그 보고서 시점의 테스트 결함 (화면 · 엑셀과 같은 기준)
@@ -362,6 +371,8 @@ Object.assign(ExecDeck, {
     const { c, opt, slides, W, Hh, T, p, TYPO, CLR } = K, totalSlides = slides.length;
     slides.forEach((sl, idx) => {
       if (sl.isCover) return;
+      const foot = sl.note && sl.els.find(e => e.foot);
+      if (foot) foot.paras = [p(sl.note, TYPO.CAP, { color: CLR.SUB })];
       sl.els.push(T(W - 3.60, Hh - 0.29, 3.24, 0.26, [p(`${c.docNo}   |   ${idx + 1} / ${totalSlides}`, TYPO.CAP, { color: CLR.MUTE, align: "r" })], { anchor: "ctr" }));
     });
     if (opt.size === "wide") this._widen(slides);
@@ -376,9 +387,11 @@ Object.assign(ExecDeck, {
     slides.length = 0;
     const els = headA4(def.title), room = W - 0.72, sum = def.cols.reduce((a, x) => a + x[1], 0);
     els.push(T(0.40, 0.86, room, 0.26, [p(def.sum, TYPO.SUB, { bold: true, color: CLR.INK })]));
-    const cell = v => (!v || typeof v !== "object" ? v : Object.assign({}, v, v.bad ? { bold: true, color: CLR.RED } : v.rate !== undefined ? { bold: rateLevel(v.rate) !== "ok", color: rateColor(v.rate) } : {}));
+    const cell = v => (!v || typeof v !== "object" ? v : Object.assign({}, v, v.bad ? { bold: true, color: CLR.RED } : v.rate !== undefined && !(v.mute && rateLevel(v.rate) === "ok") ? { bold: rateLevel(v.rate) !== "ok", color: rateColor(v.rate) } : v.mute ? { color: CLR.MUTE } : {}));
     if (def.rows.length) drawTable(els, 0.36, 1.16, def.cols.map(([h, w, al]) => [h, w / sum * room, al]), def.rows.map(r => r.map(cell)), 0.34);
     else els.push(T(0.40, 1.30, room, 0.30, [p(def.empty || "자료가 없습니다.", TYPO.BODY, { color: CLR.MUTE })]));
+    K.grayOn = !!def.note;
+    K.grayNote = def.note || "";
     addSlide({ name: def.title, els });
     return this._finishDeck(K);
   },

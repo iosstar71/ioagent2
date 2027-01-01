@@ -213,11 +213,11 @@ const GanttRenderer = {
     sl.innerHTML = `<span>+${v}${I18N.t("일")}</span>`;
     row.appendChild(sl);
   },
-  // 실제 일정 [시작, 끝, 끝났나] — 진행 중이면 기준일까지, 시작하지 않았으면 null (끝난 날은 Metrics.taskDoneDay: 실적 100% 만)
+  // 실제 일정 [시작, 끝, 끝났나] — 진행 중 · 종료일을 적지 않은 완료는 기준일까지, 시작하지 않았으면 null
   actualSpan(task, rep) {
     if (!this._isIso(task.aStart) || !Metrics.taskStarted(task)) return null;
     const done = Metrics.taskDoneDay(task), end = done || rep || task.aStart;
-    return [task.aStart, end > task.aStart ? end : task.aStart, !!done];
+    return [task.aStart, end > task.aStart ? end : task.aStart, Metrics.taskDone(task)];
   },
   // 실제 일정 선: 계획 막대와 기준선 사이 (「실제 일정 보기」를 켰을 때만)
   _actualBar(row, task, tl) {
@@ -227,7 +227,8 @@ const GanttRenderer = {
     el.className = "gantt-aline" + (span[2] ? " done" : "");
     el.style.left = `${x}px`;
     el.style.width = `${Math.max(4, this._xEnd(tl, span[1]) - x - 2)}px`;
-    el.title = span[2] ? I18N.tf("실제 {s} ~ {e}", { s: span[0], e: span[1] }) + (task.aEnd ? "" : ` (${I18N.t("실제 종료일을 적지 않아 계획 종료일로 표시")})`)
+    el.title = span[2] && !task.aEnd ? I18N.tf("실제 {s} ~ 완료 · 실제 종료일 없음", { s: span[0] })
+      : span[2] ? I18N.tf("실제 {s} ~ {e}", { s: span[0], e: span[1] })
       : I18N.tf("실제 {s} ~ 진행 중 (기준일 {e} 까지)", { s: span[0], e: span[1] });
     row.appendChild(el);
   },
@@ -243,9 +244,9 @@ const GanttRenderer = {
         <span class="gantt-tree-name${task.level <= 2 ? " strong" : ""}" title="${escapeHtml(task.name)}" data-i18n-skip>${escapeHtml(task.name)}</span>`, task.level);
 
       const row = this._chartRow(tl);
-      if (task.pStart) {
+      if (WBSEngine.planned(task)) {   // 일정이 빠진 Task 는 없는 Task — 막대 · ◆ 를 그리지 않음
         // 보기 범위보다 먼저 시작한 막대도 제자리(왼쪽 바깥)부터 그림 — 줄이 범위 밖을 잘라 보임. 0 에 맞추면 실적 % 위치가 틀어짐
-        const pEnd = task.pEnd || task.pStart;
+        const pEnd = task.pEnd;
         const left = this._x(tl, task.pStart);
         const width = Math.max(18, this._xEnd(tl, pEnd) - left - 2);
         const st = WBSEngine.getTaskStatus(task, projectConfig.reportDate);

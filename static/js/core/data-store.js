@@ -54,11 +54,6 @@ var SyncManager = {
 
   // ---- 저장 ----
   async save(keys, opts = {}) {
-    const r = await this._save(keys, opts);
-    if (opts.notify && r && r.ok) WeekRegister.saved(r);   // 지난 주차 실적을 등록하던 중이면 다음 주차로
-    return r;
-  },
-  async _save(keys, opts) {
     if (ProjectManager._switching) return { ok: false, switching: true };
     if (this._busy) { this._pendingSave = { keys, opts }; return { ok: false, busy: true }; }
     // 열기를 취소해 자료를 받지 않은 상태 — 빈 화면을 저장하면 저장본을 지우게 됨
@@ -369,7 +364,7 @@ var SyncManager = {
   //  실패해도 이어서 다른 자료는 저장 (초안은 화면에 남음). → 저장한 초안이 있는가
   async _saveDrafts(scopeKeys) {
     const W = WeeklyReportManager, has = k => scopeKeys.indexOf(k) !== -1, bad = e => console.warn("[SyncManager] draft save failed", e);
-    const wr = has("weeklyReportsData") && W.currentWeekReport && W.isDirty() && await W.completeReport(false).catch(bad);
+    const wr = has("weeklyReportsData") && W.currentWeekReport && W.isDirty() && await W.saveReport().catch(bad);
     return (has("meetingsData") && MeetingManager.isDraftDirty() && await MeetingManager.completeMinutes(false, false).catch(bad)) || wr;
   },
   // 새로고침 때 화면에서 고른 조건(필터 · 검색어)은 그대로 둠: 다시 그린 뒤 같은 값으로 되돌림

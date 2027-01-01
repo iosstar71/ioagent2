@@ -75,7 +75,7 @@ Object.assign(WBSEngine, {
     const byId = this.idMap(data);
     const out = new Map();
     (data || []).forEach(t => {
-      if (!t || !t.pred) return;
+      if (!t || !t.pred || (t.isLeaf && !this.planned(t))) return;   // 일정이 없는 Task 는 없는 Task
       const r = this.predCheck(t, data, reportDateStr, byId);
       if (r.warn) out.set(t, r);
     });

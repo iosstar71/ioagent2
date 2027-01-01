@@ -4,6 +4,7 @@
 // -------------------------------------------------------------
 // 종합 진척 현황표 (서브시스템 한 줄 + 합계) · 단계별 진척표 (서브시스템 유형마다 한 표)
 const PhaseMatrix = {
+  u: null,   // 실적을 확정하지 않은 서브시스템 (WeekView.unconfirmed — 그릴 때마다)
   // 종합 진척 현황표 머리글
   _headHtml() {
     return `
@@ -26,9 +27,12 @@ const PhaseMatrix = {
     `;
   },
 
+  // 달성률 칸 색: 확정하지 않은 서브시스템은 회색, 나쁨(빨강)은 그대로
+  _rate(rate, uc) { const c = PhaseView.rateCls(rate); return uc && c !== "rate-bad" ? uc : c; },
+
   // 서브시스템 한 줄 — 건수는 sum 에 더해 합계 줄에서 씀
   _sysRowHtml(sys, sum) {
-    const meta = subsystemsMeta.find(m => m.name === sys) || { type: "SDLC" };
+    const meta = subsystemsMeta.find(m => m.name === sys) || { type: "SDLC" }, uc = WeekView.cls(this.u, sys);
     const domain = WBSEngine.getSubsystemDomain(sys);
     const { plan: wP, actual: wA, rate: wRate } = WBSEngine.sysProgress(sys);
 
@@ -51,12 +55,12 @@ const PhaseMatrix = {
       : `<span class="status-tag tag-progress" data-i18n-skip>${escapeHtml(curSpec ? curSpec.name : "SDLC")}</span>`;
     return `<tr>
       <td><span class="badge pm-dom" data-i18n-skip>${escapeHtml(domain)}</span></td>
-      <td><strong data-i18n-skip>${escapeHtml(sys)}</strong></td>
+      <td class="${uc}"><strong data-i18n-skip>${escapeHtml(sys)}</strong></td>
       <td>${typeBadge}</td>
       <td class="ai-c">${WBSEngine.sysWeightText(sys)}</td>
-      <td>${Metrics.f1(wP)}%</td>
-      <td><strong>${Metrics.f1(wA)}%</strong></td>
-      <td class="u-bold ${PhaseView.rateCls(wRate)}">${Metrics.rateText(wRate)}</td>
+      <td class="${uc}">${Metrics.f1(wP)}%</td>
+      <td class="${uc}"><strong>${Metrics.f1(wA)}%</strong></td>
+      <td class="u-bold ${this._rate(wRate, uc)}">${Metrics.rateText(wRate)}</td>
       ${mgmt ? `<td class="rate-na">-</td>`.repeat(5) : `<td>${sReqs.length}건</td>
       <td>${rs.added ? `<b>${rs.added}건</b>` : "0"}</td>
       <td>${rPrg}건</td>
@@ -80,7 +84,7 @@ const PhaseMatrix = {
     return `<tr class="matrix-total-row">
       <td colspan="4"><strong>[선택 범위 합계 (${allSystems.length}개 서브시스템)]</strong>${WBSEngine.leftOut(allSystems).length ? ` <span class="u-fs-xs u-c-muted">진척률은 PMO 제외</span>` : ""}</td>
       <td>${Metrics.f1(avg.plan)}%</td>
-      <td><strong>${Metrics.f1(avg.actual)}%</strong></td>
+      <td><strong>${Metrics.f1(avg.actual)}%</strong>${WeekView.tmpTag(this.u)}</td>
       <td><b>${Metrics.rateText(avg.rate)}</b></td>
       <td><b>${sum.req}건</b></td>
       <td><b>${sum.reqAdd}건</b></td>
@@ -105,6 +109,7 @@ const PhaseMatrix = {
     const domain = WBSEngine.getSubsystemDomain(sys);
     const sysTasks = WBSEngine.tasksOf(wbsData).filter(d => d.system === sys);
 
+    const uc = WeekView.cls(this.u, sys);
     let phTds = "";
     phases.forEach(ph => {
       const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));
@@ -113,7 +118,7 @@ const PhaseMatrix = {
       if (pAvg <= 0 && aAvg <= 0) { phTds += `<td class="rate-na">-</td><td class="rate-na">-</td><td class="rate-na">-</td>`; return; }   // 계획 전
       // 칸 아래: 지연 Task 수 · 기준선 대비 밀린 일수 (누르면 그 단계 Task 를 WBS 에서)
       const iss = WBSEngine.phaseIssues(phTasks, projectConfig.reportDate, t => Baseline.varOf(t, projectConfig));
-      phTds += `<td>${Metrics.f1(pAvg)}%</td><td><strong>${Metrics.f1(aAvg)}%</strong></td><td class="pm-cell ${PhaseView.rateCls(rate)}" data-click="PhaseView.openWbs" data-click-args="${UiEvents.args(sys, ph.name)}" title="${escapeAttr(I18N.tf("{s} · {p} Task 를 WBS 에서 보기", { s: sys, p: ph.name }))}">${Metrics.rateText(rate)}${PhaseView.issueHtml(iss)}</td>`;
+      phTds += `<td class="${uc}">${Metrics.f1(pAvg)}%</td><td class="${uc}"><strong>${Metrics.f1(aAvg)}%</strong></td><td class="pm-cell ${this._rate(rate, uc)}" data-click="PhaseView.openWbs" data-click-args="${UiEvents.args(sys, ph.name)}" title="${escapeAttr(I18N.tf("{s} · {p} Task 를 WBS 에서 보기", { s: sys, p: ph.name }))}">${Metrics.rateText(rate)}${PhaseView.issueHtml(iss)}</td>`;
     });
 
     const { plan: rootP, actual: rootA, rate: rootRate, raw } = WBSEngine.sysProgress(sys);
@@ -124,11 +129,11 @@ const PhaseMatrix = {
     return `
       <tr>
         <td><span class="badge pm-dom" data-i18n-skip>${escapeHtml(domain)}</span></td>
-        <td><strong data-i18n-skip>${escapeHtml(sys)}</strong></td>
+        <td class="${uc}"><strong data-i18n-skip>${escapeHtml(sys)}</strong></td>
         ${phTds}
-        ${rootNA ? `<td class="col-total rate-na">-</td><td class="col-total rate-na">-</td><td class="col-total rate-na">-</td>` : `<td class="col-total">${Metrics.f1(rootP)}%</td>
-        <td class="col-total"><strong>${Metrics.f1(rootA)}%</strong></td>
-        <td class="col-total ${PhaseView.rateCls(rootRate)}">${Metrics.rateText(rootRate)}</td>`}
+        ${rootNA ? `<td class="col-total rate-na">-</td><td class="col-total rate-na">-</td><td class="col-total rate-na">-</td>` : `<td class="col-total${uc}">${Metrics.f1(rootP)}%</td>
+        <td class="col-total${uc}"><strong>${Metrics.f1(rootA)}%</strong></td>
+        <td class="col-total ${this._rate(rootRate, uc)}">${Metrics.rateText(rootRate)}</td>`}
       </tr>
     `;
   },
@@ -207,6 +212,8 @@ function renderPhaseMatrix() {
   const thead = document.querySelector("#integratedProgressTable thead");
   if (thead) thead.innerHTML = PhaseMatrix._headHtml();
   const sum = { req: 0, reqAdd: 0, reqProg: 0, reqDone: 0, voc: 0, vocUnd: 0, vocOpen: 0, vocDone: 0, def: 0, defOpen: 0, defSev: 0, defDone: 0 };
+  PhaseMatrix.u = WeekView.unconfirmed(projectConfig.reportDate, allSystems);
+  document.getElementById("pmUnconfirmed").innerHTML = WeekView.lineHtml(PhaseMatrix.u);
   const rowsHtml = allSystems.map(sys => PhaseMatrix._sysRowHtml(sys, sum)).join("");
   const selRoots = wbsData.filter(d => d.level === 1 && allSystems.includes(d.system));
   const avg = WBSEngine.weightedProgress(selRoots);

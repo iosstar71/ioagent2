@@ -74,6 +74,8 @@ var Metrics = {
   actionStats(list, refDate) { const c = this.countOf(list), lateList = c.openList.filter(a => this.actionLate(a, refDate)); return Object.assign(c, { late: lateList.length, lateList }); },
   // 최하위 Task: 완료(실적 100%) · 지연 · 진행 · 진행전 건수와 임박 목록 (임박 = 완료 전이고 계획 종료가 기준일 ~ days 일 안)
   taskDone(t) { return (parseFloat(t && t.aProg) || 0) >= 100; },
+  // 기한이 지났는데 끝나지 않은 Task
+  tasksPast(list, refDate) { return WBSEngine.tasksOf(list).filter(t => !this.taskDone(t) && this.isPast(t.pEnd, refDate)); },
   datesReversed(t) { return !!(t && t.aStart && t.aEnd && t.aEnd < t.aStart); },
   taskDueSoon(t, refDate, days) { return !!t.pEnd && !this.taskDone(t) && t.pEnd >= refDate && t.pEnd <= DayUtil.addDays(refDate, days); },
   taskStats(leaves, refDate) {

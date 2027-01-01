@@ -37,7 +37,8 @@ def _prev_row(rows: Any, stored: Any) -> Callable:
     return find
 
 
-AUTO_LINK_KEYS = {"reqUid", "predUids", "taskUids", "sourceUid"}   # 프로그램이 채우는 연결 키 (화면 ServerRules.AUTO)
+# 프로그램이 채우는 연결 키 · 실적 확정 표시 — 자료를 고친 것이 아님 (화면 ServerRules.AUTO)
+AUTO_LINK_KEYS = {"reqUid", "predUids", "taskUids", "sourceUid", "confirmAt", "confirmBy"}
 # Task 를 번호로 적는 칸 · 그 고유 키 (화면 ServerRules.LINKS)
 LINKS = {
     "wbsData": ("pred", "predUids"),

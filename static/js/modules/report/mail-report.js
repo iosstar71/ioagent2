@@ -127,7 +127,7 @@ var MailReport = {
       vocTot: vocOnlyAll.length, vocDoneTot, vocProgTot,
       defTot: allDefects.length, defDoneTot, defOpenTot,
       // 외부 의존 · 선행 현안 (PPT · 보기와 같은 자료 — 종합 보고서에서 고른 줄)
-      patches: data.patches, baseline: data.baseline,
+      patches: data.patches, baseline: data.baseline, unconfirmed: data.unconfirmed,
       depReport: data.depReport || [], riskReport: data.riskReport
     };
   },
@@ -135,7 +135,8 @@ var MailReport = {
   // [정형 ②] 통합 → 분야별 → 서브시스템별 진척률과 현재 단계, 이어서 리스크 · 이슈와 외부 의존 (현안을 넣을 때만)
   _progressLines(L, c, incIssues) {
     L.push("1. 공정 진척 현황 (계획 / 실적 / 달성률)");
-    L.push(`■ 통합 진척률 : 계획 ${Metrics.f1(c.totalPlan)}% / 실적 ${Metrics.f1(c.totalAct)}% / 달성률 ${Metrics.rateText(c.totalRate)} - ${c.totalPhase}`);
+    L.push(`■ 통합 진척률 : 계획 ${Metrics.f1(c.totalPlan)}% / 실적 ${Metrics.f1(c.totalAct)}%${WeekView.tmpText(c.unconfirmed) ? "(잠정)" : ""} / 달성률 ${Metrics.rateText(c.totalRate)} - ${c.totalPhase}`);
+    if (WeekView.noticeText(c.unconfirmed)) L.push(`    ※ ${WeekView.noticeText(c.unconfirmed)}`);
     const bl = c.baseline;   // 기준선 대비 (확정 기준선의 일정 · 가중치)
     if (bl && bl.has && bl.plan !== null) L.push(`■ 기준선 대비 : 계획 ${Metrics.f1(bl.plan)}% / 실적 ${Metrics.f1(bl.actual)}% / SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)} (기준선 ${bl.no}, 종료 예정 ${bl.endVar > 0 ? "+" : ""}${bl.endVar}일)`);
     c.domainRows.forEach(d => {

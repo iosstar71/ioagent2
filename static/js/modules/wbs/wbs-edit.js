@@ -264,18 +264,19 @@ function autoAdjustWbsHolidays() {
 //  - 실적 진척률 = 계획 진척률 (이미 실적이 계획보다 앞서 있으면 그대로)
 //  - 실제 시작일 · 종료일(100%): 비어 있을 때만 기준일로 채우고 알림 — 실제와 다르면 고치도록
 //  - 이미 입력된 실적시작 · 종료일은 바꾸지 않음 (시작 > 종료로 뒤집히면 표에 색으로 표시)
-function applyPlanToActual(task) {
+function applyPlanToActual(task, tell = true) {
   const p = parseFloat(task.pProg) || 0;
   if (p > (parseFloat(task.aProg) || 0)) task.aProg = p;
-  fillActualDates(task);
+  fillActualDates(task, undefined, tell);
 }
 // 실적 입력 규칙: 실적이 0 보다 크면 실제 시작일, 100% 면 실제 종료일 (비어 있을 때만 기준일로 채우고 알림)
 //  was = 고치기 전 행(실적 · 실제 날짜): 100% 에서 내려가면 실제 종료일을, 0% 가 되면 실제 시작일도 비움 (남겨 두면 끝난 · 시작한 Task 로 봄)
+//  tell = 채웠다고 알림 (바뀔 건수만 미리 셀 때는 끔)
 //   함께 적어 넣은 날짜(고치기 전과 다른 날짜)는 그대로 둠
-function fillActualDates(task, was) {
+function fillActualDates(task, was, tell = true) {
   const rep = projectConfig.reportDate;
   const a = parseFloat(task.aProg) || 0;
-  const fill = f => { if (!task[f]) { task[f] = rep; ActualFill.add(task, rep); } };
+  const fill = f => { if (!task[f]) { task[f] = rep; if (tell) ActualFill.add(task, rep); } };
   if (a > 0) fill("aStart");
   const before = was ? parseFloat(was.aProg) || 0 : 0, kept = f => (task[f] || "") === (was[f] || "");
   if (a === 0 && before > 0 && task.aStart && kept("aStart")) {
@@ -307,7 +308,11 @@ function isDateReversed(s, e) { return Boolean(s && e && s > e); }
 function fillRowActualFromPlan(idx) {
   const task = wbsData[idx];
   if (!task || !task.isLeaf) return;
+  const key = () => [task.aProg, task.aStart, task.aEnd].join("|"), was = key();
+  if (!WBSEngine.planned(task)) return showToast(I18N.tf("⚠️ [{id}] 계획 일정이 없어 반영하지 않았습니다.", { id: task.id }), "warning");
+  if (!Permission.canEditActual(task)) return WeekView.locked(task.system) ? WeekView.closedNotice(1) : undefined;
   applyPlanToActual(task);
+  if (key() === was) return showToast(I18N.tf("ℹ️ [{id}] 실적이 계획보다 뒤지지 않아 바뀐 것이 없습니다.", { id: task.id }));
   rebuildAll();
   showToast(`[${task.id} ${task.name}] 계획 진척률(${task.pProg}%)을 실적에 반영했습니다.${Metrics.taskDone(task) ? ` (실제 종료일 ${task.aEnd})` : ""}`);
 }
@@ -319,12 +324,12 @@ function fillActualFromPlan(ask = true) {
   const key = t => [t.aProg, t.aStart, t.aEnd].join("|");
   const todo = wbsShownLeaves().filter(t => Permission.canEditActual(t) && (NumUtil.parse(t.pProg) || 0) > 0).filter(t => {
     const copy = Object.assign({}, t);
-    applyPlanToActual(copy);
+    applyPlanToActual(copy, false);
     return key(copy) !== key(t);
   });
   if (!todo.length) return showToast(I18N.tf("조회한 Task 중 계획보다 실적이 뒤진 Task 가 없습니다 (기준일 {d} 주차 기준).", { d: repDateStr }));
   const go = () => {
-    todo.forEach(applyPlanToActual);
+    todo.forEach(t => applyPlanToActual(t));
     rebuildAll();
     showToast(I18N.tf("조회한 Task 중 {n}건의 실적을 반영했습니다 (기준일 {d} 주차 기준).", { n: todo.length, d: repDateStr }));
   };

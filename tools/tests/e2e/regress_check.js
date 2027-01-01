@@ -518,7 +518,7 @@ module.exports = async () => {
   await W("a completed week keeps its own defects, patches and VOC lines after later changes", async () => {
     const WM = WeeklyReportManager; weeklyReportsData = weeklyReportsData.filter(r => r.weekNo !== RW); await save();
     const v = Metrics.vocOpen(vocData).find(x => x.system === "MES"); v.action = "조치 내용 글"; const def = defectData.find(x => x.system === "MES" && !Metrics.defectDone(x)), pat = patchData[0], was = [def.title, pat.title]; await save();
-    WM.init(); for (const [a, b] of [["SYS", "MES"], ["ALL", ""]]) { WM.openReport(RW, a, b); await WM.completeReport(false); } await wait(1200);
+    WM.init(); for (const [a, b] of [["SYS", "MES"], ["ALL", ""]]) { WM.openReport(RW, a, b); await TestKit.completeReport(); } await wait(1200);
     def.title = "뒤에 고친 결함"; pat.title = "뒤에 고친 패치"; await save();
     const c = ExecDeck.collect(RW), page = deckText(ExecDeck.build(RW)).find(x => x[0].startsWith("[MES]")), xv = WeeklyExport.data(c.integ).vocs.find(x => x.id === v.id);
     const got = [c.data.defects.find(x => x.id === def.id).title, c.data.patches.find(x => x.id === pat.id).title];
@@ -527,7 +527,7 @@ module.exports = async () => {
   await W("a cell longer than a page is split over pages instead of never ending; every line of the PM summary is in the deck", async () => {
     const long = Array.from({ length: 90 }, (_, i) => `${i + 1}번째 줄 내용`).join("\n"), rows = ExecDeck._splitTall([["MES", long, "현안"]], [1, 4, 1], 8.5, 5);
     if (rows.length < 2 || rows.some(r => ExecDeck.cellNeed(ExecDeck._cellLines(r[1].text).map(text => ({ text, size: 8.5 })), 4, { pad: 0.04 }) > 5)) return rows.length;
-    const WM = WeeklyReportManager; WM.init(); WM.openReport(RW, "ALL", ""); document.getElementById("wrIssuesNotes").value = long; WM.currentWeekReport.issuesNotes = long; await WM.completeReport(false);
+    const WM = WeeklyReportManager; WM.init(); WM.openReport(RW, "ALL", ""); document.getElementById("wrIssuesNotes").value = long; WM.currentWeekReport.issuesNotes = long; await TestKit.completeReport();
     const all = deckText(ExecDeck.build(RW)).flatMap(x => x[1]).join("\n"); const miss = [1, 45, 90].filter(n => !all.includes(`${n}번째 줄 내용`)); if (miss.length) return miss;
   });
   await W("milestone report: rows that do not fit in a list are counted in 「외 N건」, coming milestones are shown before past ones, and no slide is made for one leftover line", () => {
@@ -735,7 +735,7 @@ module.exports = async () => {
     window.openConfirmDialog = (m, f, o) => { extra = (o && o.extra) || ""; f(); };
     try {
       E.open(s);
-      E.applyPaste(E._rows.length, 0, [["레벨", "Task", "가중치", "계획 시작", "계획 종료"], ["2", "ZZ단계", "20", "2027-01-01", "2027-12-31"], ["3", "ZZ묶음", "", "2027-01-01", "2027-12-31"], ["4", "ZZ1", "30", "2027-04-01", "2027-04-10"], ["4", "ZZ2", "70", "", ""],
+      E.applyPaste(E._rows.length, 0, [["레벨", "Task", "가중치", "계획 시작", "계획 종료"], ["2", "ZZ단계", "20", "2027-01-01", "2027-12-31"], ["3", "ZZ묶음", "", "2027-01-01", "2027-12-31"], ["4", "ZZ1", "30", "2027-04-01", "2027-04-10"], ["4", "ZZ2", "70", "2027-04-01", "2027-04-10"],
         ["3", "ZZ빈묶음", "", "2027-01-01", "2027-12-31"], ["4", "ZZ3", "", "", ""], ["", "ZZ짐작", "", "", ""], ["2", "ZZ홀로", "", "", ""]]);
       E.tidy(); E.apply();
       const d = n => of(n).pStart + "~" + of(n).pEnd, a = [d("ZZ단계"), d("ZZ묶음"), d("ZZ빈묶음")].join(), warned = extra.includes("짐작") || extra.includes("1줄"), odd = WBSEngine.scoreIssues(wbsData);
@@ -1188,6 +1188,38 @@ module.exports = async () => {
       rebuildAll(); const v = WBSEngine.sysProgress(sys), c = WBSEngine.curve([D, DayUtil.addDays(D, 10)], D, sys); out2.push([v.plan > 0 && v.rate === 100, Math.abs(c[0].plan - v.raw.p) < 0.011, c[1].plan, l1.pEnd === DayUtil.addDays(D, 10)]);
     } finally { wbsData = rows; rebuildAll(); }
     if (JSON.stringify(out2) !== JSON.stringify([[1, true, "none"], ["", 0, 0, true], [0, false, 0], [0, false], true, [true, true, 100, true]])) return out2;
+  });
+  await T("the plan → actual preview counts without filling or telling; ⚡ on a Task without dates or not behind says so", async () => {
+    const t = leaf(), was = cp(t), said = [], toast = window.showToast, ask = window.openConfirmDialog, D = projectConfig.reportDate; let asked = 0;
+    window.showToast = m => { said.push(String(m)); }; window.openConfirmDialog = () => { asked++; };
+    try {
+      Object.assign(t, { pStart: DayUtil.addDays(D, -9), pEnd: DayUtil.addDays(D, -1), aProg: 0, aStart: "", aEnd: "" }); rebuildAll(); said.length = 0;
+      fillActualFromPlan(); await wait(60); const a = [asked, said.filter(m => m.includes("기준일")).length, t.aProg, t.aStart]; said.length = 0;
+      t.aProg = 100; t.aStart = t.pStart; t.aEnd = t.pEnd; rebuildAll(); fillRowActualFromPlan(wbsData.indexOf(t)); t.pEnd = ""; t.aProg = 10; t.aEnd = ""; rebuildAll(); fillRowActualFromPlan(wbsData.indexOf(t));
+      const r = a.concat(said.filter(m => m.includes("바뀐 것이 없습니다")).length, said.filter(m => m.includes("계획 일정이 없어")).length, t.aProg); if (JSON.stringify(r) !== JSON.stringify([1, 0, 0, "", 1, 1, 10])) return r;
+    } finally { window.showToast = toast; window.openConfirmDialog = ask; Object.keys(t).forEach(k => delete t[k]); Object.assign(t, was); rebuildAll(); }
+  });
+  await T("a Task without dates has no Gantt bar, weight sum, weight warning or predecessor warning; a done Task without a finish date is done up to the 기준일 in the Gantt", () => {
+    const rows = cp(wbsData), D = projectConfig.reportDate;
+    try {
+      const P = wbsData.find(x => x.level > 1 && WBSEngine.tasksOf(wbsData).filter(t => t.isLeaf && String(t.id).startsWith(x.id + ".")).length > 2), kids = wbsData.filter(t => t.isLeaf && String(t.id).startsWith(P.id + ".")), t = kids[0];
+      t.pEnd = ""; t.weightScore = 99; t.pred = kids[1].id; rebuildAll(); gantt();
+      const r = [WBSEngine.scoreIssues(wbsData).has(t), WBSEngine.predWarnings(wbsData).has(t)], s = Object.assign({}, kids[1], { aStart: DayUtil.addDays(D, -5), aEnd: "", aProg: 100 }), span = GanttRenderer.actualSpan(s, D);
+      const w = P._sumWeight; if (w !== undefined && w > 99) r.push("sum " + w);
+      if (JSON.stringify(r.concat(span)) !== JSON.stringify([false, false, DayUtil.addDays(D, -5), D, true])) return r.concat(span);
+    } finally { wbsData = rows; rebuildAll(); }
+  });
+  await T("the last phase of a subsystem cannot be set to weight 0; 「일정 없음」 counts a phase once and its button shows exactly those rows", () => {
+    const rows = cp(wbsData);
+    try {
+      const sys = subsystemsMeta.map(s => s.name).find(n => wbsData.filter(t => t.system === n && t.level === 2).length > 1 && WBSEngine.phasesOfSystem(n).length), ph = () => wbsData.filter(t => t.system === sys && t.level === 2), n = ph().length;
+      for (let i = 0; i < n; i++) WbsWeight.setPhase(wbsData.indexOf(ph()[i]), "0");
+      const left = ph().filter(t => WBSEngine.manualWOf(t) > 0).length, off = ph().find(t => WBSEngine.manualWOf(t) === 0), on = ph().find(t => WBSEngine.manualWOf(t) > 0), of = p => wbsData.filter(t => t.isLeaf && String(t.id).startsWith(p.id + "."));
+      const n0 = WBSEngine.noPlanRows(wbsData).length; of(off).forEach(t => { t.pEnd = ""; }); rebuildAll(); const n1 = WBSEngine.noPlanRows(wbsData).length;   // 하지 않는 단계 아래는 세지 않음
+      of(on).forEach(t => { t.pEnd = ""; }); rebuildAll(); const list = WBSEngine.noPlanRows(wbsData), k = of(on).length;
+      GShell.go("tab-wbs"); renderWbsTable(); document.getElementById("wbsNoPlanErrChip").click(); const shown = WbsVirtual.items.filter(x => x.row.isLeaf).length; WbsStatusChips.set("ALL");
+      const r = [left, n1 - n0, list.length - n0, shown]; if (JSON.stringify(r) !== JSON.stringify([1, 0, k, list.filter(t => t.isLeaf).length])) return [r, k, n0];
+    } finally { wbsData = rows; rebuildAll(); }
   });
   await T("the PPT S-curve is the screen's S-curve — saved reports do not bend it", () => {
     const wk = WeeklyReportManager.findWeekForDate(projectConfig.reportDate), keepR = weeklyReportsData, c = ExecDeck.collect(wk.weekNum), a = ExecDeck.scurve(c), ends = ExecDeck._weekEnds(a.weeks);

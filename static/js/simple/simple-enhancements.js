@@ -190,14 +190,15 @@ var SimpleEnhancements = {
   // 화면마다의 장표: { title, sum(한 줄 요약), cols: [머리글, 폭 비율, 정렬], rows }
   SLIDE_TABLES: {   // i18n-ok: PPT 파일에 들어가는 글
     dashboard() {
-      const m = ReportExporter._collectMetrics(), gap = v => `${v > 0 ? "+" : ""}${Metrics.f1(v)}%p`;
+      const m = ReportExporter._collectMetrics(), gap = v => `${v > 0 ? "+" : ""}${Metrics.f1(v)}%p`, off = WeekView.unconfirmed(DayUtil.rep()), t = WeekView.tmpText(off);
       return {
-        title: "공정 S-커브 · 서브시스템별 종합 진척 요약",
-        sum: `계획 진척 ${Metrics.f1(m.totalPlan)}%  ·  실적 진척 ${Metrics.f1(m.totalActual)}%  ·  달성률 ${Metrics.rateText(m.achieveRate)}  ·  지연 Task ${WeeklyExport.delayedCount(m)}건`,
+        title: "공정 S-커브 · 서브시스템별 종합 진척 요약", note: WeekView.footText(off),
+        sum: `계획 진척 ${Metrics.f1(m.totalPlan)}%  ·  실적 진척 ${Metrics.f1(m.totalActual)}%${t ? ` (${t})` : ""}  ·  달성률 ${Metrics.rateText(m.achieveRate)}  ·  지연 Task ${WeeklyExport.delayedCount(m)}건`,
         cols: [["서브시스템", 2.4], ["Task 수", 1.4], ["계획 진척", 1.6], ["실적 진척", 1.6], ["진척 편차", 1.6], ["달성률", 1.6], ["지연 Task", 1.4]],
         rows: m.subsystemRows.map(r => {
           const { gap: g, rate, late } = WBSEngine.rowProgress(r);
-          return [{ text: r[1], bold: true }, `${r[5]}건`, r[6], r[7], gap(g), { text: Metrics.rateText(rate), rate }, { text: `${late}건`, bad: late > 0 }];
+          const mute = WeekView.isOff(off, r[1]);
+          return [{ text: r[1], bold: true, mute }, `${r[5]}건`, { text: r[6], mute }, { text: r[7], mute }, { text: gap(g), mute }, { text: Metrics.rateText(rate), rate, mute }, { text: `${late}건`, bad: late > 0 }];
         })
       };
     },

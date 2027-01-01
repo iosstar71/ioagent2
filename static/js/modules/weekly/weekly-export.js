@@ -104,7 +104,30 @@ var WeeklyExport = {
     };
   },
   // 지난 주차는 그 주에 등록한 실적으로 (WeekView.asOf)
-  takeSnapshot(rep) { return WeekView.asOf(rep.endDate, () => this._snapshot(rep)); },
+  takeSnapshot(rep) { return WeekView.asOf(rep.endDate, () => { const s = this._snapshot(rep); return Object.assign(s, { curves: this._curves(rep, s) }); }); },
+  // 작성 완료한 시점의 S-커브 (전체 · 보고 범위의 서브시스템마다 계획 · 실적) — 나중에 일정 · 실적 · 가중치를 바꿔도 그때의 곡선 그대로
+  _curves(rep, s) {
+    const weeks = WeeklyReportManager.getAllWeeks(), at = weeks.findIndex(w => w.endDate === rep.endDate), sc = { weeks: weeks.map(w => w.weekNum), last: at >= 0 ? at : weeks.length - 1 };
+    const one = (sys, now) => { const c = ExecDeck.sysCurve(sc, sys, now.plan, now.actual, s.reportDate); return { p: this._pack(c.plan), a: this._pack(c.actual.slice(0, sc.last + 1)), e: c.estTo }; };
+    const rows = s.metrics.subsystemRows || [], sys = {};
+    WeekView.systemsOf(rep).forEach(n => { sys[n] = one(n, WBSEngine.rowProgress(rows.find(r => r[1] === n) || [])); });
+    return { from: (weeks[0] || {}).startDate || "", n: weeks.length, last: sc.last, all: one("", WBSEngine.totalProgress(s.metrics)), sys };
+  },
+  // 곡선 줄이기: 앞의 0 은 개수로, 뒤에 이어지는 같은 값은 하나로 (2년 × 서브시스템 수만큼 저장되므로)
+  _pack(list) {
+    const v = list.map(x => Math.round(x * 100) / 100), i = v.findIndex(x => x !== 0);
+    if (i < 0) return { z: v.length, v: [] };
+    const out = v.slice(i);
+    while (out.length > 1 && out[out.length - 1] === out[out.length - 2]) out.pop();
+    return { z: i, v: out };
+  },
+  _unpack(x, n) { return Array.from({ length: n }, (_, i) => (i < x.z || !x.v.length ? 0 : x.v[Math.min(i - x.z, x.v.length - 1)])); },
+  // 작성 완료본에 저장된 곡선 → { from, last, plan, actual, estTo } (없으면 null). 0.12.0 전에 작성 완료한 보고서는 전체 계획선만 있음 (actual 없음)
+  savedCurve(d, sys) {
+    const c = d && d.curves, all = !sys || sys === "ALL", x = c && (all ? c.all : c.sys[sys]);
+    if (x) return { from: c.from, last: c.last, plan: this._unpack(x.p, c.n), actual: this._unpack(x.a, c.last + 1).concat(Array(c.n - c.last - 1).fill(null)), estTo: x.e };
+    return d && !d.live && all && (d.planCurve || []).length ? { from: "", last: -1, plan: d.planCurve.map(w => w.p), actual: null, estTo: -1 } : null;
+  },
   _snapshot(rep) {
     return {
       takenAt: DayUtil.stamp(),
@@ -139,6 +162,7 @@ var WeeklyExport = {
   // 지연 Task 건수 (최하위 Task) — 서브시스템별 진척의 지연 합. sys 를 주면 그 서브시스템만
   delayedCount(m, sys) { return ((m && m.subsystemRows) || []).filter(r => !sys || r[1] === sys).reduce((a, r) => a + (parseInt(r[9], 10) || 0), 0); },
   // 보고서에 쓸 자료: 작성 완료본은 저장된 snapshot, 아니면 지금 자료(live)
+  //  unconfirmed: 실적을 확정하지 않은 서브시스템 (작성 완료본은 확정한 숫자라 없음) — 잠정 · 회색 표시와 안내 한 줄에 씀
   //  작성 완료본의 요구사항 · VOC 목록은 그 시각(takenAt) 기준으로 변경 이력에서 다시 만듦 (예전 스냅샷은 목록을 그대로 가짐)
   data(rep) {
     if (rep && rep.snapshot) {
@@ -146,8 +170,8 @@ var WeeklyExport = {
       // 목록을 그대로 가진 예전 스냅샷은 그 요구사항 · VOC 를, 나머지는 그 시각으로 되돌린 것을
       return Object.assign({ live: false, rateRule: Metrics.rateRule(null) }, this._listsAt(s.takenAt), s);
     }
-    const cur = this.takeSnapshot(rep || {});
-    return Object.assign({ live: true }, cur, this._listsAt("9999"));
+    const r = rep || {}, cur = WeekView.asOf(r.endDate, () => this._snapshot(r));
+    return Object.assign({ live: true, unconfirmed: WeekView.unconfirmed(r.endDate, WeekView.systemsOf(r)) }, cur, this._listsAt("9999"));
   },
 
   // ---------------------------------------------------------------------------
@@ -179,12 +203,13 @@ var WeeklyExport = {
         ["프로젝트", projName], ["보고 주차", rep.weekLabel || ""],
         ["금주 기간", `${rep.startDate || ""} ~ ${rep.endDate || ""}`], ["차주 기간", `${rep.nextStartDate || ""} ~ ${rep.nextEndDate || ""}`],
         ["보고 범위", scopeLabel], ["공정 기준일", d.reportDate || ""],
-        ["종합 계획", pct(m.totalPlan)], ["종합 실적", pct(m.totalActual)], ["계산 방식", `서브시스템별 진척률 × 서브시스템 가중치${(m.subsystemRows || []).some(r => r[4] === "제외") ? " (PMO 제외)" : ""}`],
+        ["종합 계획", pct(m.totalPlan)], ["종합 실적", pct(m.totalActual) + (d.unconfirmed && d.unconfirmed.list.length ? " (잠정)" : "")], ["계산 방식", `서브시스템별 진척률 × 서브시스템 가중치${(m.subsystemRows || []).some(r => r[4] === "제외") ? " (PMO 제외)" : ""}`],
         ["달성률", rate(m.totalPlan, m.totalActual)], ["지연 Task", `${this.delayedCount(m, sc.scope === "SYS" ? sc.value : "")}건`]].concat(d.baseline && d.baseline.has ? [["기준선 대비", BaselineUI.sumText(d.baseline)]] : []),
-      tables: [T("서브시스템별 공정 진척", ["도메인", "서브시스템", "SDLC 유형", "담당 PM", "가중치", "Task 수", "계획", "실적", "달성률", "지연"],
+      note: WeekView.footText(d.unconfirmed),
+      tables: [Object.assign(T("서브시스템별 공정 진척", ["도메인", "서브시스템", "SDLC 유형", "담당 PM", "가중치", "Task 수", "계획", "실적", "달성률", "지연"],
         [11, 13, 15, 12, 8, 8, 8, 8, 9, 8],
         subRows.map(r => [r[0], r[1], r[2], r[3], isNaN(r[4]) ? r[4] : `${r[4]}%`, String(r[5]), pct(r[6]), pct(r[7]), rate(r[6], r[7]), `${r[9]}건`]),
-        r => `[${r[1]}] 가중치 ${r[4]} · 계획 ${r[6]} · 실적 ${r[7]} · 달성률 ${r[8]} · 지연 ${r[9]} (${r[0]}, PM ${r[3]})`)]
+        r => `[${r[1]}] 가중치 ${r[4]} · 계획 ${r[6]} · 실적 ${r[7]} · 달성률 ${r[8]} · 지연 ${r[9]} (${r[0]}, PM ${r[3]})`), { mute: r => WeekView.isOff(d.unconfirmed, r[1]) })]
     };
     // 2·3. 금주 실적 / 차주 계획
     const taskRow = (t, cur) => cur
@@ -320,9 +345,10 @@ var WeeklyExport = {
         push([`【${t.title}】`], 3, 22, true);
         push(t.headers, 1, 22);
         if (!t.rows.length) push([t.empty], 2, 20, true);
-        t.rows.forEach(r => push(r, 2, 20));
+        t.rows.forEach(r => push(r, t.mute && t.mute(r) ? 10 : 2, 20));
         push([], 0, 8);
       });
+      if (sec.note) push([sec.note], 10, 20, true);
       const widths = (sec.tables && sec.tables[0] && sec.tables[0].widths) || [18, 30, 18, 30];
       const infoW = sec.info ? [16, 40, 16, 40] : [];
       const colWidths = Array.from({ length: width }, (_, i) => Math.max(widths[i] || 12, infoW[i] || 0));
@@ -345,6 +371,7 @@ var WeeklyExport = {
     const para = (inner, o = {}) => `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ""}${o.keep ? "<w:keepNext/>" : ""}<w:spacing w:before="${o.before === undefined ? 40 : o.before}" w:after="${o.after === undefined ? 60 : o.after}"/>${o.jc ? `<w:jc w:val="${o.jc}"/>` : ""}</w:pPr>${inner}</w:p>`;
     // A4 세로 + Word 여백 「좁게」(사방 1.27cm = 720 twip) — 본문 폭 TW = 11906 - 720 × 2
     const PAGE_W = 11906, PAGE_H = 16838, MARGIN = 720, TW = PAGE_W - MARGIN * 2;
+    const MUTE = "6B7280";   // 실적을 확정하지 않은 서브시스템의 글자
     const table = t => {
       // 칸 폭: 짧은 칸(숫자·상태·ID)은 글자가 세로로 쪼개지지 않을 만큼 최소 폭을 주고, 나머지는 긴 글 칸이 나눠 가짐
       const MIN = { "계획": 760, "실적": 760, "달성률": 860, "지연": 760, "Task 수": 820, "전체": 760, "진행": 760, "완료": 760, "보류": 760, "완료율": 860,
@@ -362,12 +389,12 @@ var WeeklyExport = {
         flexIdx.forEach(i => { ws[i] = Math.max(700, Math.round(ws[i] - over * ws[i] / flexSum)); });
       }
       const tsz = (pal.fontSize - 1) * 2;
-      const cell = (text, w, head) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${head ? `<w:shd w:val="clear" w:color="auto" w:fill="${H}"/>` : ""}<w:tcMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tcMar></w:tcPr>${para(run(text, head ? { b: true, color: HT, sz: tsz } : { sz: tsz }), { jc: head ? "center" : "", before: 20, after: 20 })}</w:tc>`;
+      const cell = (text, w, head, mute) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${head ? `<w:shd w:val="clear" w:color="auto" w:fill="${H}"/>` : ""}<w:tcMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tcMar></w:tcPr>${para(run(text, head ? { b: true, color: HT, sz: tsz } : { sz: tsz, color: mute ? MUTE : "" }), { jc: head ? "center" : "", before: 20, after: 20 })}</w:tc>`;
       const rows = t.rows.length ? t.rows : [[t.empty].concat(t.headers.slice(1).map(() => ""))];
       const border = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="${B}"/>`).join("")}</w:tblBorders>`;
       return `<w:tbl><w:tblPr><w:tblW w:w="${ws.reduce((a, b) => a + b, 0)}" w:type="dxa"/>${border}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${ws.map(w => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>` +
         `<w:tr><w:trPr><w:tblHeader/></w:trPr>${t.headers.map((h, i) => cell(h, ws[i], true)).join("")}</w:tr>` +
-        rows.map(r => `<w:tr>${t.headers.map((_, i) => cell(r[i] === undefined ? "" : r[i], ws[i], false)).join("")}</w:tr>`).join("") + `</w:tbl>`;
+        rows.map(r => `<w:tr>${t.headers.map((_, i) => cell(r[i] === undefined ? "" : r[i], ws[i], false, !!t.mute && t.rows.length > 0 && t.mute(r))).join("")}</w:tr>`).join("") + `</w:tbl>`;
     };
     const body = [], images = [];
     // 그림(PNG data URL) — 본문 폭에 맞춰 줄임. 1px = 9525 EMU, 본문 폭 TW(twip) = TW * 635 EMU
@@ -384,7 +411,7 @@ var WeeklyExport = {
     body.push(para(run(`${model.weekLabel} · ${model.scopeLabel}`, { b: true, sz: (pal.fontSize + 3) * 2, color: C }), { jc: "center", before: 0, after: 40 }));
     body.push(para(run(`문서 번호 ${model.docNo}  |  작성자 ${model.author || "-"}  |  ${model.basis}`, { color: "475569" }), { jc: "center", before: 0, after: 200 }));
     model.sections.forEach(sec => {
-      body.push(para(run(sec.title, { b: true, sz: (pal.fontSize + 4) * 2, color: C }), { style: "Heading1", before: 240, after: 100 }));
+      body.push(para(run(sec.title, { b: true, sz: (pal.fontSize + 4) * 2, color: sec.mute ? MUTE : C }), { style: "Heading1", before: 240, after: 100 }));
       if (sec.info) {
         {
           const rows = [];
@@ -393,7 +420,7 @@ var WeeklyExport = {
             rows.push([a[0], a[1], b[0], b[1]]);
           }
           const lab = Math.round(TW * 0.16), ws = [lab, Math.round(TW / 2) - lab, lab, TW - Math.round(TW / 2) - lab];
-          const cell = (text, w, label) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${label ? `<w:shd w:val="clear" w:color="auto" w:fill="${SUB}"/>` : ""}</w:tcPr>${para(run(text, label ? { b: true, color: C } : {}), { before: 30, after: 30 })}</w:tc>`;
+          const cell = (text, w, label) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${label ? `<w:shd w:val="clear" w:color="auto" w:fill="${SUB}"/>` : ""}</w:tcPr>${para(run(text, label ? { b: true, color: C } : { color: sec.mute ? MUTE : "" }), { before: 30, after: 30 })}</w:tc>`;
           const border = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="${B}"/>`).join("")}</w:tblBorders>`;
           body.push(`<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/>${border}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${ws.map(w => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>` +
             rows.map(r => `<w:tr>${r.map((v, i) => cell(v, ws[i], i % 2 === 0)).join("")}</w:tr>`).join("") + `</w:tbl>`);
@@ -416,6 +443,7 @@ var WeeklyExport = {
         body.push(para(run(`□ ${t.title}`, { b: true, sz: (pal.fontSize + 1) * 2, color: C }), { keep: true, before: 140, after: 60 }));
         body.push(table(t));
       });
+      if (sec.note) body.push(para(run(sec.note, { color: MUTE }), { before: 60, after: 60 }));
     });
     const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join("")}

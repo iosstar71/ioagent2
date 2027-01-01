@@ -6,8 +6,9 @@
 //    저장 · 비교 · 내보내기는 DataRegistry.get("wbsData") → live() 가 지금 값으로 돌려 줌
 //  - 화면에서 고친 값은 어느 길(표 · 패널 · 붙여넣기 · 채우기)로 고쳤든 capture() 가 찾아 그 주의 기록(actualsData)에 적음.
 //    그 뒤 주에 따로 등록한 값이 없으면 지금 실적도 같은 값 (뒤 주는 앞 주 값을 이어 받으므로)
+//  - 확정한 주(사람이 누른 [실적 확정])의 실적은 잠김 — 지난 주는 capture(), 이번 주는 _guard() 가 저장본 값으로 되돌림. 고치려면 확정 취소
 //  - 기록을 시작하기 전 주는 바꾸지 않음 (기록이 없어 지금까지처럼 지금 실적)
-//  규칙(기록 모양 · 그 주의 값)은 common/calc/week-actual.js, 등록 순서 · 알림은 modules/wbs/week-register.js
+//  규칙(기록 모양 · 그 주의 값)은 common/calc/week-actual.js, 확정 창은 modules/wbs/week-confirm.js, 등록 순서 · 알림은 week-register.js
 // =============================================================================
 var WeekView = {
   _on: "",
@@ -34,6 +35,7 @@ var WeekView = {
   sync() {
     WBSEngine.clearRefs();
     const w = this.week();
+    if (!this._on) this._guard();
     if (!w && !this._on) return;
     this.capture();
     const refs = WbsRef.rows, all = this._stale;   // 기록을 새로 받았으면 넣은 값도 새로
@@ -65,13 +67,15 @@ var WeekView = {
       const index = WeekActual.index(this.rows());
       const edits = WeekActual.leaves(wbsData).filter(({ t, chain }) => t._ov && (WeekActual.num(t.aProg) !== WeekActual.at(index, chain, this._on) || (t.aStart || "") !== t._ov.s || (t.aEnd || "") !== t._ov.e));
       if (!edits.length) return;
-      let denied = 0;
+      let denied = 0, closed = 0;
       edits.forEach(({ t, chain }) => {
         const was = WeekActual.at(index, chain, this._on);
-        if (this.canRegister(String(t.system || ""))) this._register(t, chain[0], index, was);
-        else { denied++; t.aProg = was; t.aStart = t._ov.s; t.aEnd = t._ov.e; }
+        const sys = String(t.system || ""), lock = this.confirmed(sys, this._on);
+        if (!lock && this.canRegister(sys)) this._register(t, chain[0], index, was);
+        else { if (lock) closed++; else denied++; t.aProg = was; t.aStart = t._ov.s; t.aEnd = t._ov.e; }
       });
       if (denied) showToast(I18N.t("⚠️ 지난 주차 실적은 PM · 담당 PL 만 등록할 수 있습니다. 이번 주 실적은 기준일을 이번 주로 바꾼 뒤 입력해 주세요."), "warning");
+      if (closed) this.closedNotice(closed);
       Partition.touch();
     } finally { this._busy = false; }
   },
@@ -81,7 +85,6 @@ var WeekView = {
     if (a !== was) {
       const row = this.rowFor(String(t.system || ""), o.w);
       row.v = Object.assign({}, row.v, { [uid]: a });
-      row.done = true;
       if (!later) o.live.a = a;
     }
     if (s !== o.s && (s || !later)) o.live.s = s;
@@ -130,30 +133,103 @@ var WeekView = {
     WBSEngine.rollup(wbsData);
   },
 
-  // ---- 등록하지 않은 주 ----
-  // 오늘(이 PC 의 날짜) 전에 끝난 주 가운데 실적을 등록하지 않은 서브시스템 → [{ week, no, systems }] (오래된 주부터).
-  //  그 주에 할 일이 없던(모두 끝났거나 아직 시작 전) 서브시스템은 뺌
+  // ---- 실적 확정 ----
+  // 그날(없으면 기준일)이 든 주 — 이번 주까지, 기록을 시작하기 전 주면 "" (확정을 따지지 않음)
+  target(iso) { const d = iso || DayUtil.rep(), now = this.thisWeek(); return this.weekEnd(d) >= now ? now : this.pastWeek(d); },
+  through(sys) { return WeekActual.through(this.rows().filter(r => r.system === sys)); },
+  confirmed(sys, week) { return !!week && WeekActual.covers(this.through(sys), week); },
+  // 지금 화면의 실적이 잠겼나 (지난 주를 보는 중이면 그 주, 아니면 이번 주)
+  locked(sys) { return this.confirmed(String(sys || ""), this.week() || this.thisWeek()); },
+  // 그 주에 확정할 실적이 있는 서브시스템 가운데 확정하지 않은 것 → { week, total, list(가중치가 큰 순) }
+  unconfirmed(iso, systems) {
+    const names = systems || getAllSubsystemNames(), week = this.target(iso);
+    return { week, total: names.length, list: week ? this._left(names, week, this._ctx()) : [] };
+  },
+  _ctx() { return { begun: this.starts(), index: WeekActual.index(this.rows()), tasks: WeekActual.leaves(wbsData).concat(WeekActual.leaves(WbsRef.rows)) }; },
+  _left(names, week, { begun, index, tasks }) {
+    const now = week === this.thisWeek(), prev = DayUtil.addDays(week, -7), need = new Set(), rest = new Set(names.filter(s => (begun[s] ? begun[s] <= week : now) && !this.confirmed(s, week)));
+    tasks.forEach(({ t, chain }) => {
+      const s = String(t.system || "");
+      if (!rest.has(s) || need.has(s) || !WBSEngine.planned(t)) return;
+      // 그 주에 할 일이 있었나: 앞 주까지 끝나지 않았고, 시작했거나 시작할 때가 됨 (앞 주 기록이 없으면 그 주의 값으로)
+      const a = begun[s] ? WeekActual.at(index, chain, week) : WeekActual.num(t.aProg), was = begun[s] && begun[s] < week ? WeekActual.at(index, chain, prev) : a;
+      if (was < 100 && (a > 0 || t.pStart <= week)) need.add(s);
+    });
+    return names.filter(s => need.has(s)).sort((x, y) => WBSEngine.sysWeight(y) - WBSEngine.sysWeight(x));
+  },
+  // 확정하지 않은 서브시스템인가 — u 는 unconfirmed() 의 결과 (작성 완료한 보고서는 확정한 숫자라 u 가 없음)
+  isOff(u, sys) { return !!u && u.list.includes(sys); },
+  _names({ list }) { return list.length > 1 ? I18N.tf("{s} 외 {n}개", { s: list[0], n: list.length - 1 }) : list[0]; },
+  // 화면의 한 줄 안내 · 보고서 표 아래의 한 줄 (모두 확정했으면 "")
+  noticeText(u) {
+    return !u || !u.list.length ? "" : I18N.tf(u.week === this.thisWeek() ? "금주 실적 미확정: {s} (전체 {t}개 중 {n}개)" : "{d} 주차 실적 미확정: {s} (전체 {t}개 중 {n}개)", { s: this._names(u), t: u.total, n: u.list.length, d: u.week });
+  },
+  footText(u) {
+    return !u || !u.list.length ? "" : I18N.tf("※ 회색은 금주 실적 미확정 서브시스템입니다. ({s} / 전체 {t}개 중 {n}개)", { s: this._names(u), t: u.total, n: u.list.length });
+  },
+  // 화면의 안내 한 줄 (누르면 확정 창) · 회색 글자 클래스
+  lineHtml(u) { const t = this.noticeText(u); return t ? `<button type="button" class="uc-line" data-click="WeekConfirm.open" title="${escapeAttr(I18N.t("누르면 확정하지 않은 서브시스템을 봅니다"))}"><span data-i18n-skip>${escapeHtml(t)}</span></button>` : ""; },
+  cls(u, sys) { return this.isOff(u, sys) ? " uc" : ""; },
+  tmpTag(u) { const t = this.tmpText(u); return t ? ` <span class="uc-tag">${escapeHtml(t)}</span>` : ""; },
+  tmpText(u) { return u && u.list.length ? I18N.t("잠정") : ""; },
+
+  // 확정 · 확정 취소 (저장까지) — week 까지의 확정하지 않은 주가 함께 확정되고, 취소하면 week 뒤의 확정도 함께 취소됨 (주는 앞에서부터 이어짐)
+  async confirm(systems, week) {
+    this.capture();
+    const begun = this.starts(), who = AuthManager.getCurrentUser(), by = who.name || who.empNo || "", now = DayUtil.stamp(), fresh = systems.filter(s => !begun[s]);
+    return this._write(() => {
+      if (fresh.length) actualsData = WeekActual.record({ wbs: this.live(), rows: this.rows(), systems: fresh, week, now, who: by }).rows;
+      systems.forEach(s => Object.assign(this.rowFor(s, week), { confirmAt: now, confirmBy: by }));
+    });
+  },
+  async unconfirm(systems, week) {
+    return this._write(() => this.rows().filter(r => systems.includes(r.system) && r.confirmAt && WeekActual.covers(r.week, week)).forEach(r => Object.assign(r, { confirmAt: "", confirmBy: "" })));
+  },
+  async _write(change) {
+    while (SyncManager._busy) await new Promise(r => setTimeout(r, 50));   // 앞의 저장이 끝난 뒤
+    const was = DataRegistry.clone(this.rows());
+    change();
+    Partition.touch();
+    const r = await SyncManager.save(["wbsData", "actualsData"], { notify: false });
+    if (!r.ok && !r.nothing) { actualsData = was; Partition.touch(); }   // 저장하지 못했으면 확정하지 않은 것
+    rebuildAll();
+    return r;
+  },
+  // 이번 주를 확정한(저장된) 서브시스템: 어느 길로 고쳤든 실적은 저장본 값으로 (서버 역할도 같은 규칙 — WeekActual.keep)
+  _guard() {
+    if (!SyncManager.baseReady()) return;   // 여는 중 — 고친 것이 없고, 여기서 기준본을 읽으면 프로그램이 채운 기본값이 「저장 안 한 변경」이 됨
+    const done = SyncManager.baselineVal.actualsData, was = SyncManager.baselineVal.wbsData, now = this.thisWeek();
+    if (!done || !was) return;
+    let n = 0;
+    done.forEach((rows, sys) => {
+      if (!Array.isArray(rows) || !WeekActual.covers(WeekActual.through(rows), now)) return;
+      WeekActual.changed(wbsData.filter(t => t && t.system === sys), was.get(sys)).forEach(([t, old]) => { WeekActual.ACTUAL.forEach(f => { t[f] = old[f]; }); n++; });
+    });
+    if (n) this.closedNotice(n);
+  },
+  closedNotice(n) { showToast(I18N.tf("🔒 확정한 실적 {n}건은 바뀌지 않습니다. 고치려면 먼저 [실적 확정] 창에서 확정을 취소하세요.", { n }), "warning"); },
+
+  // ---- 확정하지 않은 지난 주 ----
+  // 오늘(이 PC 의 날짜) 전에 끝난 주 가운데 실적을 확정하지 않은 서브시스템 → [{ week, no, systems }] (오래된 주부터)
   missing() {
-    const begun = this.starts(), rows = this.rows();
-    if (!rows.length) return [];
-    const now = this.thisWeek(), index = WeekActual.index(rows), names = getAllSubsystemNames().filter(s => begun[s]);
-    const tasks = WeekActual.leaves(wbsData).concat(WeekActual.leaves(WbsRef.rows)), out = [];
-    WeeklyReportManager.getAllWeeks().filter(x => x.endDate < now).forEach(x => {
-      const systems = names.filter(s => begun[s] <= x.endDate && !(WeekActual.rowOf(rows, s, x.endDate) || {}).done
-        && tasks.some(({ t, chain }) => t.system === s && this._active(t, WeekActual.at(index, chain, x.endDate), x.endDate)));
+    const names = getAllSubsystemNames(), now = this.thisWeek(), out = [];
+    if (!this.rows().length) return out;
+    const ctx = this._ctx(), first = this._first();
+    WeeklyReportManager.getAllWeeks().filter(x => x.endDate < now && x.endDate >= first).forEach(x => {
+      const systems = this._left(names, x.endDate, ctx).sort((a, b) => names.indexOf(a) - names.indexOf(b));
       if (systems.length) out.push({ week: x.endDate, no: x.weekNum, systems });
     });
     return out;
   },
-  _active(t, a, week) { return WBSEngine.planned(t) && a < 100 && (a > 0 || t.pStart <= week); },
 
   // ---- 작성 완료 뒤 실적이 바뀐 주간보고 ----
-  // 이 보고서의 숫자를 바꾼 등록 (지난 주 실적을 작성 완료보다 나중에 등록) → 서브시스템 이름들
+  // 작성 완료보다 나중에 그 주까지의 실적이 바뀐 서브시스템 이름들
   changedAfter(rep) {
-    if (!rep || rep.status === "DRAFT" || !rep.updatedAt || !this.pastWeek(rep.endDate)) return [];
-    const since = s => DayUtil.norm((rep.numAt || {})[s] || rep.updatedAt), systems = this._systemsOf(rep), index = this._index();   // numAt: 숫자를 업데이트한 시각 (서브시스템마다 — 다른 PL 의 것은 그대로 남음)
-    return [...new Set(this.rows().filter(r => r._upd && r.week <= rep.endDate && systems.includes(r.system) && DayUtil.norm(r._upd) > since(r.system)
-      && String(r._upd).slice(0, 10) > r.week && Object.keys(r.v || {}).some(u => this._lastWeek(index.get(u), rep.endDate) === r.week)).map(r => r.system))];
+    if (!rep || rep.status === "DRAFT" || !rep.updatedAt) return [];
+    const since = DayUtil.norm(rep.updatedAt), systems = this.systemsOf(rep), index = this._index();
+    return [...new Set(this.rows().filter(r => r._upd && r.week <= rep.endDate && systems.includes(r.system) && DayUtil.norm(r._upd) > since
+      && (!r.base || String(r._upd).slice(0, 10) > r.week)   // 기록을 시작한 주의 첫 기록은 바뀐 것이 아님
+      && Object.keys(r.v || {}).some(u => this._lastWeek(index.get(u), rep.endDate) === r.week)).map(r => r.system))];
   },
   // 목록의 보고서마다 부르므로 기록이 그대로면 다시 만들지 않음
   _index() {
@@ -164,7 +240,7 @@ var WeekView = {
   _lastWeek(list, week) { return (list || []).reduce((a, [w]) => (w <= week ? w : a), ""); },
   // 업데이트한 시각: 마지막 등록보다 늦게 (서버와 PC 의 시계가 조금 달라도 다시 「변경됨」으로 보이지 않게)
   after(now) { return this.rows().reduce((a, r) => { const u = DayUtil.norm(r._upd); return u > a ? u : a; }, now); },
-  _systemsOf(rep) { const sc = WeeklyReportManager.reportScope(rep); return WeeklyReportManager.scopeSystems(sc.scope, sc.value); },
+  systemsOf(rep) { const sc = WeeklyReportManager.reportScope(rep); return WeeklyReportManager.scopeSystems(sc.scope, sc.value); },
   staleReports() { return (weeklyReportsData || []).filter(r => this.changedAfter(r).length); }
 };
 window.WeekView = WeekView;

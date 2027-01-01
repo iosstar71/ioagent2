@@ -21,7 +21,6 @@ from .permission import (
     normalize_role,
     own_rows,
     owns,
-    report_numbers,
     row_filter,
     row_visible,
     scope_view,
@@ -262,26 +261,38 @@ class SaveJob:
             kc.ok[part] = approvals.with_list(hit, stored, incoming)
             self._note_conflict(key, part, kc.base, kc.revs)
             return
-        numbers = self._report_numbers(key, part, incoming, stored)
-        if numbers:
-            kc.ok[part] = self_stamp(key, self.user, numbers, stored)
-            self._note_conflict(key, part, kc.base, kc.revs)
-            return
         if self._write_blocked(key, part, incoming, stored, kc.refused):
             return
         passed, incoming = self._apply_row_rules(kc, part, incoming, stored)
+        if passed:
+            incoming = self._keep_confirmed(key, part, incoming, stored)
         if not passed or same_rows(incoming, stored):   # 되돌리고 나니 바뀐 것이 없음 (순서만 다른 것도 같게)
             return
         self._note_conflict(key, part, kc.base, kc.revs)
         kc.ok[part] = self_stamp(key, self.user, incoming, stored)
 
-    def _report_numbers(self, key: str, part: str, incoming: Any, stored: Any) -> dict | None:
-        """실적을 나중에 등록한 PL: 자기가 쓸 수 없는 주간보고(종합 · 다른 서브시스템)는 숫자만 (본문째 읽어 저장본에 얹음)"""
-        if key != "weeklyReportsData" or not isinstance(incoming, dict) or not incoming.get("updateNote") \
-                or not isinstance(stored, dict) or can_write(self.user, key, part, stored):
-            return None
-        full = DatasetIo.with_bodies(self.cur, dkey(self.pid, key), [stored], [part])[0]
-        return report_numbers(self.user, incoming, full)
+    def _this_week(self) -> str:
+        """오늘이 든 주의 마지막 날 — 오늘 · 주차는 그 프로젝트의 시간대로 (화면 DayUtil 과 같음)"""
+        cfg = self._view("projectConfig")[0] or {}
+        today = now_dt(str(cfg.get("timezone") or "").strip()).date()
+        return week_actual.week_end(today, to_int(cfg.get("weekStartDay"), 1))
+
+    def _keep_confirmed(self, key: str, part: str, incoming: Any, stored: Any) -> Any:
+        """실적 확정: 확정한 주의 실적은 저장본 그대로 (저장본의 확정 기준 — 같은 저장에서 확정하면 이번 값까지 받음)"""
+        if not isinstance(incoming, list):
+            return incoming
+        if key == "actualsData":
+            return week_actual.guard(incoming, stored, (now_str(), self.user.get("name") or self.user["empNo"]))
+        if key != "wbsData":
+            return incoming
+        mine = self._view("actualsData")[0] or []
+        rows = [r for r in mine if isinstance(r, dict) and str(r.get("system") or "") == part]
+        if not week_actual.covers(week_actual.through(rows), self._this_week()):
+            return incoming
+        incoming, kept = week_actual.keep(incoming, stored)
+        if kept:
+            self.blocked.append(f"{key}[{part}] (확정한 실적 {kept}건은 그대로 둠)")
+        return incoming
 
     def _apply_row_rules(self, kc: KeyCheck, part: str, incoming: Any, stored: Any) -> tuple:
         """멤버 칸 · 행 단위 규칙 · 승인 → (저장해도 되는가, 받을 값)"""
@@ -370,6 +381,7 @@ class SaveJob:
                 self.blocked.append(f"{key}[{part}]")
                 continue
             rows, conflicts, refused = apply_patch(key, user, stored, items, now_str())
+            rows = self._keep_confirmed(key, part, rows, stored)
             self.row_conflicts += [dict(item, key=key, part=part) for item in conflicts]
             self.row_refused += [dict(item, key=key, part=part) for item in refused]
             if refused:
@@ -437,14 +449,13 @@ class SaveJob:
         if not changed:
             return
         cfg = self._view("projectConfig")[0] or {}
-        now = now_dt(str(cfg.get("timezone") or "").strip())   # 오늘 · 주차는 그 프로젝트의 시간대로 (화면 DayUtil 과 같음)
+        now = now_dt(str(cfg.get("timezone") or "").strip())
         rows, revs = self._view("actualsData")
         rows, touched = week_actual.record(
             self._view("wbsData")[0],
-            self.current["wbsData"][0],
             rows,
             list(changed),
-            week_actual.week_end(now.date(), to_int(cfg.get("weekStartDay"), 1)),
+            self._this_week(),
             (now.strftime("%Y-%m-%d %H:%M:%S"), self.user.get("name") or self.user["empNo"]),
         )
         if not touched:

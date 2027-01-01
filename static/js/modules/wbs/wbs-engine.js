@@ -324,7 +324,7 @@ const WBSEngine = {
   //  점수는 소요일수에 곱하는 값(보통 1)이라, 비율(%)이나 일수를 넣으면 진척률이 틀어짐
   //  돌려줌: Map(행 → [{ k, n }]) — allZero: 형제가 모두 0 (똑같이 나눔) · share: 상위 하나 아래의 합이 100 (비율로 보임) · days: 소요일수와 같은 값 (두 번 곱해짐) · bigScore: 그 서브시스템 가운데값의 n 배
   scoreIssues(data) {
-    const out = new Map(), rows = (data || []).filter(Boolean), leaf = t => t.isLeaf && (parseInt(t.level, 10) || 1) > 2;
+    const out = new Map(), rows = (data || []).filter(Boolean), leaf = t => t.isLeaf && (parseInt(t.level, 10) || 1) > 2 && this.planned(t);
     if (this.weightMode() === "MANUAL") return out;
     const add = (t, x) => { if (!out.has(t)) out.set(t, [x]); }, days = t => t._effDays || this.taskDays(t), bySys = new Map();
     const desc = this.descendants(rows);

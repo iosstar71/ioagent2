@@ -116,7 +116,7 @@ MilestoneDeck.BASE = {
     const els = head16("3. 종합 현황 대시보드 (Executive Summary)", km);
     const kpis = [
       ["전체 계획 진척률", `${Metrics.f1(c.totalPlan)}%`, `기준일 ${c.refDate}`, CLR.INK],
-      ["전체 실적 진척률", `${Metrics.f1(c.totalAct)}%`, `완료 ${c.taskN.done} / 진행 ${c.taskN.prog + c.taskN.late} / 총 ${c.taskN.total}`, CLR.BLUE],
+      ["전체 실적 진척률", `${Metrics.f1(c.totalAct)}%${WeekView.tmpText(c.unconfirmed) ? " (잠정)" : ""}`, `완료 ${c.taskN.done} / 진행 ${c.taskN.prog + c.taskN.late} / 총 ${c.taskN.total}`, CLR.BLUE],
       ["계획 대비 달성률", Metrics.rateText(c.totalRate), c.totalRate === null ? "계획 전" : totalLv === "ok" ? `정상 기준(${Metrics.rateRule(projectConfig).ok}%↑) 충족` : "만회 대책 필요", totalLv === "ok" ? CLR.OK_FG : totalLv === "warn" ? CLR.ORG : CLR.RED],
       ["핵심 지연 과업", `${c.allDelayed.length}건`, c.allDelayed.length ? "집중 만회 관리 대상" : "지연 과업 없음", c.allDelayed.length ? CLR.RED : CLR.OK_FG],
       ["미결 테스트 결함", `${c.allDefsOpen.length}건`, `전체 VOC ${c.vocs.length}건 관리`, c.allDefsOpen.length ? CLR.ORG : CLR.OK_FG]
@@ -155,12 +155,13 @@ MilestoneDeck.BASE = {
     els.push(T(gx, gy + gh + 0.22, gw, 0.18, [p(`─ 계획 공정률    ─ 실적 공정률 (기준일 ${Metrics.f1(c.totalAct)}%)${estTo >= 0 ? "    점선 = 주별 기록 전의 추정" : ""}`, 7.0, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
 
     // Right: Subsystem Integrated Matrix
+    MilestoneDeck._grayFoot(c, els);
     secHead(els, 6.40, 2.16, 6.58, "서브시스템별 진척 · 요구사항 · VOC · 결함 통합 현황", { badge: "전체 자동 집계" });
     const matRows = cut(c.subStats, 6, s => [
-      `${s.code} (${s.domain})`, s.weight, `${Metrics.f1(s.pProg)}%`, `${Metrics.f1(s.aProg)}%`, Metrics.rateText(s.rate), `${s.delayed.length}건`,
+      MilestoneDeck._gray(c, s.code, `${s.code} (${s.domain})`), s.weight, ...[`${Metrics.f1(s.pProg)}%`, `${Metrics.f1(s.aProg)}%`, Metrics.rateText(s.rate)].map(v => MilestoneDeck._gray(c, s.code, v)), `${s.delayed.length}건`,
       `${s.reqsDone}/${s.reqs.length}${s.crCnt ? `+CR${s.crCnt}` : ""}`, `VOC${s.vocs.length}/결${s.defsOpen}`, s.status
     ], "개 서브시스템");
-    matRows.push(["합계 / 전체", "100%", `${Metrics.f1(c.totalPlan)}%`, `${Metrics.f1(c.totalAct)}%`, Metrics.rateText(c.totalRate), `${c.allDelayed.length}건`,
+    matRows.push(["합계 / 전체", "100%", `${Metrics.f1(c.totalPlan)}%`, `${Metrics.f1(c.totalAct)}%${WeekView.tmpText(c.unconfirmed) ? "(잠정)" : ""}`, Metrics.rateText(c.totalRate), `${c.allDelayed.length}건`,
       `${c.reqN.done}/${c.reqN.total}`, `VOC${c.vocs.length}/결${c.allDefsOpen.length}`, { ok: "정상", warn: "주의", bad: "지연" }[totalLv]]);
     drawTable(els, 6.40, 2.44, 6.58, 3.32, ["서브시스템", "가중치", "계획", "실적", "달성률", "지연", "요건(완/전)", "VOC/결함", "상태"],
       matRows, [1.20, 0.55, 0.52, 0.52, 0.64, 0.52, 0.90, 1.05, 0.68], { size: 7.4, highlightCol: 8 });

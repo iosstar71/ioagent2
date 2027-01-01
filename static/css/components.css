@@ -1659,6 +1659,14 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 .wwt-total { margin-top: 8px; font-weight: 700; }
 .wwt-warn { color: var(--bad); }
 .wwt-foot { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+/* 실적을 확정하지 않은 서브시스템: 이름 · 진척 숫자는 회색, 전체 숫자 옆 「잠정」, 안내 한 줄 */
+.uc { color: var(--muted); }
+.uc-tag { display: inline-block; padding: 0 6px; border: 1px solid currentcolor; border-radius: 999px; font-size: var(--fs-2xs); font-weight: 700; vertical-align: middle; }
+.uc-line { display: block; width: 100%; margin-bottom: 12px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: var(--fs-sm); font-weight: 700; text-align: left; cursor: pointer; }
+.uc-foot { margin: 6px 0; font-size: var(--fs-xs); color: var(--muted); }
+.wc-scroll { max-height: 52vh; }
+button.wbs-err-chip { cursor: pointer; font-family: inherit; }
+button.wbs-err-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--rose-600); }
 .wwt-box > summary { cursor: pointer; }
 .wwt-box[open] > summary { margin-bottom: 8px; }
 .wwt-tools .wwt-row { padding: 6px 0; border-top: 1px solid var(--line); }

@@ -48,10 +48,10 @@ function renderWbsTable() {
   const hol = errRows.filter(t => WBSEngine.isHoliday(t.pStart, projectConfig.holidays) || WBSEngine.isHoliday(t.pEnd, projectConfig.holidays)).length;
   const out = (d) => WBSEngine.isDateOutOfRange(d, projectConfig.projectStartDate, projectConfig.projectEndDate);
   const dte = errRows.filter(t => isDateReversed(t.pStart, t.pEnd) || isDateReversed(t.aStart, t.aEnd) || out(t.pStart) || out(t.pEnd) || out(t.aStart) || out(t.aEnd)).length;
-  const noPlan = wbsData.filter(t => WBSEngine.noPlan(t) && inScopeSys(String(t.system || "").trim())).length, noEnd = errRows.filter(wbsNoEnd).length;
+  const noPlanSet = new Set(WBSEngine.noPlanRows(wbsData)), noPlan = [...noPlanSet].filter(t => inScopeSys(String(t.system || "").trim())).length, noEnd = errRows.filter(wbsNoEnd).length;
   /** @type {Array<[string, number, string]>} */ ([["wbsHolidayErrChip", hol, "휴일"], ["wbsDateErrChip", dte, "날짜"], ["wbsNoPlanErrChip", noPlan, "일정 없음"], ["wbsNoEndErrChip", noEnd, "종료일 없음"]]).forEach(([id, n, lbl]) => {
     const el = document.getElementById(id);
-    if (el) { el.hidden = !n; el.textContent = `${lbl} ${n}건`; }
+    if (el) { el.hidden = !n && stFilter !== lbl; el.textContent = `${lbl} ${n}건`; el.setAttribute("aria-pressed", String(stFilter === lbl)); }
   });
   const grp = document.getElementById("wbsErrGroup");
   if (grp) grp.hidden = !grp.querySelector(".wbs-err-chip:not([hidden])");
@@ -61,7 +61,8 @@ function renderWbsTable() {
   const fo = Permission.fieldOnly("wbsData"), me = Permission.user();
   const byId = fo ? RowRules.idMap(wbsData) : null;
   const own = fo ? new Set(wbsData.filter(t => t.isLeaf && Permission.fieldOnly("wbsData", t.system) && RowRules.ownsTask(t, wbsData, me, byId))) : null;
-  const ctx = { view, predWarn, depMarks, wWarn, maxLvl, fo, own };
+  const locked = new Set(scopeSystems.filter(s => WeekView.locked(s)));   // 실적을 확정한 서브시스템
+  const ctx = { view, predWarn, depMarks, wWarn, maxLvl, fo, own, locked, noPlanSet };
   const items = [];
   wbsData.forEach((row, idx) => {
     // 서브시스템 필터 및 레벨 접기 필터 적용 (해당 레벨 이하는 표시 안 함)
@@ -84,8 +85,9 @@ function renderWbsTable() {
 // WBS 표 한 줄 (전체를 그릴 때와 보이는 줄만 그릴 때 같은 함수)
 function wbsRowHtml(row, idx, ctx) {
     const html = wbsRowHtmlRaw(row, idx, ctx);
-    if (ctx.fo) return wbsLockRow(html, ctx.own.has(row) && !row._ov);
-    return Permission.canEditPlan(row) ? html : wbsLockRow(html, false);   // 담당 밖 서브시스템: 고쳐도 저장할 때 되돌아가므로 미리 잠금
+    if (ctx.fo) return wbsLockRow(html, ctx.own.has(row) && !row._ov && !ctx.locked.has(row.system));
+    if (Permission.canEditPlan(row)) return ctx.locked.has(row.system) ? wbsLockActual(html) : html;
+    return wbsLockRow(html, false);   // 담당 밖 서브시스템: 고쳐도 저장할 때 되돌아가므로 미리 잠금
 }
 // 허용 칸만 고치는 역할: 행의 입력칸 · 단추를 잠금 — 실적 칸(wbs-act)은 내 담당 Task 만 열어 둠
 function wbsLockRow(html, actOpen) {
@@ -96,6 +98,11 @@ function wbsLockRow(html, actOpen) {
     .replace(/<select\b/g, "<select disabled")
     .replace(/<button(?![^>]*\b(?:wbs-id-link|wbs-open-btn|lock-keep)\b)([^>]*)>/g, (m, a) => (actOpen && /\bwbs-fill-btn\b/.test(a)) || /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`)
     .replace(/<tr class="/, `<tr class="${actOpen ? "wbs-mine " : ""}`);
+}
+// 실적을 확정한 주: 실적 칸 · ⚡ 만 잠금 (계획 · 구조는 그대로 고침)
+function wbsLockActual(html) {
+  return html.replace(/<input(?=[^>]*\bwbs-act\b)(?![^>]*\breadonly\b)/g, '<input readonly')
+    .replace(/<button(?=[^>]*\bwbs-fill-btn\b)(?![^>]*\bdisabled\b)/g, "<button disabled");
 }
 // 실적은 100% 인데 실제 종료일이 빈 Task (완료한 주에 나타나지 않으므로 알림)
 function wbsNoEnd(t) { return !!t.isLeaf && WBSEngine.planned(t) && Metrics.taskDone(t) && !t.aEnd; }
@@ -113,7 +120,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
     const cls = [`wbs-row-lvl-${row.level}`, view && view.heads.has(row) ? "wbs-group-head" : "", `task-state-${status.code}`].filter(Boolean).join(" ");
 
     const pRev = isDateReversed(row.pStart, row.pEnd), aRev = isDateReversed(row.aStart, row.aEnd);
-    const isLeaf = row.isLeaf, planTip = wbsNoPlanTip(row), noEnd = wbsNoEnd(row);
+    const isLeaf = row.isLeaf, planTip = ctx.noPlanSet.has(row) || row.level === 2 ? wbsNoPlanTip(row) : "", noEnd = wbsNoEnd(row);
 
     const isStartHoliday = WBSEngine.isHoliday(row.pStart, projectConfig.holidays);
     const isEndHoliday = WBSEngine.isHoliday(row.pEnd, projectConfig.holidays);
@@ -226,10 +233,16 @@ function wbsRowHtmlRaw(row, idx, ctx) {
 var WbsStatusView = {
   PRED: "선행 지연",
   DEP: "외부 의존 주의",
+  NOPLAN: "일정 없음",
+  NOEND: "종료일 없음",
+  // 외부 의존에 걸린 Task 인가 (일정이 없는 Task 는 없는 Task)
+  depHit(t, depMarks) { return !!DepList.isRisk(depMarks && depMarks.get(String(t.id))) && !(t.isLeaf && !WBSEngine.planned(t)); },
   // 상태를 고르면 { match: 해당 Task, heads: 그 상위 Task 중 고른 레벨까지 } — 전체면 null
   rows(data, st, maxLvl, predWarn, depMarks) {
     if (!st || st === "ALL") return null;
-    const hit = t => st === this.PRED ? predWarn.has(t) : st === this.DEP ? DepList.isRisk(depMarks && depMarks.get(String(t.id))) : (t.isLeaf && t.status === st);
+    const noPlan = new Set(st === this.NOPLAN ? WBSEngine.noPlanRows(data) : []);
+    const special = { [this.PRED]: t => predWarn.has(t), [this.DEP]: t => this.depHit(t, depMarks), [this.NOPLAN]: t => noPlan.has(t), [this.NOEND]: wbsNoEnd };
+    const hit = special[st] || (t => t.isLeaf && t.status === st);
     const match = new Set((data || []).filter(hit));
     const heads = new Map();   // 묶음 머리 → 그 아래 해당 Task 수
     (data || []).forEach((t, i) => {

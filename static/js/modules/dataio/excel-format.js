@@ -350,11 +350,12 @@ Object.assign(ExcelSync, {
       content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>
-  <fonts count="4">
+  <fonts count="5">
     <font><sz val="${pal.fontSize}"/><color rgb="FF1E293B"/><name val="${pal.fontName}"/></font>
     <font><b/><sz val="${pal.fontSize + 0.5}"/><color rgb="FF${pal.headerTextColor}"/><name val="${pal.fontName}"/></font>
     <font><b/><sz val="${pal.fontSize + 2}"/><color rgb="FF${pal.headerTextColor}"/><name val="${pal.fontName}"/></font>
     <font><b/><sz val="${pal.fontSize}"/><color rgb="FF${pal.primary}"/><name val="${pal.fontName}"/></font>
+    <!-- 회색 글자 (실적 미확정) --><font><sz val="${pal.fontSize}"/><color rgb="FF6B7280"/><name val="${pal.fontName}"/></font>
   </fonts>
   <fills count="5">
     <fill><patternFill patternType="none"/></fill>
@@ -374,7 +375,7 @@ Object.assign(ExcelSync, {
     </border>
   </borders>
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="10">
+  <cellXfs count="11">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="49" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
       <alignment horizontal="center" vertical="center"/>
@@ -402,6 +403,9 @@ Object.assign(ExcelSync, {
     </xf>
     <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
       <alignment horizontal="left" vertical="center" indent="4"/>
+    </xf>
+    <xf numFmtId="49" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment vertical="center"/>
     </xf>
   </cellXfs>
   <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>

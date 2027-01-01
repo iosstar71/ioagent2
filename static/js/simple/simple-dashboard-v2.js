@@ -152,7 +152,7 @@ var SimpleDashboardV2 = {
       </div>`;
   },
 
-  _heroBannerHtml(wp, achv, gap, refDate, left) {
+  _heroBannerHtml(wp, achv, gap, refDate, left, off) {
     const esc = this._esc.bind(this);
     const projName = (projectConfig.projectName) || "프로젝트";
     const dayTxt = (WBSEngine.getDayOfWeekText) ? WBSEngine.getDayOfWeekText(refDate) : "";
@@ -182,7 +182,7 @@ var SimpleDashboardV2 = {
             </div>
             <div class="hero-pills">
               <div class="hero-pill">목표 계획: <b>${Metrics.f1(wp.plan)}%</b></div>
-              <div class="hero-pill">누적 실적: <b>${Metrics.f1(wp.actual)}%</b></div>
+              <div class="hero-pill">누적 실적: <b>${Metrics.f1(wp.actual)}%</b>${WeekView.tmpTag(off)}</div>
             </div>
           </div>
         </div>
@@ -221,19 +221,21 @@ var SimpleDashboardV2 = {
       return Metrics.taskDueSoon(t, refDate, dueDays);
     });
 
+    const off = WeekView.unconfirmed(refDate, systems);   // 실적을 확정하지 않은 서브시스템
     const sysRows = systems.map(sys => {
+      const uc = WeekView.cls(off, sys);
       const sLeaves = leaves.filter(t => t.system === sys);
       const swp = WBSEngine.sysProgress(sys, tasks);
       const sRate = swp.rate, sGap = swp.gap;
       const { done: sDone, late: sDel } = Metrics.taskStats(sLeaves, refDate);
       return `<tr>
         <td class="u-tl" data-i18n-skip><b>${esc(this._domOf(sys) || "-")}</b></td>
-        <td class="u-tl"><b data-i18n-skip>${esc(sys)}</b></td>
+        <td class="u-tl${uc}"><b data-i18n-skip>${esc(sys)}</b></td>
         <td>${sLeaves.length}건 (완료 ${sDone})</td>
-        <td>${Metrics.f1(swp.plan)}%</td>
-        <td><b>${Metrics.f1(swp.actual)}%</b></td>
-        <td class="${sGap < 0 && -sGap >= WBSEngine.delayGap() ? "u-c-danger u-bold" : (sGap >= 0 ? "u-c-success u-bold" : "")}">${sGap > 0 ? "+" : ""}${Metrics.f1(sGap)}%p</td>
-        <td><b>${Metrics.rateText(sRate)}</b></td>
+        <td class="${uc}">${Metrics.f1(swp.plan)}%</td>
+        <td class="${uc}"><b>${Metrics.f1(swp.actual)}%</b></td>
+        <td class="${sGap < 0 && -sGap >= WBSEngine.delayGap() ? "u-c-danger u-bold" : (uc || (sGap >= 0 ? "u-c-success u-bold" : ""))}">${sGap > 0 ? "+" : ""}${Metrics.f1(sGap)}%p</td>
+        <td class="${uc}"><b>${Metrics.rateText(sRate)}</b></td>
         <td>${sDel ? `<b class="u-c-danger">${sDel}건</b>` : "0건"}</td>
       </tr>`;
     }).join("");
@@ -245,9 +247,10 @@ var SimpleDashboardV2 = {
     root.innerHTML = `
       ${bl.has && bl.plan !== null ? `<div class="pv2-scope-note">📐 <span>${esc(BaselineUI.progText(bl))}</span> <span class="u-c-muted">${esc(I18N.tf("(현재 계획 기준 {p}%)", { p: Metrics.f1(bl.curPlan) }))}</span></div>` : ""}
       ${tot ? `<div class="pv2-scope-note"><span>${esc(I18N.tf("프로젝트 전체 공정률: 계획 {p}% · 실적 {a}%", { p: Metrics.f1(tot.plan), a: Metrics.f1(tot.actual) }))}</span> <span class="u-c-muted">${esc(I18N.t("(아래는 담당 서브시스템 기준)"))}</span></div>` : ""}
-      ${this._heroBannerHtml(wp, achv, gap, refDate, pmoOut)}
+      ${this._heroBannerHtml(wp, achv, gap, refDate, pmoOut, off)}
       ${this._filterBarHtml("prog", f, `<div class="filter-item u-ml-auto"><span class="list-summary">기준일 ${esc(refDate)} · 최하위 Task ${leaves.length}건 · 지연 ${delayed.length}건</span></div>`)}
 
+      ${WeekView.lineHtml(off)}
       ${this._lineBanner([
         { label: "지연 Task", n: delayed.length, bad: delayed.length, tab: "tab-wbs" },
         { label: I18N.tf("{n}일 안 종료 예정 Task", { n: dueDays }), n: upcoming.length, tab: "tab-wbs" }

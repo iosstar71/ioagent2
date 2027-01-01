@@ -180,6 +180,14 @@ var LocalBackend = {
           if (cur !== (ch.base[p] || 0)) conflicts.push({ key: k, part: p, by: kRevs[p] ? kRevs[p].by : "", at: kRevs[p] ? kRevs[p].at : "" });
         };
         const refuse = (p, why) => blocked.push(`${DataRegistry.DEFS[k].label}[${p}]${why ? " (" + why + ")" : ""}`);
+        const week = WeekActual.weekEnd(DayUtil.today(), WeekFmt.wsd());
+        const keepActuals = (p, rows, prev) => {
+          const done = (g.rd.get("actualsData") || []).filter(r => r && String(r.system || "") === p);
+          if (!Array.isArray(rows) || !WeekActual.covers(WeekActual.through(done), week)) return rows;
+          const r = WeekActual.keep(rows, prev);
+          if (r.n) refuse(p, I18N.tf("확정한 실적 {n}건은 그대로 둠", { n: r.n }));
+          return r.rows;
+        };
         const viewUser = Edition.get("viewScope") ? this._viewUser() : null;
         const kinds = Approvals.kindsOf(k), marks = Approvals.marksOf(k), roles = kinds.length || marks.length ? Approval.roles() : [];
         Object.keys(ch.parts || {}).forEach(p => {
@@ -195,9 +203,7 @@ var LocalBackend = {
           const apCfg = k === "projectConfig" ? (prev || {}) : cfg;   // 승인 방식은 저장본 기준 (이번 저장에서 바꾼 방식은 다음부터)
           if (!Permission.canWritePart(k, p, row)) {
             const hit = kinds.find(n => Approvals.decisionOnly(n, apCfg, roles, role, inc, prev));
-            const nums = k === "weeklyReportsData" ? ServerRules.reportNumbers(this._viewUser() || {}, inc, prev) : null;   // 다른 보고서의 숫자만
             if (hit) { conflict(p); ok[p] = Approvals.withList(hit, prev, inc); }
-            else if (nums) { conflict(p); ok[p] = ServerRules.stamp(k, user, nums, prev, now); }
             else { refuse(p); refusedIn[p] = inc; }
             return;
           }
@@ -213,6 +219,9 @@ var LocalBackend = {
             if (r.n) refuse(p, I18N.tf("승인된 기준선 값 {n}건은 그대로 둠", { n: r.n }));
             inc = r.rows;
           });
+          // ③-2 실적 확정: 확정한 주의 실적은 저장본 그대로 (저장본의 확정 기준 — 같은 저장에서 확정하면 이번 값까지 받음)
+          if (k === "wbsData") inc = keepActuals(p, inc, prev);
+          if (k === "actualsData" && Array.isArray(inc)) inc = WeekActual.guard(inc, prev, now, String(user.name || user.empNo || ""));
           // ④ 충돌 ⑤ 표시
           conflict(p);
           ok[p] = ServerRules.stamp(k, user, inc, prev, now);
@@ -225,7 +234,8 @@ var LocalBackend = {
         // 허용 칸만 고치는 역할(멤버 실적 · 상태): 바뀐 칸만 저장본 행에 얹음 (파티션 버전 없이 행 단위)
         Object.keys(ch.patch || {}).forEach(p => {
           const prev = sp.get(p);
-          ok[p] = ServerRules.stamp(k, user, RowRules.applyPatch(DataRegistry.clone(prev), ch.patch[p]), prev, now);
+          const rows = RowRules.applyPatch(DataRegistry.clone(prev), ch.patch[p]);
+          ok[p] = ServerRules.stamp(k, user, k === "wbsData" ? keepActuals(p, rows, prev) : rows, prev, now);
         });
         accepted[k] = ok;
       });
@@ -263,9 +273,9 @@ var LocalBackend = {
       }
       // ⑦-1 주별 실적: 이번 주에 바뀐 실적을 남김 (Python SaveJob.write_actuals)
       if (accepted.wbsData && Object.keys(accepted.wbsData).length) {
-        const g = group(this._pidFor("actualsData")), before = g.rd.has("wbsData") ? g.rd.get("wbsData") : [];
+        const g = group(this._pidFor("actualsData"));
         const kept = g.out.actualsData ? g.out.actualsData.value : g.rd.get("actualsData"), r7 = g.revs.actualsData = g.revs.actualsData || {};
-        const rec = WeekActual.record({ wbs: out.wbsData, prev: before, rows: Array.isArray(kept) ? kept : [], systems: Object.keys(accepted.wbsData), week: WeekActual.weekEnd(DayUtil.today(), WeekFmt.wsd()), now, who: String(user.name || user.empNo || "") });
+        const rec = WeekActual.record({ wbs: out.wbsData, rows: Array.isArray(kept) ? kept : [], systems: Object.keys(accepted.wbsData), week: WeekActual.weekEnd(DayUtil.today(), WeekFmt.wsd()), now, who: String(user.name || user.empNo || "") });
         if (rec.parts.length) {
           rec.parts.forEach(p => { r7[p] = { rev: (r7[p] ? r7[p].rev : 0) + 1, by: who || "", at: now }; });
           g.out.actualsData = { value: rec.rows, parts: [...new Set(((g.out.actualsData || {}).parts || []).concat(rec.parts))] };

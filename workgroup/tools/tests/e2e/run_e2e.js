@@ -327,7 +327,7 @@ async function localMain() {
   check("Weekly report: excluded item kept after WBS reload", wr.excludedKept);
   check("Weekly report: manual item kept", wr.manualKept);
   const saved = await page.evaluate(async () => {
-    const ok = await WeeklyReportManager.completeReport(false);
+    const ok = await TestKit.completeReport();
     await SyncManager.refresh(["weeklyReportsData"], { silent: true, skipConfirm: true });   // 서버에 저장된 것을 다시 받아 확인
     const stored = weeklyReportsData || [];
     return { ok, stored: stored.some(r => r.scope === "SYS" && r.scopeValue === "W1" && r.currentWeekTasks.some(t => t.manual)) };
@@ -1802,7 +1802,7 @@ async function lockScenarios() {
     // 주별 실적 (두 판 공통 시험) — 새 샘플 프로젝트에서, 체크아웃 필수
     await adm.reload(); await waitApp(adm);   // 앞 시험이 남긴 저장하지 않은 변경은 버림 (남으면 전환할 때 묻는 창이 뜸)
     const sampleId = await adm.evaluate(() => TestKit.addSample()), left = await adm.evaluate(() => SyncManager.dirtyCount());
-    if (left) throw new Error(`unsaved changes before switching: ${left}`);
+    if (left) throw new Error(`unsaved changes before switching: ${await adm.evaluate(() => Object.keys(SyncManager.diff()).join())}`);
     await switchProject(adm, sampleId);
     const wk = await adm.evaluate(require("./week_check.js"));
     Object.keys(wk).forEach(k => check("Weekly actuals: " + k, wk[k] === true, JSON.stringify(wk[k])));

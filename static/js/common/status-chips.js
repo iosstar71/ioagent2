@@ -15,6 +15,8 @@ var WbsStatusChips = {
     sel.value = v;
     renderWbsTable();
   },
+  // 오류 버튼(일정 없음 · 종료일 없음): 누르면 그 줄만, 다시 누르면 전체
+  toggle(v) { this.set(wbsVal("wbsStatusFilter", "ALL") === v ? "ALL" : v); },
   // renderWbsTable 끝에서 호출: 분야·서브시스템 조회 범위의 최하위 Task 상태별 건수
   render() {
     const box = document.getElementById("wbsStatusChips");
@@ -27,7 +29,7 @@ var WbsStatusChips = {
     const pw = WBSEngine.predWarnings(wbsData, DayUtil.rep());
     cnt[WbsStatusView.PRED] = [...pw.keys()].filter(t => Scope.match(t.system, dF, sF)).length;
     const dm = DepList.taskMarks();
-    cnt[WbsStatusView.DEP] = wbsData.filter(t => DepList.isRisk(dm.get(String(t.id))) && Scope.match(t.system, dF, sF)).length;
+    cnt[WbsStatusView.DEP] = wbsData.filter(t => WbsStatusView.depHit(t, dm) && Scope.match(t.system, dF, sF)).length;
     box.innerHTML = this.LIST.map(([v, label, cls]) =>
       `<button type="button" class="filter-chip ${cls}${cur === v ? " active" : ""}" data-click="WbsStatusChips.set" data-click-args="${UiEvents.args(v)}" aria-pressed="${cur === v ? "true" : "false"}">${label} <b>${cnt[v] || 0}</b></button>`).join("");
     I18N.translateTree(box);

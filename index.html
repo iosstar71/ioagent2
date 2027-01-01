@@ -401,6 +401,7 @@
           </button>
         </div>
         <div class="wr-sec-body">
+          <div id="pmUnconfirmed"></div>
           <div class="table-container">
             <table class="matrix-table" id="integratedProgressTable">
               <thead>
@@ -603,6 +604,8 @@
             <option value="완료">🟢 완료 Task만</option>
             <option value="선행 지연">⛓ 선행 지연 Task만</option>
             <option value="외부 의존 주의">🔗 외부 의존 주의 Task만</option>
+            <option value="일정 없음">⚠️ 일정 없음만</option>
+            <option value="종료일 없음">⚠️ 종료일 없는 완료 Task만</option>
           </select>
           <!-- 상태 칩 필터 (최하위 Task 상태별 건수, 누르면 해당 상태만 표시) -->
           <span class="filter-chips" id="wbsStatusChips" role="group" aria-label="상태 필터"></span>
@@ -611,8 +614,8 @@
             <span id="wbsWeightErrChip" class="wbs-err-chip" hidden title="하위 가중치 합이 상위와 다른 묶음"></span>
             <span id="wbsHolidayErrChip" class="wbs-err-chip" hidden title="계획시작 · 종료일이 주말 · 공휴일인 Task"></span>
             <span id="wbsDateErrChip" class="wbs-err-chip" hidden title="시작일이 종료일보다 늦거나 프로젝트 기간을 벗어난 Task"></span>
-            <span id="wbsNoPlanErrChip" class="wbs-err-chip" hidden title="계획 시작일 · 종료일이 없어 진척률 · 건수에서 빠진 Task 와, 일정이 하나도 없는 단계 (하지 않는 단계면 가중치를 0으로)"></span>
-            <span id="wbsNoEndErrChip" class="wbs-err-chip" hidden title="실적 100% 인데 실제 종료일이 없는 Task"></span>
+            <button type="button" id="wbsNoPlanErrChip" class="wbs-err-chip" hidden data-click="WbsStatusChips.toggle" data-click-args='["일정 없음"]' title="누르면 그 줄만 봅니다 — 계획 시작일 · 종료일이 없어 진척률 · 건수에서 빠진 Task 와, 일정이 하나도 없는 단계 (하지 않는 단계면 가중치를 0으로)"></button>
+            <button type="button" id="wbsNoEndErrChip" class="wbs-err-chip" hidden data-click="WbsStatusChips.toggle" data-click-args='["종료일 없음"]' title="누르면 그 줄만 봅니다 — 실적 100% 인데 실제 종료일이 없는 Task"></button>
           </span>
         </div>
         <div class="u-flex u-gap-6 u-wrap u-ml-auto">
@@ -621,6 +624,7 @@
             <button type="button" class="filter-chip wbs-fold-chip" id="btnWbsWeightFold" data-click="WbsWeightFold.toggle" title="소요일수 · 가중치 · 보정가중치(%) 3개 열을 펼쳐 봅니다">가중치</button>
             <button type="button" class="filter-chip wbs-fold-chip" id="btnWbsFold" data-click="WbsFold.toggle" title="REQ ID · 담당자 · 산출물 칸 접기/펼치기">REQ/담당자/산출물</button>
           </span>
+          <button class="btn btn-sm" id="btnWeekConfirm" data-btn="save" data-click="WeekConfirm.open" title="기준일이 든 주차의 실적을 서브시스템마다 확정합니다. 확정하면 그 주의 실적은 잠기고, 확정을 취소해야 고칠 수 있습니다.">✅ 실적 확정</button>
           <button class="btn btn-sm" data-btn="neutral" data-click="WbsWeight.tidy" title="WBS 의 단계 가중치가 프로젝트 설정과 다른 곳을 보여 주고 맞춤 · Task 가중치 도구">⚖️ 가중치 맞추기</button>
           <button class="btn btn-sm" data-btn="neutral" data-click="autoAdjustWbsHolidays" title="계획시작일/종료일이 주말 또는 공휴일인 경우 가장 가까운 평일(영업일)로 자동 보정합니다.">
             🗓️ 휴일 날짜 옮기기
@@ -3440,6 +3444,7 @@
   <script src="static/js/modules/wbs/wbs-table.js"></script>
   <script src="static/js/modules/wbs/wbs-virtual.js"></script>
   <script src="static/js/modules/wbs/wbs-edit.js"></script>
+  <script src="static/js/modules/wbs/week-confirm.js"></script>
   <script src="static/js/modules/wbs/week-register.js"></script>
   <script src="static/js/modules/wbs/wbs-move.js"></script>
   <script src="static/js/modules/wbs/wbs-phase-map.js"></script>

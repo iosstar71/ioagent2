@@ -110,11 +110,16 @@ var WbsWeight = {
     const raw = String(value === undefined || value === null ? "" : value).trim();
     if (row.level !== 1) {
       const off = raw !== "" && parseFloat(raw) === 0, was = WBSEngine.manualWOf(row) === 0;
+      // 서브시스템의 몫을 나눌 단계가 하나는 남아야 함 (모두 0 이면 설정 값으로 되돌아가므로 미리 막음)
+      if (off && !wbsData.some(t => t !== row && t.level === 2 && t.system === row.system && WBSEngine.manualWOf(t) > 0)) {
+        rebuildAll();
+        return showToast(I18N.tf("⚠️ [{id}] 단계는 1개 이상 남아야 합니다. 다른 단계를 먼저 켠 뒤 0으로 바꿔 주세요.", { id: row.id }), "warning");
+      }
       if (!off && was) row.weight = 1;
       if (off) row.weight = 0;
       WBSEngine.applyPhaseWeights(wbsData, row.system);
       rebuildAll();
-      return showToast(off ? I18N.tf("[{id}] 하지 않는 단계로 두어 진척률에서 뺍니다.", { id: row.id }) : this.phaseTip(), off ? undefined : "warning");
+      return showToast(off ? I18N.tf("[{id}] 하지 않는 단계로 두어 진척률에서 뺍니다.", { id: row.id }) : was ? I18N.tf("[{id}] 단계를 다시 진척률에 넣었습니다 (가중치 {w}).", { id: row.id, w: row.weight }) : this.phaseTip(), off || was ? undefined : "warning");
     }
     row.weight = raw === "" ? 1 : this.r1(Math.max(0, parseFloat(raw) || 0));
     rebuildAll();

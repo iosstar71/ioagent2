@@ -34,7 +34,7 @@ var ServerRules = {
     return incoming;
   },
 
-  AUTO: ["reqUid", "predUids", "taskUids", "sourceUid"],                                   // 프로그램이 채우는 연결 키 (서버 row_stamp.AUTO_LINK_KEYS)
+  AUTO: ["reqUid", "predUids", "taskUids", "sourceUid", "confirmAt", "confirmBy"],                                   // 프로그램이 채우는 연결 키 · 실적 확정 표시 — 자료를 고친 것이 아님 (서버 row_stamp.AUTO_LINK_KEYS)
   LINKS: { wbsData: ["pred", "predUids"], dependencyData: ["tasks", "taskUids"], communicationsData: ["taskId", "taskUids"] },   // Task 를 번호로 적는 칸 · 그 고유 키 (서버 row_stamp.LINKS)
   // 번호가 밀려 글자만 바뀐 연결은 같은 것: 두 쪽 모두 고유 키가 있으면 키 + 관계 종류 · 여유일로, 없으면 글자로 견줌
   _sameLink(a, b, link) {
@@ -77,46 +77,6 @@ var ServerRules = {
     const gone = new Set();
     Object.keys(refused || {}).forEach(p => this._list(refused[p]).forEach(r => { const k = keyOf(r); if (k) gone.add(k); }));
     return Object.keys(kept || {}).filter(p => this._list(kept[p]).some(r => gone.has(keyOf(r)))).sort();
-  },
-
-  // 작성 완료한 주간보고의 숫자만 고치기 (지난 주차 실적을 나중에 등록 → [업데이트]): 그 보고서를 쓸 수 없는 PL 도 담당 서브시스템의 실적이 바뀌었으면
-  //  저장본에 숫자 칸만 얹음 → 저장할 보고서, 해당 없으면 null. 사람이 쓴 글 · 목록은 들어온 값과 상관없이 저장본 그대로 (Python permission.report_numbers)
-  REPORT_METRICS: ["totalPlan", "totalActual", "achieveRate"],
-  REPORT_TASK: ["pProg", "aProg", "aStart", "aEnd", "status"],
-  reportNumbers(user, inc, prev) {
-    const done = r => !!r && typeof r === "object" && !Array.isArray(r) && (r.status || "DONE") === "DONE" && !!r.snapshot, note = inc && inc.updateNote;
-    if (!this._allows(user.role, "weeklyOwn") || !done(inc) || !done(prev) || !note || !Array.isArray(note.sys) || !note.sys.length) return null;
-    if (this._same(note, prev.updateNote) && inc.revision === prev.revision) return null;
-    if (!note.sys.every(s => SubsysList.has(user.subsystem, s))) return null;
-    const put = (to, from, keys) => { keys.forEach(k => { if (from && k in from) to[k] = from[k]; }); return to; };
-    const out = Object.assign({}, prev), body = t => String(t.detail || "").replace(/^⚠\uFE0F?\s*/, ""), auto = t => !!t.name && body(t).startsWith(String(t.name));
-    const own = s => SubsysList.has(user.subsystem, s);
-    out.snapshot = this._ownNumbers(put(Object.assign({}, prev.snapshot), inc.snapshot, ["baseline"]), inc.snapshot, own);
-    out.snapshot.metrics = put(out.snapshot.metrics, inc.snapshot.metrics, this.REPORT_METRICS);
-    const byId = new Map(this._list(inc.currentWeekTasks).map(t => [t.id, t]));
-    out.currentWeekTasks = this._list(prev.currentWeekTasks).map(t => {
-      const n = byId.get(t.id);
-      if (!n || t.manual || !own(t.system)) return t;
-      const row = put(Object.assign({}, t), n, this.REPORT_TASK);
-      if (auto(t) && body(n).startsWith(String(t.name))) row.detail = n.detail;
-      return row;
-    });
-    return Object.assign(out, { revision: (parseInt(prev.revision, 10) || 0) + 1, updatedBy: user.empNo || "", updateNote: note,
-      numAt: Object.assign({}, prev.numAt, ...note.sys.map(s => ({ [s]: String((inc.numAt || {})[s] || "") }))) });
-  },
-  // 서브시스템마다 한 줄인 숫자(진척 · 단계별 · 요구사항별 · 지연)는 담당 서브시스템의 줄만 바꿈
-  _ownNumbers(snap, inc, own) {
-    const list = this._list.bind(this), rowSys = r => r[1], put = (was, rows, sys) => {
-      const next = new Map(list(rows).filter(r => r && own(sys(r))).map(r => [sys(r), r]));
-      return list(was).map(r => next.get(sys(r)) || r);
-    };
-    const m = snap.metrics || {}, im = inc.metrics || {}, raw = im.sysRaw || {};
-    snap.metrics = Object.assign({}, m, { subsystemRows: put(m.subsystemRows, im.subsystemRows, rowSys),
-      sysRaw: Object.assign({}, m.sysRaw, ...Object.keys(raw).filter(own).map(k => ({ [k]: raw[k] }))) });
-    snap.sdlc = list(snap.sdlc).map(g => { const n = list(inc.sdlc).find(x => x.name === g.name); return n ? Object.assign({}, g, { rows: put(g.rows, n.rows, rowSys) }) : g; });
-    snap.reqProg = put(snap.reqProg, inc.reqProg, r => r.sys);
-    snap.delayed = list(snap.delayed).filter(r => !own(r.system)).concat(list(inc.delayed).filter(r => own(r.system)));
-    return snap;
   },
 
   clampProgress(key, value) {

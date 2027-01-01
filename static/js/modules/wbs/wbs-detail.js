@@ -245,7 +245,8 @@ var WbsDetail = {
         </div>
       </div>`;
     // 멤버(허용 칸만): 계획 · 구조 칸과 단추는 잠그고, 자기 담당 Task 의 실적 칸만 열어 둠 (WBS 표와 같은 규칙 — wbsLockRow)
-    p.innerHTML = Permission.canEditPlan(row) ? html : wbsLockRow(html, Permission.canEditActual(row));
+    const canAct = Permission.canEditActual(row);
+    p.innerHTML = !Permission.canEditPlan(row) ? wbsLockRow(html, canAct) : canAct ? html : wbsLockActual(html);
     p.hidden = false;
     document.body.classList.add("wbs-detail-open");
     ButtonStandard.apply(p);

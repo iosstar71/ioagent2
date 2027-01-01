@@ -56,9 +56,15 @@ def run(fn, a):
     if fn == "weekEnd":
         return week_actual.week_end(datetime.date.fromisoformat(a["iso"]), a["wsd"])
     if fn == "weekRecord":
-        return list(week_actual.record(a["wbs"], a["prev"], a["rows"], a["systems"], a["week"], ("N", "me")))
-    if fn == "reportNumbers":
-        return permission.report_numbers(a["user"], a["incoming"], a["stored"])
+        return list(week_actual.record(a["wbs"], a["rows"], a["systems"], a["week"], ("N", "me")))
+    if fn == "weekThrough":
+        through = week_actual.through(a["rows"])
+        return [through, week_actual.covers(through, a["week"])]
+    if fn == "weekKeep":
+        rows, kept = week_actual.keep(a["rows"], a["prev"])
+        return [kept, rows]
+    if fn == "weekGuard":
+        return week_actual.guard(a["rows"], a["prev"], ("N", "me"))
     if fn == "isMe":
         return bool(permission.is_me(a["v"], a["user"]))
     raise KeyError(fn)

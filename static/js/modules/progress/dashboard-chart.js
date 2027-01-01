@@ -26,8 +26,12 @@ const DashboardChart = {
     return weeks;
   },
 
+  _keptSeries({ last, plan, actual, estTo }) {
+    return { achieveRates: plan.map((p, i) => (actual[i] === null ? null : WBSEngine.progressOf(p, actual[i]).rate)), repIdx: last, planCurve: plan, actualCurve: actual, estTo };
+  },
   // 주차마다 계획 · 실적 · 달성률 (보고 기준일 뒤의 실적은 비움)
-  _series({ roots, rows, repDate, weeks, now, currentActual }) {
+  //  plan: 저장된 전체 계획선 (예전 작성 완료본)
+  _series({ roots, rows, repDate, weeks, now, currentActual, plan }) {
     const planCurve = [];
     const actualCurve = [];
     const achieveRates = [];
@@ -44,7 +48,7 @@ const DashboardChart = {
     weeks.forEach((wk, idx) => {
       // 기준일이 든 주는 계획도 기준일까지 — 실적은 기준일, 계획은 주말로 견주면 달성률이 배너보다 낮게 나옴
       //  정수로 만든 뒤 나누지 않음 — 초반에는 계획 1.4 → 1, 실적 1.6 → 2 가 되어 달성률이 150% 로 뜀
-      const weekPlan = idx !== repIdx ? pSums[idx] : liveRef ? now.plan : repPlan;
+      const weekPlan = idx !== repIdx ? (plan && plan.length === weeks.length ? plan[idx] : pSums[idx]) : liveRef ? now.plan : repPlan;
       planCurve.push(weekPlan);
 
       if (wk.start <= repDate) {
@@ -234,7 +238,8 @@ const DashboardChart = {
     }
   },
 
-  renderSCurve(canvasId, wbsData, reportDateStr, weekStartDayArg, selectedSystem = "ALL") {
+  // saved: 작성 완료한 주간보고에 저장된 곡선 (WeeklyExport.savedCurve) — 있으면 지금 WBS 로 다시 계산하지 않음
+  renderSCurve(canvasId, wbsData, reportDateStr, weekStartDayArg, selectedSystem = "ALL", saved = null) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -263,7 +268,8 @@ const DashboardChart = {
     const validStartDay = isNaN(targetStartDay) ? 5 : targetStartDay;
 
     // 전 기간 주차 생성 (시작일부터 종료일까지 모든 주차 — 한도는 안전용 약 20년)
-    const weeks = this._weeksOf(minDate, validStartDay, maxDate);
+    const kept = saved && saved.actual ? saved : null, from = kept && DayUtil.day(kept.from);
+    const weeks = kept ? this._weeksOf(from, from.getDay(), DayUtil.day(DayUtil.addDays(kept.from, kept.plan.length * 7 - 1))) : this._weeksOf(minDate, validStartDay, maxDate);
 
     const totalWeeks = weeks.length;
     const pad = { top: 44, right: 24, bottom: totalWeeks > 35 ? 48 : 40, left: 42 };
@@ -275,7 +281,7 @@ const DashboardChart = {
     const now = WBSEngine.weightedProgress(roots);
     const currentActual = now.actual;
 
-    const { achieveRates, repIdx, planCurve, actualCurve, estTo } = this._series({ roots, rows: wbsData, repDate, weeks, now, currentActual });
+    const { achieveRates, repIdx, planCurve, actualCurve, estTo } = kept ? this._keptSeries(kept) : this._series({ roots, rows: wbsData, repDate, weeks, now, currentActual, plan: saved && saved.plan });
 
     const C = ChartTheme.get();
     this._drawAxes(ctx, C, pad, h, w);

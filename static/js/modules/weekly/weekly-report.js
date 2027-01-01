@@ -266,14 +266,14 @@ var WeeklyReportManager = {
       "📝 주간보고 미저장",
       `작성 중인 주간보고 [${this.currentWeekReport.weekLabel} · ${this.scopeLabel(this.scope, this.scopeValue)}] 이 저장되지 않았습니다.\n저장하시겠습니까?`,
       [
-        { id: "save", label: "💾 저장 (작성 완료)", cls: "btn-primary" },
+        { id: "save", label: WeekView.unconfirmed(this.currentWeekReport.endDate, WeekView.systemsOf(this.currentWeekReport)).list.length ? "💾 저장 (작성 중)" : "💾 저장 (작성 완료)", cls: "btn-primary" },
         { id: "ignore", label: "무시 (변경 취소)", cls: "btn-danger" },
         { id: "cancel", label: "계속 작성", cls: "btn-secondary" }
       ]
     ).then(async choice => {
       if (choice === "cancel") { this.populateWeekDropdown(); return; }
       if (choice === "save") {
-        const ok = await this.completeReport(false);
+        const ok = await this.saveReport();
         if (!ok) return;
       } else {
         this._draftBase = this._canon(this.currentWeekReport);
@@ -395,7 +395,7 @@ var WeeklyReportManager = {
     if (allRep && allRep.snapshot) rep.snapshot = allRep.snapshot;
     else if (snaps.length && rep.endDate < projectConfig.reportDate) rep.snapshot = snaps[0];
     // 외부 의존 · 선행 현안 · 리스크 · 이슈: 종합 보고서 스냅샷이 없으면 지금 자료로 (서브시스템 스냅샷은 그 범위뿐이라)
-    if (rep.snapshot && !(allRep && allRep.snapshot)) rep.snapshot = Object.assign({}, rep.snapshot, { depReport: DepStatus.reportData(rep), riskReport: RiskIssue.reportData(rep) });
+    if (rep.snapshot && !(allRep && allRep.snapshot)) rep.snapshot = Object.assign({}, rep.snapshot, { depReport: DepStatus.reportData(rep), riskReport: RiskIssue.reportData(rep), unconfirmed: WeekView.unconfirmed(rep.endDate) });
     rep.revision = allRep ? (allRep.revision || 1) : 0;
     rep.status = "DONE";
     return rep;
@@ -557,14 +557,11 @@ var WeeklyReportManager = {
 
   // [✅ 작성 완료 (저장)] 편집본을 확정하여 저장
   async completeReport(notify = true) {
-    if (!this.currentWeekReport) return false;
-    this.readInputsIntoCurrentReport();
-    const rep = this.currentWeekReport;
-    if (!this.canWrite(rep)) {
-      showToast(`⛔ 저장 권한 없음: 멤버는 담당 서브시스템(${SubsysList.label(Permission.ownSubsystem())}) 주간보고만 저장할 수 있습니다.`);
-      return false;
-    }
-    if (!this._checkSize()) return false;
+    const rep = this._toSave();
+    if (!rep) return false;
+    // 작성 완료 = 확정한 숫자: 그 주차의 실적을 모두 확정한 뒤에
+    if (!(await WeekConfirm.ensure(rep.endDate, WeekView.systemsOf(rep))) || this.currentWeekReport !== rep) return false;
+    WeekView.asOf(rep.endDate, () => this._renumberTasks(rep));   // 작성하는 동안 바뀐 Task 의 숫자
     const u = AuthManager.getCurrentUser();
     rep.status = "DONE";
     rep.updatedAt = DayUtil.stamp();
@@ -576,19 +573,43 @@ var WeeklyReportManager = {
     rep.revision = (parseInt(rep.revision, 10) || 0) + 1;
     rep.snapshot = WeeklyExport.takeSnapshot(rep);
     delete rep.updateNote;
-    delete rep.numAt;
-    const copy = JSON.parse(JSON.stringify(rep));
-    const idx = weeklyReportsData.findIndex(r => r.id === rep.id);
+    if (!(await this._store(rep))) return false;
+    if (notify) showToast(`✅ [주간보고 작성 완료] ${rep.weekLabel} · ${this.scopeLabel(this.scope, this.scopeValue)} 보고서가 저장되었습니다.`);
+    return true;
+  },
+  // [저장] · 화면을 떠날 때의 저장: 실적을 모두 확정했으면 작성 완료, 아니면 「작성 중」으로 쓴 내용만 저장 (확정을 묻지 않음)
+  //  이미 작성 완료한 보고서는 그때의 숫자(snapshot)를 그대로 두고 고친 글만
+  async saveReport() {
+    const rep = this._toSave();
+    if (!rep) return false;
+    if (!WeekView.unconfirmed(rep.endDate, WeekView.systemsOf(rep)).list.length) return this.completeReport(false);
+    const done = rep.status === "DONE" && !!rep.snapshot;
+    if (!done) Object.assign(rep, { status: "DRAFT", updatedAt: DayUtil.stamp(), updatedBy: AuthManager.getCurrentUser().empNo || "" });
+    if (!(await this._store(rep))) return false;
+    if (!done) showToast(I18N.t("📝 주간보고를 「작성 중」으로 저장했습니다. 실적을 모두 확정하면 [작성 완료]할 수 있습니다."));
+    return true;
+  },
+  // 저장할 편집본 (쓸 수 없거나 너무 크면 알리고 null)
+  _toSave() {
+    if (!this.currentWeekReport) return null;
+    this.readInputsIntoCurrentReport();
+    const rep = this.currentWeekReport;
+    if (!this.canWrite(rep)) {
+      showToast(`⛔ 저장 권한 없음: 멤버는 담당 서브시스템(${SubsysList.label(Permission.ownSubsystem())}) 주간보고만 저장할 수 있습니다.`);
+      return null;
+    }
+    return this._checkSize() ? rep : null;
+  },
+  async _store(rep) {
+    const copy = JSON.parse(JSON.stringify(rep)), idx = weeklyReportsData.findIndex(r => r.id === rep.id);
     if (idx !== -1) weeklyReportsData[idx] = copy;
     else weeklyReportsData.push(copy);
     const res = await SyncManager.save(["weeklyReportsData"], { notify: false });
     if (!(res.ok || res.nothing)) return false;
     this._draftBase = this._canon(this.currentWeekReport);
     this.render();
-    if (notify) showToast(`✅ [주간보고 작성 완료] ${rep.weekLabel} · ${this.scopeLabel(this.scope, this.scopeValue)} 보고서가 저장되었습니다.`);
     return true;
   },
-
 
   // [최신 데이터 가져오기]: 지금 자료(Task · 회의 · Action Item · 지표)로 다시 읽음. 작성 완료된 보고서면 작성 완료를 취소
   //  (화면 [새로고침]은 저장된 상태를 다시 읽을 뿐 — 작성 완료본은 그때 자료(스냅샷) 그대로 보임)

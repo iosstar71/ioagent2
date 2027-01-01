@@ -10,6 +10,14 @@ window.TestKit = {
     await ProjectManager.refreshList();
     return p.id;
   },
+  // 지금 연 주간보고를 작성 완료: 그 주차의 실적을 확정하고 → 완료 → 이어지는 시험이 실적을 고칠 수 있게 확정을 취소
+  async completeReport() {
+    const WM = WeeklyReportManager, rep = WM.currentWeekReport, { week, list } = WeekView.unconfirmed(rep.endDate, WeekView.systemsOf(rep));
+    if (list.length) await WeekView.confirm(list, week);
+    const ok = await WM.completeReport(false);
+    if (list.length) await WeekView.unconfirm(list, week);
+    return ok;
+  },
   // 장표 배치 점검: 표 칸 글자가 행 높이를 넘음 · 표가 아래 선을 넘음 · 표가 아래 글자와 겹침
   layoutIssues(deck) {
     const H = deck.wide16x9 ? 7.5 : ExecDeck.AH, out = [];
