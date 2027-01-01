@@ -2,19 +2,20 @@
 
 - **상태**: 방향 확정, **착수는 Workgroup 이 안정된 뒤** (2027-01-01 사용자)
 - **목적**: PM Hub · Bridge · Cost · Prism 이 따로 가진 **계산 · 유틸 코드**를 한 곳에서 관리. UI 모듈은 그다음
-- **알릴 때**: Cost 나 Bridge 를 수정하게 되면 먼저 사용자에게 이 계획을 알림
+- **알릴 때**: Cost 나 Bridge 를 수정하게 되면 먼저 사용자에게 이 계획을 알림 (두 저장소의 `CLAUDE.md` 에도 적음, 2027-01-01 — 브랜치 `claude/clever-albattani-m4tfom`)
 
-## 1. 지금 상태 (2027-01-01 조사, Bridge · Cost · Prism 은 12-30 소스)
+## 1. 지금 상태 (2027-01-01 조사 — PM Hub 0.12.1 ↔ Bridge 0.1.9(SimpleL 0.9.99 에 맞춘 판))
 
 | | 같은 이름의 항목 | 코드가 다름 |
 |---|---|---|
-| 날짜 `day-util.js` | 17 | 5 |
-| 건수 · 판정 `metrics.js` | 72 | 26 |
-| 진척률 `progress.js` + `wbs-engine.js` | 53 | 20 |
-| 합 (PM Hub ↔ Bridge) | **142** | **51** |
+| 날짜 `day-util.js` | 19 | 5 |
+| 숫자 `num-util.js` | 2 | 0 |
+| 건수 · 판정 `metrics.js` | 82 | 20 |
+| 진척률 `progress.js` + `wbs-engine.js` | 61 | 16 |
+| 합 (PM Hub ↔ Bridge) | **164** | **41** |
 
 - 글자로만 견준 것 — 코드가 다르다고 결과가 꼭 다른 것은 아님. 다른 것에 `weightedProgress` · `projectTotals` · `rollup` · `rootShares` · `reqStats` · `vocStats` · `defectStats` · `delivStats` 가 있음
-- Bridge 에 없는 것: 일정 없는 Task 제외(`planned` · `tasksOf`), `sysProgress` · `curve` · `week-actual.js`, `num-util` · `text-util`
+- Bridge 에 없는 것: 일정 없는 Task 제외(`planned` · `tasksOf`), `curve` · `leafProgress` · `week-actual.js`, `text-util`
 - Prism 은 Cost 의 계산 파일을 고치지 않고 `prism/vendor/cost/` 에 그대로 둠 (8개 모두 같음) → **이 방식을 따름**
 - Cost 는 자기 유틸 `static/js/common/util.js` (`PC.num` · `isBlank` · `pyRound` · `monthRange`). `isBlank` 는 공백만 있는 글자도 빈칸으로 봄 (PM Hub `TextUtil.isBlank` 는 아님) → 그대로 바꾸면 금액이 달라질 수 있음
 
