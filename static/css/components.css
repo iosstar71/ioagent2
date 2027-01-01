@@ -419,7 +419,7 @@ body.report-edit .rv-bar { background: var(--warn-bg); }
 .dc-ids { margin-left: 8px; color: var(--muted); font-size: var(--fs-xs); }
 .dc-ok { color: var(--ok); font-weight: 700; }
 /* Word 내보내기용 S-커브를 그리는 화면 밖 자리 (보이지 않음, 크기는 Word 그림 크기) */
-.wv-offscreen { position: fixed; left: -10000px; top: 0; width: 1100px; height: 300px; }
+.wv-offscreen { position: fixed; left: -10000px; top: 0; width: 1100px; height: 376px; }
 .bk-check { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); cursor: pointer; }
 .bk-auto { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 8px; font-size: var(--fs-sm); }
 .bk-locked { position: relative; opacity: 0.55; }
@@ -1250,7 +1250,7 @@ td.rec-act-td .lt-act-pair .rec-open-btn { margin-right: 0; }
 .wv-narr-box.wv-issue { border-left-color: var(--warn); }
 .wv-narr-label { font-size: var(--fs-xs); font-weight: 800; color: var(--text-sub); margin-bottom: 4px; }
 .wv-narr-text { font-size: var(--fs-sm); color: var(--text); line-height: 1.6; white-space: pre-line; }
-.wv-scurve { display: block; width: 100%; height: 260px; }
+.wv-scurve { display: block; width: 100%; height: 326px; }
 .wv-sys { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-top: 8px; background: var(--card); }
 .wv-sys > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--fs-base); padding: 4px 0; min-width: 0; }
 .wv-sys-narr { margin: 8px 0; }
@@ -1682,9 +1682,9 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 :is(.lw-100, #u_) { width: 100px; }
 :is(.lw-110, #u_) { width: 110px; }
 :is(.u-ox-hidden, #u_) { overflow-x: hidden; }
-/* 현황 화면 차트 자리 */
-.sd-chart-box { width: 100%; height: 260px; position: relative; }
-.sd-chart-canvas { width: 100%; height: 260px; display: block; }
+/* 현황 화면 차트 자리 — 눈금이 130% 까지라 0 ~ 100% 구간이 180px 이 되는 높이 (주간보고 보기의 .wv-scurve 도 같음) */
+.sd-chart-box { width: 100%; height: 326px; position: relative; }
+.sd-chart-canvas { width: 100%; height: 326px; display: block; }
 :is(.lw-135, #u_) { width: 135px; }
 :is(.lw-140, #u_) { width: 140px; }
 :is(.lw-155, #u_) { width: 155px; }
