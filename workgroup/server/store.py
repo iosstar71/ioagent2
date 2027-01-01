@@ -8,7 +8,7 @@ from typing import Any, Callable, Iterable
 
 from . import approvals, db, history, week_actual
 from .settings import BODY_FIELDS, DATASETS, DB_LOCK, DEFAULT_PROJECT, READ_NO_LOCK
-from .common import AuthError, dkey, now_dt, now_str, to_int
+from .common import AuthError, dkey, now_dt, to_int
 from .permission import (
     PERM,
     allows,
@@ -192,6 +192,9 @@ class SaveJob:
     def __init__(self, cur: db.Cursor, user: dict, pid: str, force: bool) -> None:
         self.cur, self.user, self.pid, self.force = cur, user, pid, force
         self.who = f"{user.get('name', '')}({user['empNo']})"
+        # 저장 시각 하나 — 그 프로젝트의 시간대로 (화면 DayUtil 과 같음: 보고서의 작성 완료 시각과 견주므로)
+        self.now = now_dt(str((self._view("projectConfig")[0] or {}).get("timezone") or "").strip())
+        self.at = self.now.strftime("%Y-%m-%d %H:%M:%S")
         self.current: dict = {}         # key → (저장본, 버전표)
         self.accepted: dict = {}        # key → {part: 받을 값}
         self.blocked: list = []
@@ -269,27 +272,27 @@ class SaveJob:
         if not passed or same_rows(incoming, stored):   # 되돌리고 나니 바뀐 것이 없음 (순서만 다른 것도 같게)
             return
         self._note_conflict(key, part, kc.base, kc.revs)
-        kc.ok[part] = self_stamp(key, self.user, incoming, stored)
+        kc.ok[part] = self_stamp(key, self.user, incoming, stored, self.at)
 
     def _this_week(self) -> str:
-        """오늘이 든 주의 마지막 날 — 오늘 · 주차는 그 프로젝트의 시간대로 (화면 DayUtil 과 같음)"""
+        """오늘이 든 주의 마지막 날"""
         cfg = self._view("projectConfig")[0] or {}
-        today = now_dt(str(cfg.get("timezone") or "").strip()).date()
-        return week_actual.week_end(today, to_int(cfg.get("weekStartDay"), 1))
+        return week_actual.week_end(self.now.date(), to_int(cfg.get("weekStartDay"), 1))
 
     def _keep_confirmed(self, key: str, part: str, incoming: Any, stored: Any) -> Any:
         """실적 확정: 확정한 주의 실적은 저장본 그대로 (저장본의 확정 기준 — 같은 저장에서 확정하면 이번 값까지 받음)"""
         if not isinstance(incoming, list):
             return incoming
         if key == "actualsData":
-            return week_actual.guard(incoming, stored, (now_str(), self.user.get("name") or self.user["empNo"]))
+            return week_actual.guard(incoming, stored, (self.at, self.user.get("name") or self.user["empNo"]))
         if key != "wbsData":
             return incoming
         mine = self._view("actualsData")[0] or []
         rows = [r for r in mine if isinstance(r, dict) and str(r.get("system") or "") == part]
-        if not week_actual.covers(week_actual.through(rows), self._this_week()):
+        week = self._this_week()
+        if not week_actual.covers(week_actual.through(rows), week):
             return incoming
-        incoming, kept = week_actual.keep(incoming, stored)
+        incoming, kept = week_actual.keep(incoming, self._view("wbsData")[0], mine, week)
         if kept:
             self.blocked.append(f"{key}[{part}] (확정한 실적 {kept}건은 그대로 둠)")
         return incoming
@@ -380,7 +383,7 @@ class SaveJob:
             if part in ok_parts or not field_only(user["role"], key) or not mine or not isinstance(stored, list):
                 self.blocked.append(f"{key}[{part}]")
                 continue
-            rows, conflicts, refused = apply_patch(key, user, stored, items, now_str())
+            rows, conflicts, refused = apply_patch(key, user, stored, items, self.at)
             rows = self._keep_confirmed(key, part, rows, stored)
             self.row_conflicts += [dict(item, key=key, part=part) for item in conflicts]
             self.row_refused += [dict(item, key=key, part=part) for item in refused]
@@ -391,7 +394,7 @@ class SaveJob:
 
     # ---- 2) 합쳐서 쓰기 ----
     def _next_rev(self, revs: dict, part: str | None) -> dict:
-        return {"rev": int((revs.get(part) or {}).get("rev", 0)) + 1, "by": self.who, "at": now_str()}
+        return {"rev": int((revs.get(part) or {}).get("rev", 0)) + 1, "by": self.who, "at": self.at}
 
     def write(self, key: str, ok_parts: dict) -> None:
         cur, user, pid = self.cur, self.user, self.pid
@@ -406,7 +409,7 @@ class SaveJob:
                 key,
                 value if isinstance(value, list) else [],
                 merged if isinstance(merged, list) else [],
-                now_str(),
+                self.at,
                 user.get("name") or user["empNo"],
             )
         for part in ok_parts:
@@ -448,15 +451,13 @@ class SaveJob:
         changed = self.accepted.get("wbsData")
         if not changed:
             return
-        cfg = self._view("projectConfig")[0] or {}
-        now = now_dt(str(cfg.get("timezone") or "").strip())
         rows, revs = self._view("actualsData")
         rows, touched = week_actual.record(
             self._view("wbsData")[0],
             rows,
             list(changed),
             self._this_week(),
-            (now.strftime("%Y-%m-%d %H:%M:%S"), self.user.get("name") or self.user["empNo"]),
+            (self.at, self.user.get("name") or self.user["empNo"]),
         )
         if not touched:
             return

@@ -1354,11 +1354,18 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual((row["confirmBy"], row["confirmAt"] > "2026"), ("wa_pl", True), row)
         wbs = part("wbsData")
         mine = next(r for r in wbs if r["_uid"] == leaf["_uid"])
-        mine.update(aProg=55, output="확정 뒤 산출물")
+        mine.update(aProg=55, output="확정 뒤 산출물", aStart="2026-01-02")
+        before = [r["v"] for r in part("actualsData")]
+        add = {**mine, "_uid": "wa_new", "id": mine["id"] + "9", "aProg": 60}
+        wbs.insert(wbs.index(mine) + 1, add)
         s, d = save("wbsData", "W1", wbs, rev("wbsData"), lead)
         self.assertEqual((s, len(d.get("blocked"))), (200, 1), d)
         got = next(r for r in part("wbsData") if r["_uid"] == leaf["_uid"])
         self.assertEqual((got["aProg"], got["output"]), (leaf["aProg"], "확정 뒤 산출물"), got)
+        self.assertEqual(got.get("aStart", ""), leaf.get("aStart", ""), got)
+        new = next(r for r in part("wbsData") if r["_uid"] == "wa_new")   # 확정한 뒤에 더한 Task 는 0 부터, 기록은 그대로
+        self.assertEqual((new["aProg"], new["aStart"], new["aEnd"], [r["v"] for r in part("actualsData")]), (0, "", "", before), new)
+        wbs.remove(add)
         # 확정한 기록은 고쳐 보내도 그대로, 확정을 취소하면 다시 고칠 수 있음
         s, d = save("actualsData", "W1", [{**r, "v": {**r["v"], leaf["_uid"]: 99}} for r in part("actualsData")], rev("actualsData"), lead)
         self.assertEqual(next(r for r in part("actualsData") if r["week"] == now["week"])["v"][leaf["_uid"]], leaf["aProg"], d)

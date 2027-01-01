@@ -181,10 +181,10 @@ var LocalBackend = {
         };
         const refuse = (p, why) => blocked.push(`${DataRegistry.DEFS[k].label}[${p}]${why ? " (" + why + ")" : ""}`);
         const week = WeekActual.weekEnd(DayUtil.today(), WeekFmt.wsd());
-        const keepActuals = (p, rows, prev) => {
-          const done = (g.rd.get("actualsData") || []).filter(r => r && String(r.system || "") === p);
+        const keepActuals = (p, rows) => {
+          const recs = g.rd.get("actualsData") || [], done = recs.filter(r => r && String(r.system || "") === p);
           if (!Array.isArray(rows) || !WeekActual.covers(WeekActual.through(done), week)) return rows;
-          const r = WeekActual.keep(rows, prev);
+          const r = WeekActual.keep(rows, g.rd.get("wbsData"), recs, week);
           if (r.n) refuse(p, I18N.tf("확정한 실적 {n}건은 그대로 둠", { n: r.n }));
           return r.rows;
         };
@@ -220,7 +220,7 @@ var LocalBackend = {
             inc = r.rows;
           });
           // ③-2 실적 확정: 확정한 주의 실적은 저장본 그대로 (저장본의 확정 기준 — 같은 저장에서 확정하면 이번 값까지 받음)
-          if (k === "wbsData") inc = keepActuals(p, inc, prev);
+          if (k === "wbsData") inc = keepActuals(p, inc);
           if (k === "actualsData" && Array.isArray(inc)) inc = WeekActual.guard(inc, prev, now, String(user.name || user.empNo || ""));
           // ④ 충돌 ⑤ 표시
           conflict(p);
@@ -235,7 +235,7 @@ var LocalBackend = {
         Object.keys(ch.patch || {}).forEach(p => {
           const prev = sp.get(p);
           const rows = RowRules.applyPatch(DataRegistry.clone(prev), ch.patch[p]);
-          ok[p] = ServerRules.stamp(k, user, k === "wbsData" ? keepActuals(p, rows, prev) : rows, prev, now);
+          ok[p] = ServerRules.stamp(k, user, k === "wbsData" ? keepActuals(p, rows) : rows, prev, now);
         });
         accepted[k] = ok;
       });

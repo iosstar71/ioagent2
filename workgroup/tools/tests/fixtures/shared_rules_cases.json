@@ -15569,7 +15569,7 @@
       "v": {
        "a": 30
       },
-      "base": true,
+      "base": "N",
       "_upd": "N",
       "_updBy": "me"
      }
@@ -15612,7 +15612,7 @@
       "v": {
        "a": 40
       },
-      "base": true,
+      "base": "N",
       "_upd": "N",
       "_updBy": "me"
      }
@@ -16030,7 +16030,7 @@
       "v": {
        "x": 5
       },
-      "base": true,
+      "base": "N",
       "_upd": "N",
       "_updBy": "me"
      }
@@ -16345,7 +16345,7 @@
   },
   {
    "fn": "weekKeep",
-   "name": "confirmed week: the actuals of the lowest Tasks go back, the plan and new Tasks stay",
+   "name": "confirmed week: the actuals of the lowest Tasks go back, a new Task starts at 0, the plan stays",
    "args": {
     "rows": [
      {
@@ -16407,10 +16407,23 @@
       "aStart": "",
       "aEnd": ""
      }
-    ]
+    ],
+    "recs": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {
+       "a": 50
+      },
+      "base": "b",
+      "confirmAt": "t"
+     }
+    ],
+    "week": "2027-01-07"
    },
    "want": [
-    1,
+    2,
     [
      {
       "_uid": "p",
@@ -16441,7 +16454,7 @@
       "_uid": "c",
       "id": "1.3",
       "system": "A",
-      "aProg": 30,
+      "aProg": 0,
       "aStart": "",
       "aEnd": ""
      }
@@ -16503,7 +16516,20 @@
       "aStart": "",
       "aEnd": ""
      }
-    ]
+    ],
+    "recs": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {
+       "a": 50
+      },
+      "base": "b",
+      "confirmAt": "t"
+     }
+    ],
+    "week": "2027-01-07"
    },
    "want": [
     0,
@@ -16729,6 +16755,880 @@
      "confirmAt": "t2",
      "confirmBy": "pl"
     }
+   ]
+  },
+  {
+   "fn": "weekKeep",
+   "name": "confirmed week: dates the stored Task never had are taken out again",
+   "args": {
+    "rows": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-02",
+      "aEnd": "2027-01-05"
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50
+     }
+    ],
+    "recs": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {
+       "a": 50
+      },
+      "base": "b",
+      "confirmAt": "t"
+     }
+    ],
+    "week": "2027-01-07"
+   },
+   "want": [
+    1,
+    [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50
+     }
+    ]
+   ]
+  },
+  {
+   "fn": "weekKeep",
+   "name": "confirmed week: a confirmed Task that is split hands its actual to the parts, whatever was typed",
+   "args": {
+    "rows": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "x",
+      "id": "1.1.1",
+      "system": "A",
+      "aProg": 100,
+      "aStart": "2027-01-03",
+      "aEnd": "2027-01-05"
+     },
+     {
+      "_uid": "y",
+      "id": "1.1.2",
+      "system": "A",
+      "aProg": 0,
+      "aStart": "",
+      "aEnd": ""
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     }
+    ],
+    "recs": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {
+       "a": 50
+      },
+      "base": "b",
+      "confirmAt": "t"
+     }
+    ],
+    "week": "2027-01-07"
+   },
+   "want": [
+    1,
+    [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "x",
+      "id": "1.1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "y",
+      "id": "1.1.2",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     }
+    ]
+   ]
+  },
+  {
+   "fn": "weekKeep",
+   "name": "confirmed week: a split finished Task stays finished with its dates",
+   "args": {
+    "rows": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 100,
+      "aStart": "2027-01-01",
+      "aEnd": "2027-01-05"
+     },
+     {
+      "_uid": "x",
+      "id": "1.1.1",
+      "system": "A",
+      "aProg": 0,
+      "aStart": "",
+      "aEnd": ""
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 100,
+      "aStart": "2027-01-01",
+      "aEnd": "2027-01-05"
+     }
+    ],
+    "recs": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {
+       "a": 100
+      },
+      "base": "b",
+      "confirmAt": "t"
+     }
+    ],
+    "week": "2027-01-07"
+   },
+   "want": [
+    0,
+    [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 100,
+      "aStart": "2027-01-01",
+      "aEnd": "2027-01-05"
+     },
+     {
+      "_uid": "x",
+      "id": "1.1.1",
+      "system": "A",
+      "aProg": 100,
+      "aStart": "2027-01-01",
+      "aEnd": "2027-01-05"
+     }
+    ]
+   ]
+  },
+  {
+   "fn": "weekKeep",
+   "name": "confirmed week: a Task that is only in the records (deleted, then put back) gets its recorded actual and keeps its dates",
+   "args": {
+    "rows": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "m",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 70,
+      "aStart": "2027-01-02",
+      "aEnd": ""
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     }
+    ],
+    "recs": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {
+       "a": 50,
+       "m": 70
+      },
+      "base": "b",
+      "confirmAt": "t"
+     }
+    ],
+    "week": "2027-01-07"
+   },
+   "want": [
+    0,
+    [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "m",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 70,
+      "aStart": "2027-01-02",
+      "aEnd": ""
+     }
+    ]
+   ]
+  },
+  {
+   "fn": "weekKeep",
+   "name": "confirmed week: only the text typed as dates on a new Task is taken out",
+   "args": {
+    "rows": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "n",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 0,
+      "aStart": "2027-01-04",
+      "aEnd": ""
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     }
+    ],
+    "recs": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {
+       "a": 50
+      },
+      "base": "b",
+      "confirmAt": "t"
+     }
+    ],
+    "week": "2027-01-07"
+   },
+   "want": [
+    1,
+    [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "n",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 0,
+      "aStart": "",
+      "aEnd": ""
+     }
+    ]
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "the first record keeps its time when the same week changes later",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 60,
+      "aStart": "",
+      "aEnd": ""
+     }
+    ],
+    "rows": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "a": 50
+      },
+      "base": true,
+      "_upd": "T1"
+     }
+    ],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "a": 60
+      },
+      "base": "T1",
+      "_upd": "N",
+      "_updBy": "me"
+     }
+    ],
+    [
+     "A"
+    ]
+   ]
+  },
+  {
+   "fn": "weekGuard",
+   "name": "a first record made on the screen gets the time of the server role",
+   "args": {
+    "rows": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {},
+      "base": "x",
+      "confirmAt": "x",
+      "confirmBy": "x"
+     }
+    ],
+    "prev": []
+   },
+   "want": [
+    {
+     "id": "r",
+     "system": "A",
+     "week": "2027-01-07",
+     "v": {},
+     "base": "N",
+     "confirmAt": "N",
+     "confirmBy": "me"
+    }
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "a Task moved in a confirmed week only writes down its value: not a changed actual",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "g",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50
+     },
+     {
+      "_uid": "x",
+      "id": "1.1.1",
+      "system": "A",
+      "aProg": 50
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "aProg": 0
+     }
+    ],
+    "rows": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "g": 50
+      },
+      "base": "T0",
+      "_upd": "T1",
+      "confirmAt": "t"
+     }
+    ],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "g": 50,
+       "b": 0
+      },
+      "base": "T0",
+      "_upd": "T1",
+      "confirmAt": "t"
+     }
+    ],
+    [
+     "A"
+    ]
+   ]
+  },
+  {
+   "fn": "weekRecord",
+   "name": "confirmed in this same save with a changed actual: changed",
+   "args": {
+    "wbs": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 0
+     },
+     {
+      "_uid": "g",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50
+     },
+     {
+      "_uid": "x",
+      "id": "1.1.1",
+      "system": "A",
+      "aProg": 50
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "aProg": 0
+     }
+    ],
+    "rows": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "g": 50
+      },
+      "base": "T0",
+      "_upd": "T1",
+      "confirmAt": "N"
+     }
+    ],
+    "systems": [
+     "A"
+    ],
+    "week": "2027-01-10"
+   },
+   "want": [
+    [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-10",
+      "v": {
+       "g": 50,
+       "b": 0
+      },
+      "base": "T0",
+      "_upd": "N",
+      "confirmAt": "N",
+      "_updBy": "me"
+     }
+    ],
+    [
+     "A"
+    ]
+   ]
+  },
+  {
+   "fn": "weekKeep",
+   "name": "confirmed week: a Task moved in from another subsystem keeps what was stored there, also without any record",
+   "args": {
+    "rows": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "m",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 90,
+      "aStart": "2027-01-03",
+      "aEnd": ""
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "q",
+      "id": "2",
+      "system": "B",
+      "aProg": 30,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "m",
+      "id": "2.1",
+      "system": "B",
+      "aProg": 30,
+      "aStart": "2027-01-03",
+      "aEnd": ""
+     },
+     {
+      "_uid": "z",
+      "id": "1.2.1",
+      "system": "B",
+      "aProg": 0,
+      "aStart": "",
+      "aEnd": ""
+     }
+    ],
+    "recs": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {
+       "a": 50
+      },
+      "base": "b",
+      "confirmAt": "t"
+     }
+    ],
+    "week": "2027-01-07"
+   },
+   "want": [
+    1,
+    [
+     {
+      "_uid": "p",
+      "id": "1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 50,
+      "aStart": "2027-01-01",
+      "aEnd": ""
+     },
+     {
+      "_uid": "m",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 30,
+      "aStart": "2027-01-03",
+      "aEnd": ""
+     }
+    ]
+   ]
+  },
+  {
+   "fn": "weekKeep",
+   "name": "confirmed week: two rows with the same number are both kept",
+   "args": {
+    "rows": [
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 70,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "b",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 80,
+      "aStart": "",
+      "aEnd": ""
+     }
+    ],
+    "prev": [
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 10,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "b",
+      "id": "1.2",
+      "system": "A",
+      "aProg": 20,
+      "aStart": "",
+      "aEnd": ""
+     }
+    ],
+    "recs": [
+     {
+      "id": "r",
+      "system": "A",
+      "week": "2027-01-07",
+      "v": {
+       "a": 10,
+       "b": 20
+      },
+      "base": "b",
+      "confirmAt": "t"
+     }
+    ],
+    "week": "2027-01-07"
+   },
+   "want": [
+    2,
+    [
+     {
+      "_uid": "a",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 10,
+      "aStart": "",
+      "aEnd": ""
+     },
+     {
+      "_uid": "b",
+      "id": "1.1",
+      "system": "A",
+      "aProg": 20,
+      "aStart": "",
+      "aEnd": ""
+     }
+    ]
    ]
   }
  ]

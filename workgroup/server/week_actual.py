@@ -81,7 +81,8 @@ def leaves(tasks: list) -> list:
     by_id = {str(t.get("id") or ""): t for t in tasks}
     parents = {tid.rpartition(".")[0] for tid in by_id}
     out = []
-    for tid, task in by_id.items():
+    for task in tasks:   # 번호가 겹치는 줄도 빠뜨리지 않게 줄마다
+        tid = str(task.get("id") or "")
         if tid in parents and tid:
             continue
         chain, up = [task_key(task)], tid.rpartition(".")[0]
@@ -110,19 +111,41 @@ def _actual(task: dict) -> tuple:
     return num(task.get("aProg")), str(task.get("aStart") or ""), str(task.get("aEnd") or "")
 
 
-def _leaf_map(rows: Any) -> dict:
-    return {task_key(t): t for t, _ in leaves([r for r in rows or [] if isinstance(r, dict)])}
+def _wanted(task: dict, chain: list, stored: tuple, index: dict, week: str) -> dict:
+    """확정한 주에 이 최하위 Task 가 가져야 할 실적 · 실제 일자 — stored = (저장본의 최하위 Task, 저장본의 모든 Task)"""
+    leaf, was = stored
+    own = leaf.get(chain[0])
+    if own is not None:
+        return {f: own[f] for f in ACTUAL if f in own}
+    value = value_at(index, chain, week)
+    near = next((key for key in chain if key in was), None)
+    source: dict = {}   # 실제 일자: 저장본엔 없고 기록만 있는 Task(지웠다 되살린 것)는 자기 것, 나눈 Task 는 나누기 전 것
+    if value and chain[0] not in was and chain[0] in index:
+        source = task
+    elif near is not None and (value or near in leaf):
+        source = was[near]
+    end = (source.get("aEnd") or "") if value >= 100 else ""
+    return {"aProg": value, "aStart": source.get("aStart") or "", "aEnd": end}
 
 
-def keep(rows: list, prev: Any) -> tuple:
-    """이번 주를 확정한 서브시스템의 저장: 최하위 Task 의 실적 · 실제 일자는 저장본 그대로 → (행 목록, 되돌린 건수). 새 Task · 계획 · 구조는 보지 않음"""
-    was = _leaf_map(prev)
-    back = {
-        id(t): was[key] for key, t in _leaf_map(rows).items() if key in was and _actual(t) != _actual(was[key])
-    }
+def keep(rows: list, prev: Any, recs: Any, week: str) -> tuple:
+    """이번 주를 확정한 서브시스템의 저장: 최하위 Task 의 실적 · 실제 일자를 확정한 것으로 → (행 목록, 사람이 적었다가 되돌린 건수). 계획 · 구조는 보지 않음
+    prev · recs = 모든 서브시스템의 저장본 · 기록 (다른 서브시스템에서 옮겨 온 Task 도 저장본 그대로)
+    확정할 때 있던 Task = 저장본 그대로. 그 뒤에 더한 Task = 기록의 값 (나눈 Task 는 원래 Task 의 실적, 새 Task 는 0) — 화면 WeekActual.changed 와 같음"""
+    old = [r for r in prev or [] if isinstance(r, dict)]
+    groups: dict = {}
+    for task in old:
+        groups.setdefault(str(task.get("system") or ""), []).append(task)
+    stored = {task_key(t): t for g in groups.values() for t, _ in leaves(g)}, {task_key(t): t for t in old}
+    index, back, count = index_of(recs), {}, 0
+    for task, chain in leaves([r for r in rows if isinstance(r, dict)]):
+        want = _wanted(task, chain, stored, index, week)
+        if _actual(task) != _actual(want):
+            back[id(task)] = want
+            count += chain[0] in stored[0] or _actual(task) != (0, "", "")
     return [
-        {**t, **{f: back[id(t)][f] for f in ACTUAL if f in back[id(t)]}} if id(t) in back else t for t in rows
-    ], len(back)
+        {**{f: v for f, v in t.items() if f not in ACTUAL}, **back[id(t)]} if id(t) in back else t for t in rows
+    ], count
 
 
 def guard(rows: list, prev: Any, stamp: tuple) -> list:
@@ -133,6 +156,8 @@ def guard(rows: list, prev: Any, stamp: tuple) -> list:
     for row in rows:
         if str(row.get("week")) <= till:
             continue
+        if row.get("base") and row.get("id") not in old:
+            row = {**row, "base": stamp[0]}
         if row.get("confirmAt"):
             was = old.get(row.get("id")) or {}
             at, by = (was["confirmAt"], was.get("confirmBy")) if was.get("confirmAt") else stamp
@@ -168,8 +193,12 @@ def record(wbs: Any, rows: Any, systems: list, week: str, stamp: tuple) -> tuple
         row = {"id": f"WA-{week}-{system}", "system": system, "week": week, **(old or {})}
         row["v"] = {**(row.get("v") or {}), **values}
         if first:
-            row["base"] = True
-        row["_upd"], row["_updBy"] = stamp
+            row["base"] = stamp[0]
+        elif row.get("base") is True:   # 0.12.1 전의 기록: 지금까지가 첫 기록
+            row["base"] = row.get("_upd") or stamp[0]
+        # 이번 저장 전에 확정한 주: 잠긴 값 그대로이고 옮긴 Task 가 이어 쓰던 값을 적을 뿐이라 「바뀐 실적」이 아님
+        if (old or {}).get("confirmAt") in (None, "", stamp[0]):
+            row["_upd"], row["_updBy"] = stamp
         if old is None:
             out.append(row)
         else:

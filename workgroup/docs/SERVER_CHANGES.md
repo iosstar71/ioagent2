@@ -5,6 +5,22 @@ Java 서버처럼 이 서버를 옮겨 만드는 쪽이 **바뀐 것만 골라 �
 
 적을 것: API 경로 · 요청과 답의 칸 · DB 표 · **권한과 저장 규칙 · 오류 코드 · app.ini 설정 뜻**. 구조만 바꾸었으면 「동작 바뀜 없음」이라고 적습니다.
 
+## 0.12.1 (0.12.0 과 견줌)
+
+API 경로 · DB 표는 그대로입니다. 확정한 주를 지키는 규칙의 빈틈과 저장 시각을 고쳤습니다.
+
+| 무엇 | 0.12.0 | 0.12.1 | 어디 |
+|---|---|---|---|
+| 확정한 주의 `wbsData` 저장: 저장본의 최하위 Task | 저장본에 있는 칸만 되돌림 | `aProg` · `aStart` · `aEnd` 를 저장본과 똑같이 (저장본에 **없던 칸은 지움**) | `week_actual.keep` |
+| 〃 : 그 밖의 최하위 Task (새 Task · 나눈 Task · 하위가 없어진 상위) | 들어온 대로 | `aProg` = `actualsData` 로 본 이번 주 값(자기 기록 → 가까운 상위의 기록 → 0). 날짜: 자기 기록만 있는 Task(지웠다 되살린 것)는 들어온 것, 나눈 Task 는 가장 가까운 저장본 상위의 것, 나머지는 `""`. `aEnd` 는 `aProg` ≥ 100 일 때만 | `week_actual._wanted` |
+| 〃 : `blocked` 의 건수 | 되돌린 모든 줄 | 저장본에 있던 Task 와, 실적 · 날짜를 적어 보낸 새 Task 만 | `week_actual.keep` |
+| `keep` 의 인자 | `(rows, prev)` | `(rows, prev, recs, week)` — `prev` · `recs` = **모든 서브시스템**의 저장된 `wbsData` · `actualsData` (다른 서브시스템에서 옮겨 온 Task 도 저장본 그대로), `week` = 이번 주의 마지막 날 | 〃 |
+| `actualsData` 행의 `base` | `true` | **첫 기록을 남긴 시각**(글자). 예전 `true` 는 그 행이 다시 기록될 때 그 행의 `_upd` 로 바꿈. 화면에서 만든 첫 기록(저장본에 없는 행의 `base`)은 서버 시각으로 | `week_actual.record` · `guard` |
+| 이미 확정한 행에 이번 주 값을 덧붙일 때 | `_upd` 를 바꿈 | `_upd` · `_updBy` 그대로 (잠긴 값을 적을 뿐 바뀐 실적이 아님). 같은 저장에서 확정한 행은 바꿈 | `week_actual.record` |
+| 저장 시각 (`_upd` · `aAt` · `confirmAt` · 버전표 `at` · 변경 이력 `until`) | 서버 시간대. 주별 기록만 프로젝트 시간대 | 한 번의 저장에 시각 하나, **프로젝트 시간대**(`projectConfig.timezone`, 없으면 app.ini) | `store.SaveJob.at` · `row_stamp.self_stamp(…, at)` |
+
+공통 시험 사례: `weekKeep` · `weekGuard` · `weekRecord` 고침 · 더함. 무작위 자료로 JS 와 Python 결과가 같은지는 `tools/tests/unit/invariants.js` 의 `confirmedEdit` 로 만든 자료로 견줌.
+
 ## 0.12.0 (0.11.1 과 견줌)
 
 API 경로 · DB 표는 그대로입니다. 주별 실적에 **확정**이 생기고, 주간보고 숫자를 따로 받던 예외를 지웠습니다.

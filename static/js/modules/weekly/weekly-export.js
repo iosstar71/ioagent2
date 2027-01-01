@@ -122,10 +122,10 @@ var WeeklyExport = {
     return { z: i, v: out };
   },
   _unpack(x, n) { return Array.from({ length: n }, (_, i) => (i < x.z || !x.v.length ? 0 : x.v[Math.min(i - x.z, x.v.length - 1)])); },
-  // 작성 완료본에 저장된 곡선 → { from, last, plan, actual, estTo } (없으면 null). 0.12.0 전에 작성 완료한 보고서는 전체 계획선만 있음 (actual 없음)
+  // 작성 완료본에 저장된 곡선 → { from, start · end: 그때의 프로젝트 기간, last, plan, actual, estTo } (없으면 null). 0.12.0 전에 작성 완료한 보고서는 전체 계획선만 있음 (actual 없음)
   savedCurve(d, sys) {
     const c = d && d.curves, all = !sys || sys === "ALL", x = c && (all ? c.all : c.sys[sys]);
-    if (x) return { from: c.from, last: c.last, plan: this._unpack(x.p, c.n), actual: this._unpack(x.a, c.last + 1).concat(Array(c.n - c.last - 1).fill(null)), estTo: x.e };
+    if (x) return { from: c.from, start: d.projectStartDate, end: d.projectEndDate, last: c.last, plan: this._unpack(x.p, c.n), actual: this._unpack(x.a, c.last + 1).concat(Array(c.n - c.last - 1).fill(null)), estTo: x.e };
     return d && !d.live && all && (d.planCurve || []).length ? { from: "", last: -1, plan: d.planCurve.map(w => w.p), actual: null, estTo: -1 } : null;
   },
   _snapshot(rep) {

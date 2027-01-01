@@ -12,14 +12,14 @@ Object.assign(WeeklyReportManager, {
 
   async updateStale() {
     if (!this.confirmLeave(() => this.updateStale())) return;
-    const weeks = [...new Set(this.staleForMe().map(r => r.weekNo))], who = AuthManager.getCurrentUser(), now = WeekView.after(DayUtil.stamp());
+    const weeks = [...new Set(this.staleForMe().map(r => r.weekNo))], who = AuthManager.getCurrentUser();
     for (const n of weeks) if (!(await BodyLoad.week(n))) return;
     let n = 0;
     for (const { id, endDate } of this.staleForMe().filter(r => r.snapshot)) {
       if (!(await WeekConfirm.ensure(endDate, WeekView.systemsOf(weeklyReportsData.find(r => r.id === id))))) continue;
       const rep = weeklyReportsData.find(r => r.id === id), day = rep.snapshot.reportDate, sys = WeekView.changedAfter(rep);   // 확정하며 저장하면 목록을 새로 받을 수 있음
       WeekView.asOf(day >= rep.startDate && day <= rep.endDate ? day : rep.endDate, () => this._renumber(rep), true);
-      Object.assign(rep, { revision: (parseInt(rep.revision, 10) || 0) + 1, updatedAt: now, updatedBy: who.empNo || "", updateNote: { by: who.name || "", at: DayUtil.today(), sys } });
+      Object.assign(rep, { revision: (parseInt(rep.revision, 10) || 0) + 1, updatedAt: WeekView.after(DayUtil.stamp()), updatedBy: who.empNo || "", updateNote: { by: who.name || "", at: DayUtil.today(), sys } });
       n++;
     }
     if (!n) return;

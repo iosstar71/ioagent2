@@ -110,7 +110,7 @@ function eq(name, got, want) {
       case "weekEnd": return ctx.WeekActual.weekEnd(a.iso, a.wsd);
       case "weekRecord": { const r = ctx.WeekActual.record(Object.assign(a, { now: "N", who: "me" })); return [r.rows, r.parts]; }
       case "weekThrough": { const w = ctx.WeekActual.through(a.rows); return [w, ctx.WeekActual.covers(w, a.week)]; }
-      case "weekKeep": { const r = ctx.WeekActual.keep(a.rows, a.prev); return [r.n, r.rows]; }
+      case "weekKeep": { const r = ctx.WeekActual.keep(a.rows, a.prev, a.recs, a.week); return [r.n, r.rows]; }
       case "weekGuard": return ctx.WeekActual.guard(a.rows, a.prev, "N", "me");
       case "movedOut": return ctx.S.movedOut(a.refused, a.kept);
       case "approvalMode": return ctx.Approvals.mode(a.cfg);

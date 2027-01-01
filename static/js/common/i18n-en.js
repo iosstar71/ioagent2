@@ -512,6 +512,7 @@ var I18N_EN = (function () {
     "모든 서브시스템의 WBS 를 고칩니다.": "This changes the WBS of all subsystems.",
     "보이는 행이 없습니다. 보기 · 찾기를 바꾸거나 아래 칸에 입력 · 붙여넣기 하세요.": "No rows to show. Change the view or search, or type / paste in the box below.",
     "상위 Task 의 일정 · 실적은 [레벨 · WBS 정리]를 누르면 미리 볼 수 있습니다.": "Press [Tidy levels · WBS] to preview parent dates and progress.",
+    "확정한 실적입니다. 고치려면 [실적 확정] 창에서 확정을 취소하세요.": "This actual is confirmed. To change it, cancel the confirmation in the [Confirm actuals] window.",
     "상위 레벨 이름은 PM 만 고칩니다": "Only the PM edits upper-level names",
     "서브시스템의 첫 행은 L1 이어야 합니다 ([레벨 · WBS 정리]를 누르면 이 행이 L1 로 바뀌고 뒤의 L1 은 L2 가 됩니다).": "The first row of a subsystem must be L1 ([Tidy levels · WBS] makes this row L1 and later L1 rows L2).",
     "순서 · 레벨이 바뀌었습니다 — [레벨 · WBS 정리]를 눌러 번호와 상위 값을 맞춘 뒤 반영하세요.": "Order or levels changed — press [Tidy levels · WBS] to update numbers and parent values, then apply.",

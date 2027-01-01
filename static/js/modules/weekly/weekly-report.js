@@ -564,7 +564,7 @@ var WeeklyReportManager = {
     WeekView.asOf(rep.endDate, () => this._renumberTasks(rep));   // 작성하는 동안 바뀐 Task 의 숫자
     const u = AuthManager.getCurrentUser();
     rep.status = "DONE";
-    rep.updatedAt = DayUtil.stamp();
+    rep.updatedAt = WeekView.after(DayUtil.stamp());
     rep.updatedBy = u.empNo || "";
     // 작성자: 직접 고쳐 적지 않았다면 저장한 사람 이름으로 (다른 사람이 고쳐 저장하면 작성자도 바뀜)
     if (!rep.author || rep.author === this._openedAuthor) rep.author = u.name || rep.author || "";

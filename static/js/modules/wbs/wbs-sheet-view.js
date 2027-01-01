@@ -104,7 +104,7 @@ Object.assign(WbsSheetEditor, {
       const v = this._tidy && r._calc ? r._calc[k] : "";
       return `<span class="wse-auto-lbl${v || v === 0 ? " is-val" : ""}">${k === "weightScore" ? "-" : (v || v === 0 ? escapeHtml(String(v)) : escapeHtml(I18N.t("자동")))}</span>`;
     }
-    if (this.locked(r, k)) return `<span class="wse-fixed" title="${escapeAttr(I18N.t("상위 레벨 이름은 PM 만 고칩니다"))}">${escapeHtml(r[k])}</span>`;
+    if (this.locked(r, k)) return `<span class="wse-fixed" title="${escapeAttr(I18N.t(this.actualLocked(r, k) ? "확정한 실적입니다. 고치려면 [실적 확정] 창에서 확정을 취소하세요." : "상위 레벨 이름은 PM 만 고칩니다"))}">${escapeHtml(r[k])}</span>`;
     const extra = k === "owner" ? ` list="wbsOwnerList"` : "";
     return `<input type="text" value="${escapeAttr(r[k])}"${extra} ${on}>`;
   },

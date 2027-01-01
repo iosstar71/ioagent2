@@ -77,6 +77,7 @@ var WbsSheetEditor = (function () {
       this._undoStack = [];
       this._tidy = null;
       this._tmpSeq = 0;
+      this._closed = new Set(this.systems().filter(s => WeekView.locked(s)));   // 실적을 확정한 서브시스템
       WBSEngine.ensureUids(wbsData);
       WBSEngine.markLeafNodes(wbsData);
       this._rows = wbsData.filter(t => t && (scope === "ALL" || t.system === scope)).map(t => {
@@ -149,7 +150,7 @@ var WbsSheetEditor = (function () {
     // 칸 하나에 값 (ID 는 바꾸지 않음, 상위 Task 의 계산 칸은 넣지 않음). 바뀌었으면 true
     _put(r, key, raw) {
       const col = COLS.find(c => c.key === key);
-      if (!col || key === "id" || (key === "system" && this._scope !== "ALL")) return false;
+      if (!col || key === "id" || this.actualLocked(r, key) || (key === "system" && this._scope !== "ALL")) return false;
       /** @type {any} */
       let v = String(raw === undefined || raw === null ? "" : raw).trim();
       if (col.type === "level") {
@@ -299,8 +300,9 @@ var WbsSheetEditor = (function () {
       WbsSheetRows.withKids(this._rows, uids).map(i => this._rows[i]).filter(r => r._isLeaf).forEach(r => ["pStart", "pEnd"].forEach(k => { if (isValidDate(r[k]) && r[k]) this._put(r, k, DayUtil.addDays(r[k], n)); }));
       this._changed();
     },
-    // 고칠 수 없는 칸: 건너뛸 칸 · ID · 상위 Task 의 계산 칸 · PM 만 고치는 상위 레벨의 이름
-    locked(r, key) { return key === "id" || !(key in r) || (!r._isLeaf && AUTO.includes(key)) || (key === "name" && r._dirtyKind !== "new" && !Permission.canEditUpper(r.level)); },
+    // 고칠 수 없는 칸: 건너뛸 칸 · ID · 상위 Task 의 계산 칸 · 확정한 실적 · PM 만 고치는 상위 레벨의 이름
+    actualLocked(r, key) { return WeekActual.ACTUAL.includes(key) && this._closed.has(r.system); },
+    locked(r, key) { return key === "id" || this.actualLocked(r, key) || !(key in r) || (!r._isLeaf && AUTO.includes(key)) || (key === "name" && r._dirtyKind !== "new" && !Permission.canEditUpper(r.level)); },
 
     _validateAll() {
       computeLeafFlags(this._rows);
@@ -394,7 +396,7 @@ var WbsSheetEditor = (function () {
       const rows = this._rows, anchor = rows[startRowIdx] || null;
       const overwrite = !hdrMap && !opts.replace && anchor ? Math.min(dataRows.length, rows.length - startRowIdx) : 0;   // A: 덮어쓸 행 수
       const block = [], moved = new Set(), pasted = [], ids = new Map();
-      let added = 0, updated = 0;
+      let added = 0, updated = 0, closed = 0;
       dataRows.forEach((cells, k) => {
         const v = read(cells);
         let target;
@@ -412,6 +414,7 @@ var WbsSheetEditor = (function () {
           }
           block.push(target);
         }
+        if (Object.keys(v).some(key => this.actualLocked(target, key) && v[key] && String(target[key]) !== v[key])) closed++;
         Object.keys(v).forEach(key => this._put(target, key, v[key]));
         // 줄째 붙인 것(Task 열 포함)은 지금 값과 다르면 [반영] 때 고름 (WbsKeep), 몇 칸만 붙인 것은 그대로 반영
         if (target._dirtyKind !== "new") {
@@ -437,6 +440,7 @@ var WbsSheetEditor = (function () {
       }
       this._changed();
       showToast(I18N.tf("📋 엑셀 붙여넣기 완료: 수정 {u}건 · 신규 {a}건 — [레벨 · WBS 정리]로 번호와 상위 값을 확인하세요.", { u: updated, a: added }));
+      if (closed) WeekView.closedNotice(closed);
     },
 
     // [♻️ 붙여넣어 전체 교체]: 다음 붙여넣기 한 번을 C 방식으로

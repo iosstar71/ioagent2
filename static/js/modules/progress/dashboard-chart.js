@@ -303,7 +303,7 @@ const DashboardChart = {
     ctx.fillStyle = C.axis;
     ctx.font = "9.5px sans-serif";
     ctx.textAlign = "right";
-    const range = I18N.tf("전 기간 표시: {a} ~ {b} (총 {n}주)", { a: DayUtil.prjStart(), b: DayUtil.prjEnd(), n: totalWeeks });
+    const range = I18N.tf("전 기간 표시: {a} ~ {b} (총 {n}주)", { a: (kept && kept.start) || DayUtil.prjStart(), b: (kept && kept.end) || DayUtil.prjEnd(), n: totalWeeks });
     if (legendEnd + ctx.measureText(range).width + 16 < pad.left + w) ctx.fillText(range, pad.left + w, 14);
 
     this._drawRepLine({ weeks, repDate, pad, stepX, ctx, C, h, reportDateStr });

@@ -17,8 +17,7 @@ CASES = json.loads((pathlib.Path(__file__).parent / "fixtures" / "shared_rules_c
 
 def run(fn, a):
     if fn == "stamp":
-        row_stamp.now_str = lambda: a["now"]
-        return row_stamp.self_stamp(a["key"], a["user"], a["incoming"], a["stored"])
+        return row_stamp.self_stamp(a["key"], a["user"], a["incoming"], a["stored"], a["now"])
     if fn == "upperChanged":
         return permission.upper_changed(a["rowsIn"], a["rowsDb"], a["level"], a["checkWeight"])
     if fn == "clampProgress":
@@ -61,7 +60,7 @@ def run(fn, a):
         through = week_actual.through(a["rows"])
         return [through, week_actual.covers(through, a["week"])]
     if fn == "weekKeep":
-        rows, kept = week_actual.keep(a["rows"], a["prev"])
+        rows, kept = week_actual.keep(a["rows"], a["prev"], a["recs"], a["week"])
         return [kept, rows]
     if fn == "weekGuard":
         return week_actual.guard(a["rows"], a["prev"], ("N", "me"))

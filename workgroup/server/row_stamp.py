@@ -6,7 +6,6 @@ import re
 from typing import Any, Callable
 
 from .settings import DATASETS, dataset_keys
-from .common import now_str
 from .permission import PERM, link_ids
 
 ACTUAL_FIELDS = tuple(PERM["actualFields"])   # 권한 표 한 곳 (화면 ServerRules 와 같음)
@@ -65,8 +64,9 @@ def _same_link(left: Any, right: Any, link: tuple | None) -> bool:
     return sig(left) == sig(right)
 
 
-def _stamp_row(key: str, user: dict, row: dict, prev: Any, skip: set, link: tuple | None) -> None:
-    """행 하나 — prev = 저장된 같은 행 (없으면 새 행)"""
+def _stamp_row(key: str, by: tuple, row: dict, prev: Any, skip: set, link: tuple | None) -> None:
+    """행 하나 — by = (저장하는 사람, 저장 시각), prev = 저장된 같은 행 (없으면 새 행)"""
+    user, at = by
     name = str(user.get("name") or "")
     if prev is None:
         if not row.get("regBy") and key in REG_KEYS:
@@ -74,14 +74,14 @@ def _stamp_row(key: str, user: dict, row: dict, prev: Any, skip: set, link: tupl
     elif prev.get("regBy") and row.get("regBy") != prev.get("regBy"):
         row["regBy"] = prev["regBy"]   # 등록자는 바꿀 수 없음
     if key == "wbsData" and prev is not None and any(row.get(f) != prev.get(f) for f in ACTUAL_FIELDS):
-        row["aBy"], row["aAt"] = name, now_str()
+        row["aBy"], row["aAt"] = name, at
     # 최종 수정한 사람 · 시각 — 누가 고치든 (화면의 값보다 서버 값이 우선)
     if key in STAMP_KEYS and (
         prev is None
         or any(row.get(f) != prev.get(f) for f in set(row) | set(prev) if not str(f).startswith("_") and f not in skip)
         or not _same_link(row, prev, link)
     ):
-        row["_upd"], row["_updBy"] = now_str(), name or user["empNo"]
+        row["_upd"], row["_updBy"] = at, name or user["empNo"]
         return
     for f in ("_upd", "_updBy") if prev is not None else ():
         if f in prev:
@@ -90,7 +90,7 @@ def _stamp_row(key: str, user: dict, row: dict, prev: Any, skip: set, link: tupl
             row.pop(f, None)
 
 
-def self_stamp(key: str, user: dict, incoming: Any, stored: Any) -> Any:
+def self_stamp(key: str, user: dict, incoming: Any, stored: Any, at: str) -> Any:
     """저장 때 서버가 붙이는 값: 새 행의 등록자(regBy) · WBS 실적을 바꾼 사람 · 시각(aBy · aAt) · 최종 수정(_upd · _updBy)
     SimpleL 의 JS 서버도 같은 규칙 (static/js/core/server-rules.js ServerRules.stamp)"""
     if not isinstance(incoming, (list, dict)):
@@ -107,5 +107,5 @@ def self_stamp(key: str, user: dict, incoming: Any, stored: Any) -> Any:
     )
     for row in rows:
         if isinstance(row, dict):
-            _stamp_row(key, user, row, prev_of(row), skip, link)
+            _stamp_row(key, (user, at), row, prev_of(row), skip, link)
     return incoming

@@ -165,13 +165,54 @@ module.exports = async () => {
     one().aProg = 79; rebuildAll(); got.push(one().aProg); await WeekView.confirm([A], W0); got.push([stored().aProg, WeekView.locked(A)]);   // 고친 실적과 확정을 한 번에 저장
     return same(got, [[true, true, true, false], [true, true], [true, true, "확정 뒤에 고친 산출물"], [false, ""], 79, [79, true]]);
   });
+  await T("confirmed: a Task added to the week starts at 0, a split Task passes its actual on, a moved one keeps its own, and the confirmed record does not move (screen and server role)", async () => {
+    await put(Rows()); one().aProg = 50; one().aStart = add(today, -9); rebuildAll(); await saveBtn({ notify: false }); await WeekView.confirm(names, W0);
+    const was = cp(wbsData), row = () => { const r = WeekActual.rowOf(actualsData, A, W0); return JSON.stringify([r.v, r._upd, r.confirmAt]); }, r0 = row(), got = [], sib = wbsData.find(t => t.isLeaf && t._uid === L[1]._uid), at = u => { const t = wbsData.find(x => x._uid === u); return [t.aProg, t.aStart || "", t.aEnd || ""]; };
+    const edit = () => {
+      const o = one(), i = wbsData.indexOf(o), mk = (u, id, lv, x) => Object.assign({}, cp(o), { _uid: u, id, level: lv, name: u, isLeaf: true }, x);
+      wbsData.splice(i + 1, 0, mk("wkS1", o.id + ".1", o.level + 1, { aProg: 0, aStart: "", aEnd: "" }), mk("wkS2", o.id + ".2", o.level + 1, { aProg: 100, aStart: add(today, -3), aEnd: today }));
+      wbsData.splice(wbsData.findIndex(t => t._uid === sib._uid) + 1, 0, mk("wkN", sib.id + "9", sib.level, { aProg: 60, aStart: add(today, -2), aEnd: "" })); Partition.touch(); rebuildAll();
+    };
+    const all = () => [at("wkS1"), at("wkS2"), at("wkN"), row() === r0]; await wait(1100);
+    edit(); got.push(all()); await saveBtn({ notify: false }); await SyncManager.refresh(["wbsData", "actualsData"], { silent: true, skipConfirm: true }); got.push(all());
+    wbsData = cp(was); Partition.touch(); rebuildAll(); await saveBtn({ notify: false });
+    const g = WeekView._guard; WeekView._guard = () => {};
+    try { edit(); await saveBtn({ notify: false }); await SyncManager.refresh(["wbsData", "actualsData"], { silent: true, skipConfirm: true }); got.push(all()); } finally { WeekView._guard = g; }
+    wbsData = cp(was); Partition.touch(); rebuildAll(); await saveBtn({ notify: false });
+    const s = [50, add(today, -9), ""], want = [s, s, [0, "", ""], true]; return same(got, [want, want, want]);
+  });
+  await T("confirmed: the Excel-style editor locks the actuals, a paste leaves them and says so, the plan can be typed", async () => {
+    if (!WeekView.locked(A)) await WeekView.confirm([A], W0);
+    const E = WbsSheetEditor, said = [], n0 = WeekView.closedNotice; WeekView.closedNotice = n => said.push(n);
+    try {
+      E.open(A); const i = E._rows.findIndex(r => r._uid === L[1]._uid), r = () => E._rows[i], a = r().aProg, s = r().aStart; E.render();
+      const got = [["aProg", "aStart", "aEnd", "pStart", "output"].map(k => E.locked(r(), k))]; const el = [...document.querySelectorAll("#wbsSheetModal .wse-fixed")].some(x => x.title.includes("확정"));
+      E.applyPaste(i, 0, [["ID", "레벨", "Task", "실적(%)", "실제 시작", "산출물"], [r().id, String(r().level), r().name, "88", today, "붙인 산출물"]]);
+      got.push([r().aProg === a, r().aStart === s, r().output, said, el]); E._rows = []; return same(got, [[true, true, true, false, false], [true, true, "붙인 산출물", [1], true]]);
+    } finally { WeekView.closedNotice = n0; E.close(); }
+  });
+  await T("a Task started early and not saved yet still has to be confirmed", () => {
+    const was = [cp(wbsData), actualsData]; actualsData = rows().filter(r => r.week !== W0); wbsData.filter(t => t.isLeaf && t.system === A).forEach(t => { t.pStart = add(today, 20); t.aProg = 0; }); actualsData.filter(r => r.system === A).forEach(r => { r.v = {}; });
+    const left = () => WeekView._left([A], W0, WeekView._ctx()).includes(A), a = left(); one().aProg = 15; const b = left(); [wbsData, actualsData] = was; rebuildAll(); return same([a, b], [false, true]);
+  });
+  await T("the week the record began: the first record is no change, a later change in that week is; records written before 0.12.1 too", () => {
+    const was = actualsData, X0 = { status: "DONE", endDate: W0, scope: "SYS", scopeValue: A, updatedAt: today + " 10:00:00" }, got = [], t = one()._uid, rec = (list, now, p) => { const w = cp(wbsData); w.find(x => x._uid === t).aProg = p; return WeekActual.record({ wbs: w, rows: list, systems: [A], week: W0, now: today + " " + now, who: "x" }).rows; };
+    const see = list => { actualsData = list; Partition.touch(); return WeekView.changedAfter(X0); };
+    try {
+      got.push(see(rec([], "11:00:00", 30)), see(rec(rec([], "09:00:00", 30), "11:00:00", 31)), see(rec(rec([], "09:00:00", 30), "09:30:00", 31)));
+      const old = rec([], "09:00:00", 30).map(r => Object.assign(r, { base: true })); got.push(see(old), see(rec(old, "11:00:00", 31)));
+    } finally { actualsData = was; Partition.touch(); rebuildAll(); }
+    return same(got, [[], [A], [], [], [A]]);
+  });
   await T("[작성 완료] needs every subsystem confirmed: the window opens, closing it leaves the draft, confirming completes the report; a draft can still be exported", async () => {
     await put(Rows()); weeklyReportsData = []; const WM = WeeklyReportManager, W = wObj(0), got = [], max = WM.MAX_REPORT_CHARS; WM.MAX_REPORT_CHARS = 1e7;   // 시험 자료는 모든 Task 가 이번 주에 진행 중이라 보고서가 큼
     WM.init(); WM.openReport(W.weekNum, "ALL", ""); got.push(ExecDeck.build(W.weekNum).slides.length > 3);
     let p = WM.completeReport(false); got.push([await until(win), document.getElementById("wcLead").textContent.includes("작성 완료하려면")]); WeekConfirm.close(); got.push([await p, WM.currentWeekReport.status === "DONE", !!win()]);
     p = WM.completeReport(false); await until(win); await WeekConfirm.confirm(); const fin = await p, r = weeklyReportsData.find(x => x.endDate === W0), d = WeeklyExport.data(r); WM.MAX_REPORT_CHARS = max;
     got.push([fin, r.status, !!r.snapshot.curves, !!d.unconfirmed, !!win()]);
-    return same(got, [true, [true, true], [false, false, false], [true, "DONE", true, false, false]]);
+    const ahead = add(today, 1) + " 00:00:00", x = WeekActual.rowOf(actualsData, A, W0), keepX = cp(x), R2 = { updatedAt: "", endDate: W0, scope: "ALL", status: "DONE" }; x._upd = ahead; R2.updatedAt = WeekView.after(DayUtil.stamp()); got.push(WeekView.changedAfter(R2)); Object.assign(x, keepX);   // 서버 시계가 앞서도 방금 완료한 보고서가 「변경됨」이 아님
+    const P0 = [projectConfig.projectStartDate, projectConfig.projectEndDate], c = WeeklyExport.savedCurve(d, A), m = HtmlWeeklyReport.collect(W.weekNum).payload; got.push([[c.start, c.end], [m.projectStartDate, m.projectEndDate]].map(v => JSON.stringify(v) === JSON.stringify(P0)));
+    return same(got, [true, [true, true], [false, false, false], [true, "DONE", true, false, false], [], [true, true]]);
   });
   await T("[저장] keeps what was written: as a draft while actuals are not confirmed (no window), text only on a completed report", async () => {
     const WM = WeeklyReportManager, W = wObj(0), max = WM.MAX_REPORT_CHARS, got = [], open = () => { WM.openReport(W.weekNum, "ALL", ""); return WM.currentWeekReport; }, cur = () => weeklyReportsData.find(x => x.endDate === W0), write2 = async text => { open().issuesNotes = text; const el = document.getElementById("wrIssuesNotes"); if (el) el.value = text; await saveBtn({ notify: true }); };   // 사람이 누르는 [저장]
@@ -215,9 +256,10 @@ module.exports = async () => {
       as("LEAD", A); await WeekView.unconfirm([A], wk(1)); projectConfig.reportDate = wk(1); rebuildAll(); one().aProg = 80; rebuildAll(); projectConfig.reportDate = today; rebuildAll();
       await quiet(); const s = await SyncManager.save(["wbsData", "actualsData"], { notify: false }), all = () => rep(1, "ALL"), was = total(all()), n = WeeklyReportManager.staleForMe().map(r => r.scope + r.scopeValue);
       const btn = () => [WeeklyReportManager.staleHtml(all()).includes("실적이 변경"), WeeklyReportManager.staleHtml(all()).includes("<button")], pl = btn();
-      const p = WeeklyReportManager.updateStale(); const asked = await until(win); await WeekConfirm.confirm(); await p;   // 고친 주를 다시 확정해야 업데이트됨
-      const mid = [asked, rep(1, "SYS", A).revision, all().revision, total(all()) === was]; AuthManager.currentUser = me; const pm = btn(); await WeeklyReportManager.updateStale();
-      return same([s.ok, s.blocked || 0, n, pl, mid, pm, all().revision, total(all()) !== was, WeekView.staleReports().length], [true, 0, ["SYS" + A], [true, false], [true, 2, 1, true], [true, true], 2, true, 0]);
+      projectConfig.reportDate = wk(1); rebuildAll(); one().aProg = 81; rebuildAll(); projectConfig.reportDate = today; rebuildAll();   // 저장하지 않은 실적은 확정할 때 함께 저장됨 (업데이트 시각보다 뒤가 되지 않게)
+      const p = WeeklyReportManager.updateStale(); const asked = await until(win); await wait(1100); await WeekConfirm.confirm(); await p;   // 고친 주를 다시 확정해야 업데이트됨
+      const mid = [asked, rep(1, "SYS", A).revision, all().revision, total(all()) === was, WeekView.changedAfter(rep(1, "SYS", A)).length]; AuthManager.currentUser = me; const pm = btn(); await WeeklyReportManager.updateStale();
+      return same([s.ok, s.blocked || 0, n, pl, mid, pm, all().revision, total(all()) !== was, WeekView.staleReports().length], [true, 0, ["SYS" + A], [true, false], [true, 2, 1, true, 0], [true, true], 2, true, 0]);
     });
     await T("a PL and a member cannot complete a report while another PL has not confirmed: they are told who", async () => {
       AuthManager.currentUser = me; await put(missRows([A, B])); const got = [], said = []; const toast = showToast; window.showToast = (t, k) => { said.push(t); return toast(t, k); };

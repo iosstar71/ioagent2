@@ -6,7 +6,7 @@
 //   v     그 주에 바뀐 Task 만. 어느 주의 값 = 그 주까지의 마지막 기록 (바꾸지 않은 주는 앞 주 값이 이어짐 — 프로그램이 올리지 않음)
 //   confirmAt · confirmBy  그 주까지의 실적을 확정한 시각 · 사람 (WBS 의 [실적 확정]). 확정은 앞 주부터 이어지므로 마지막으로 확정한 주까지가 모두 확정 —
 //         확정한 주의 실적은 잠기고, 고치려면 [확정 취소]. 사람이 누른 것만 적음 (프로그램이 짐작하지 않음)
-//   base  기록을 시작한 주 — 그때의 실적을 모두 담음. 그 앞은 기록이 없어 실제 시작 · 종료일로 되짚은 값 (WBSEngine.actualSums)
+//   base  기록을 시작한 주의 표시 = 첫 기록을 남긴 시각 — 그때의 실적을 모두 담음. 그 앞은 기록이 없어 실제 시작 · 종료일로 되짚은 값 (WBSEngine.actualSums)
 // =============================================================================
 var WeekActual = {
   num(v) { return ServerRules._finite(v); },
@@ -53,7 +53,9 @@ var WeekActual = {
       if (at > 0) parents.add(id.slice(0, at));
     });
     const out = [];
-    byId.forEach((t, id) => {
+    (wbs || []).forEach(t => {   // 번호가 겹치는 줄도 빠뜨리지 않게 줄마다
+      if (!t || typeof t !== "object") return;
+      const id = String(t.id == null ? "" : t.id);
       if (parents.has(id)) return;
       const chain = [this.key(t)];
       for (let at = id.lastIndexOf("."); at > 0; at = id.lastIndexOf(".", at - 1)) { const up = byId.get(id.slice(0, at)); if (up) chain.push(this.key(up)); }
@@ -78,36 +80,52 @@ var WeekActual = {
       const old = this.rowOf(out, sys, week);
       const row = Object.assign({ id: this.rowId(sys, week), system: sys, week }, old || {});
       row.v = Object.assign({}, row.v || {}, v);
-      if (first) row.base = true;
-      row._upd = now;
-      row._updBy = who;
+      if (first) row.base = now; else if (row.base === true) row.base = row._upd || now;   // 0.12.1 전의 기록: 지금까지가 첫 기록
+      // 이번 저장 전에 확정한 주: 잠긴 값 그대로이고 옮긴 Task 가 이어 쓰던 값을 적을 뿐이라 「바뀐 실적」이 아님
+      if (!old || !old.confirmAt || old.confirmAt === now) Object.assign(row, { _upd: now, _updBy: who });
       if (old) out[out.indexOf(old)] = row; else out.push(row);
       parts.push(sys);
     });
     return { rows: out, parts };
   },
 
+  // 첫 기록을 남긴 시각 (그 기록은 「바뀐 실적」이 아님). 0.12.1 전의 기록은 그 주의 끝으로
+  baseAt(r) { return r.base === true ? r.week + " 24:00:00" : DayUtil.norm(r.base); },
+
   // ---- 실적 확정 ----
   // 마지막으로 확정한 주 (없으면 "") — rows 는 서브시스템 하나의 기록
   through(rows) { return (rows || []).reduce((m, r) => (r && r.confirmAt && String(r.week) > m ? String(r.week) : m), ""); },
   // 그 주(마지막 날)가 확정되었나 (주 시작 요일을 바꾼 뒤에도 — 그 7일 안)
   covers(through, week) { return !!through && through > DayUtil.addDays(week, -7); },
-  // 이번 주를 확정한 서브시스템의 저장: 최하위 Task 의 실적 · 실제 일자는 저장본 그대로 → 되돌릴 [Task, 저장본 행]. 새 Task · 계획 · 구조는 보지 않음
+  // 이번 주를 확정한 서브시스템의 저장: 실적 · 실제 일자가 확정한 것과 다른 최하위 Task → [[Task, 되돌릴 값, 사람이 적었나]]. 계획 · 구조는 보지 않음
+  //  - 확정할 때 있던 Task = 저장본 그대로 (저장본에 없던 칸은 없앰)
+  //  - 그 뒤에 더한 Task = 기록의 값: 확정한 Task 를 나눈 것이면 그 Task 의 실적을 이어받고, 새 Task 면 0 (안 그러면 기록이 바뀜)
+  //  prev · recs: 모든 서브시스템의 저장본 · 기록 (다른 서브시스템에서 옮겨 온 Task 도 저장본 그대로)
   ACTUAL: ["aProg", "aStart", "aEnd"],
-  changed(rows, prev) {
-    const was = new Map(), val = (t, f) => (f === "aProg" ? this.num(t[f]) : String(t[f] || ""));
-    this.leaves(prev).forEach(({ t }) => was.set(this.key(t), t));
-    return this.leaves(rows).map(({ t }) => [t, was.get(this.key(t))]).filter(([t, old]) => old && this.ACTUAL.some(f => val(t, f) !== val(old, f)));
+  changed(rows, prev, recs, week) {
+    const index = this.index(recs), leaf = new Map(), was = new Map(), bySys = new Map();
+    (prev || []).filter(Boolean).forEach(t => { const s = String(t.system || ""); was.set(this.key(t), t); if (!bySys.has(s)) bySys.set(s, []); bySys.get(s).push(t); });
+    bySys.forEach(list => this.leaves(list).forEach(({ t }) => leaf.set(this.key(t), t)));
+    const val = (t, f) => (f === "aProg" ? this.num(t[f]) : String(t[f] || "")), out = [];
+    this.leaves(rows).forEach(({ t, chain }) => {
+      const own = leaf.get(chain[0]), a = own ? 0 : this.at(index, chain, week);
+      // 실제 일자: 저장본에는 없고 기록만 있는 Task(지웠다가 되살린 것)는 자기 것, 나눈 Task 는 나누기 전 Task 의 것
+      const from = chain.find(k => was.has(k)), back = a && !was.has(chain[0]) && index.has(chain[0]), src = back ? t : from !== undefined && (a || leaf.has(from)) ? was.get(from) : {};
+      const want = own ? Object.fromEntries(this.ACTUAL.filter(f => f in own).map(f => [f, own[f]])) : { aProg: a, aStart: src.aStart || "", aEnd: a >= 100 ? src.aEnd || "" : "" };
+      if (this.ACTUAL.some(f => val(t, f) !== val(want, f))) out.push([t, want, !!own || this.ACTUAL.some(f => val(t, f))]);
+    });
+    return out;
   },
-  keep(rows, prev) {
-    const back = new Map();
-    this.changed(rows, prev).forEach(([t, old]) => back.set(t, old));
-    return { n: back.size, rows: (rows || []).map(t => (back.has(t) ? Object.assign({}, t, Object.fromEntries(this.ACTUAL.filter(f => f in back.get(t)).map(f => [f, back.get(t)[f]]))) : t)) };
+  _put(t, want) { this.ACTUAL.forEach(f => { if (f in want) t[f] = want[f]; else delete t[f]; }); return t; },
+  keep(rows, prev, recs, week) {
+    const back = this.changed(rows, prev, recs, week), to = new Map(back);
+    return { n: back.filter(x => x[2]).length, rows: (rows || []).map(t => (to.has(t) ? this._put(Object.assign({}, t), to.get(t)) : t)) };
   },
   // 기록을 저장할 때: 앞뒤로 모두 확정인 주는 저장본 그대로(확정 취소를 먼저), 새로 확정한 행에는 서버 역할이 시각 · 이름을 적음
   guard(rows, prev, now, who) {
     const a = this.through(prev), b = this.through(rows), till = a < b ? a : b, old = new Map((prev || []).filter(Boolean).map(r => [r.id, r]));
     return (prev || []).filter(r => r && String(r.week) <= till).concat((rows || []).filter(r => r && String(r.week) > till).map(r => {
+      if (r.base && !old.has(r.id)) r = Object.assign({}, r, { base: now });
       if (!r.confirmAt) return r;
       const was = old.get(r.id), at = was && was.confirmAt ? was : { confirmAt: now, confirmBy: who };
       return Object.assign({}, r, { confirmAt: at.confirmAt, confirmBy: at.confirmBy });
@@ -122,7 +140,7 @@ var WeekActual = {
       if (!old) { out.push(r); return; }
       const late = String(r._upd || "") > String(old._upd || ""), a = late ? old : r, b = late ? r : old;
       const row = Object.assign({}, a, b, { id: old.id, v: Object.assign({}, a.v || {}, b.v || {}) });
-      if (a.base || b.base) row.base = true;
+      if (a.base || b.base) row.base = [a.base, b.base].filter(Boolean).sort()[0];
       const ok = String(a.confirmAt || "") > String(b.confirmAt || "") ? a : b;   // 확정은 나중에 확정한 쪽
       if (ok.confirmAt) Object.assign(row, { confirmAt: ok.confirmAt, confirmBy: ok.confirmBy });
       out[out.indexOf(old)] = row;

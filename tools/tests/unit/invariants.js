@@ -13,7 +13,7 @@ function rnd(seed) { let s = seed >>> 0 || 1; const f = () => { s ^= s << 13; s 
 function engine() {
   const ctx = { window: {}, console, projectConfig: { reportDate: "2027-06-15", projectStartDate: "2027-01-01", projectEndDate: "2027-12-31", holidays: [{ date: "2027-05-05" }] }, subsystemsMeta: [{ name: "A", code: "A" }, { name: "B", code: "B" }], APP_CONFIG: {} };
   vm.createContext(ctx);
-  ["common/util/text-util.js", "common/util/day-util.js", "common/util/num-util.js", "common/calc/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-weight.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "common/calc/progress.js", "core/row-merge.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/util/text-util.js", "common/util/day-util.js", "common/util/num-util.js", "common/calc/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-weight.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "common/calc/progress.js", "core/server-rules.js", "common/calc/week-actual.js", "core/row-merge.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -36,6 +36,32 @@ function calc(ctx, rows) {
   return rows;
 }
 const childrenOf = (rows, i) => { const out = []; for (let j = i + 1; j < rows.length && rows[j].system === rows[i].system && rows[j].level > rows[i].level; j++) out.push(rows[j]); return out; };
+
+// 확정한 주의 WBS 를 무작위로 고침: 실적 · 날짜를 적고, Task 를 더하고 · 나누고 · 옮기고 · 지움 → { prev 저장본, rows 고친 것, recs 기록, week }
+function confirmedEdit(r, ctx) {
+  const week = "2027-06-20", day = n => ctx.DayUtil.addDays("2027-06-01", n), blank = t => { if (!r.int(4)) ["aStart", "aEnd"].forEach(f => { if (!t[f]) delete t[f]; }); return t; };
+  const pct = () => r.pick([0, 0, 10, 50, 99.5, 100]), task = (u, id, a) => blank({ _uid: u, id, system: "A", aProg: a, aStart: a ? day(r.int(9)) : "", aEnd: a === 100 ? day(10 + r.int(9)) : "" });
+  let prev = [task("p", "1", 0)];
+  for (let i = 1, n = 2 + r.int(3); i <= n; i++) { prev.push(task("g" + i, "1." + i, pct())); for (let j = 1, m = r.int(4); j <= m; j++) prev.push(task(`t${i}${j}`, `1.${i}.${j}`, pct())); }
+  const rec = (rows, recs, w, now) => ctx.WeekActual.record({ wbs: rows, rows: recs, systems: ["A"], week: w, now, who: "x" }).rows;
+  let recs = rec(prev, [], ctx.DayUtil.addDays(week, -7), "2027-06-13 09:00:00");
+  prev = prev.map(t => (r.int(3) ? t : Object.assign({}, t, { aProg: pct() })));
+  recs = rec(prev, recs, week, "2027-06-18 09:00:00");
+  let last = recs.find(x => x.week === week);
+  if (!last) recs.push(last = { id: "W", system: "A", week, v: {} });
+  last.confirmAt = "2027-06-18 10:00:00";
+  const rows = cp(prev);
+  for (let n = 1 + r.int(5), k = 0; n--; k++) {
+    const t = rows[1 + r.int(rows.length - 1)], what = r.int(5);
+    if (!t) break;
+    if (what === 0) Object.assign(t, { aProg: pct(), aStart: r.pick(["", day(3)]), aEnd: r.pick(["", day(5)]) });
+    else if (what === 1) rows.push(task("n" + k, "1." + (20 + k), pct()));
+    else if (what === 2) rows.push(task("s" + k, `${t.id}.${30 + k}`, pct()), task("z" + k, `${t.id}.${40 + k}`, 0));
+    else if (what === 3) { const to = rows[1 + r.int(rows.length - 1)]; if (to !== t && !to.id.startsWith(t.id + ".")) { const from = t.id, id = `${to.id}.${50 + k}`; rows.forEach(x => { if (x.id === from || x.id.startsWith(from + ".")) x.id = id + x.id.slice(from.length); }); } }
+    else if (rows.length > 2) { const id = t.id; for (let i = rows.length; i--;) if (rows[i].id === id || rows[i].id.startsWith(id + ".")) rows.splice(i, 1); }
+  }
+  return { prev, rows, recs, week };
+}
 
 const RULES = {
   "WBS: numbers are unique, recalculating changes nothing, no row is lost"(r, ctx) {
@@ -136,6 +162,20 @@ const RULES = {
     }
     for (const b of base) if ((!A.has(b._uid) || !S.has(b._uid)) && R.has(b._uid)) return `deleted ${b._uid} came back`;
   },
+  "confirmed week: whatever is typed, added, split, moved or deleted, every Task keeps its confirmed actual (new = 0, split = the Task before) and no report counts as changed"(r, ctx) {
+    const A = ctx.WeekActual, c = confirmedEdit(r, ctx), k = A.keep(c.rows, c.prev, c.recs, c.week), again = A.keep(k.rows, c.prev, c.recs, c.week);
+    if (again.n || JSON.stringify(again.rows) !== JSON.stringify(k.rows)) return "a second pass changes it again";
+    const ix = A.index(c.recs), was = new Map(A.leaves(c.prev).map(({ t }) => [A.key(t), t]));
+    for (const { t, chain } of A.leaves(k.rows)) {
+      const old = was.get(chain[0]), want = old ? A.num(old.aProg) : A.at(ix, chain, c.week);
+      if (A.num(t.aProg) !== want) return `${t.id} ${t._uid}: ${t.aProg}, confirmed ${want}`;
+      if (old && ["aStart", "aEnd"].some(x => (t[x] || "") !== (old[x] || ""))) return `${t._uid}: date changed`;
+      if (!old && A.num(t.aProg) < 100 && t.aEnd) return `${t._uid}: finish date on an unfinished Task`;
+    }
+    const rec = A.record({ wbs: k.rows, rows: c.recs, systems: ["A"], week: c.week, now: "9999-01-01 00:00:00", who: "x" }).rows, ix2 = A.index(rec);
+    if (rec.some(x => x._upd === "9999-01-01 00:00:00")) return "the confirmed record counts as changed";
+    for (const { t, chain } of A.leaves(k.rows)) if (A.at(ix2, chain, c.week) !== A.num(t.aProg)) return `${t._uid}: the record says ${A.at(ix2, chain, c.week)}, the WBS ${t.aProg}`;
+  },
   "dates: written in any accepted way they read back as the same day; impossible dates are refused"(r, ctx) {
     const U = ctx.DayUtil, d = U.addDays("2024-01-01", r.int(2500)), [y, m, dd] = d.split("-");
     for (const s of [d, `${y}.${+m}.${+dd}`, `${y}년 ${+m}월 ${+dd}일`, y + m + dd, `${y.slice(2)}-${m}-${dd}`, `${d} (월)`, `${d} 09:00`]) if (U.parse(s) !== d) return `${s} -> ${U.parse(s)}`;
@@ -153,7 +193,7 @@ function run(from = 1, rounds = 300) {
   });
   return out;
 }
-module.exports = { run };
+module.exports = { run, engine, rnd, confirmedEdit };
 if (require.main === module) {
   const res = run(parseInt(process.argv[2], 10) || 1, parseInt(process.argv[3], 10) || 300);
   res.forEach(x => console.log(x.bad ? `[FAIL] ${x.name}\n       ${x.bad}` : `[OK] ${x.name}`));

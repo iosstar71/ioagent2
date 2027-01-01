@@ -55,7 +55,7 @@ var HtmlWeeklyReport = {
           weight: s.weight || 0
         })),
         metrics,
-        planCurve, curves: expData.curves, live: expData.live, unconfirmed: expData.unconfirmed,
+        planCurve, curves: expData.curves, projectStartDate: expData.projectStartDate, projectEndDate: expData.projectEndDate, live: expData.live, unconfirmed: expData.unconfirmed,
         pmReport: {
           id: pmSrc.id || `WR-${yr}-W${wk}-ALL`,
           author: pmSrc.author || "PM",

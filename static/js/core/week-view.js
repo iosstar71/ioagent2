@@ -151,8 +151,8 @@ var WeekView = {
     tasks.forEach(({ t, chain }) => {
       const s = String(t.system || "");
       if (!rest.has(s) || need.has(s) || !WBSEngine.planned(t)) return;
-      // 그 주에 할 일이 있었나: 앞 주까지 끝나지 않았고, 시작했거나 시작할 때가 됨 (앞 주 기록이 없으면 그 주의 값으로)
-      const a = begun[s] ? WeekActual.at(index, chain, week) : WeekActual.num(t.aProg), was = begun[s] && begun[s] < week ? WeekActual.at(index, chain, prev) : a;
+      // 그 주에 할 일이 있었나: 앞 주까지 끝나지 않았고, 시작했거나 시작할 때가 됨 (앞 주 기록이 없으면 그 주의 값으로). 이번 주는 저장하지 않은 것까지 지금 실적으로
+      const a = now ? WeekActual.num(t._ov ? t._ov.live.a : t.aProg) : WeekActual.at(index, chain, week), was = begun[s] && begun[s] < week ? WeekActual.at(index, chain, prev) : a;
       if (was < 100 && (a > 0 || t.pStart <= week)) need.add(s);
     });
     return names.filter(s => need.has(s)).sort((x, y) => WBSEngine.sysWeight(y) - WBSEngine.sysWeight(x));
@@ -200,11 +200,11 @@ var WeekView = {
     if (!SyncManager.baseReady()) return;   // 여는 중 — 고친 것이 없고, 여기서 기준본을 읽으면 프로그램이 채운 기본값이 「저장 안 한 변경」이 됨
     const done = SyncManager.baselineVal.actualsData, was = SyncManager.baselineVal.wbsData, now = this.thisWeek();
     if (!done || !was) return;
+    const closed = [...done].filter(([, rows]) => Array.isArray(rows) && WeekActual.covers(WeekActual.through(rows), now)).map(([sys]) => sys);
+    if (!closed.length) return;
+    const recs = [...done.values()].flat();
     let n = 0;
-    done.forEach((rows, sys) => {
-      if (!Array.isArray(rows) || !WeekActual.covers(WeekActual.through(rows), now)) return;
-      WeekActual.changed(wbsData.filter(t => t && t.system === sys), was.get(sys)).forEach(([t, old]) => { WeekActual.ACTUAL.forEach(f => { t[f] = old[f]; }); n++; });
-    });
+    WeekActual.changed(wbsData.filter(t => t && closed.includes(t.system)), [...was.values()].flat(), recs, now).forEach(([t, want, typed]) => { WeekActual._put(t, want); if (typed) n++; });
     if (n) this.closedNotice(n);
   },
   closedNotice(n) { showToast(I18N.tf("🔒 확정한 실적 {n}건은 바뀌지 않습니다. 고치려면 먼저 [실적 확정] 창에서 확정을 취소하세요.", { n }), "warning"); },
@@ -228,7 +228,7 @@ var WeekView = {
     if (!rep || rep.status === "DRAFT" || !rep.updatedAt) return [];
     const since = DayUtil.norm(rep.updatedAt), systems = this.systemsOf(rep), index = this._index();
     return [...new Set(this.rows().filter(r => r._upd && r.week <= rep.endDate && systems.includes(r.system) && DayUtil.norm(r._upd) > since
-      && (!r.base || String(r._upd).slice(0, 10) > r.week)   // 기록을 시작한 주의 첫 기록은 바뀐 것이 아님
+      && (!r.base || DayUtil.norm(r._upd) > WeekActual.baseAt(r))   // 기록을 시작한 주의 첫 기록은 바뀐 것이 아님
       && Object.keys(r.v || {}).some(u => this._lastWeek(index.get(u), rep.endDate) === r.week)).map(r => r.system))];
   },
   // 목록의 보고서마다 부르므로 기록이 그대로면 다시 만들지 않음
