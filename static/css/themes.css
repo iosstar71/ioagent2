@@ -68,7 +68,7 @@
 [data-theme="dark"] .proj-box-title { filter: brightness(1.4); }
 [data-theme="dark"] .week-chip { background: var(--primary-tint); color: var(--tint-info-text); border-color: var(--line); }
 [data-theme="dark"] .date-out-of-range, [data-theme="dark"] .holiday-date-highlight, [data-theme="dark"] input.date-out-of-range, [data-theme="dark"] input.holiday-date-highlight,
-[data-theme="dark"] input.weight-warn, [data-theme="dark"] input.date-reversed {
+[data-theme="dark"] input.weight-warn, [data-theme="dark"] input.date-reversed, [data-theme="dark"] input.date-missing {
   background: rgba(225,29,72,0.18); border-color: #fb7185; color: #fda4af;
 }
 [data-theme="dark"] .wbs-err-chip { background: rgba(225,29,72,0.18); color: #fda4af; border-color: #fb7185; }

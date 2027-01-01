@@ -21,7 +21,7 @@ var MyWork = {
     if (!u.empNo) return [];
     const W = WeeklyReportManager, { cur, next } = this.week(), rep = DayUtil.rep();
     const byId = RowRules.idMap(wbsData);   // 담당자가 빈 Task 는 위 Task 의 담당자 (RowRules.ownerOf)
-    return (wbsData || []).filter(t => t.isLeaf && RowRules.ownsTask(t, wbsData, u, byId)).map(t => {
+    return WBSEngine.tasksOf(wbsData).filter(t => RowRules.ownsTask(t, wbsData, u, byId)).map(t => {
       const st = DayUtil.status(t);
       const when = st.code === "delayed" ? "지연" : cur && W.isTaskInWeek(t, cur.startDate, cur.endDate) ? "금주"
         : next && W.isNextWeekTask(t, next.startDate, next.endDate, cur ? cur.endDate : rep) ? "차주" : "";

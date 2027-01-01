@@ -140,19 +140,19 @@ MilestoneDeck.BASE = {
       els.push(T(0.30, yy - 0.09, 0.38, 0.18, [p(`${v}%`, 6.8, { color: CLR.MUTE, align: "r" })], { anchor: "ctr", tight: true }));
     });
     // 실제 WBS 로 계산한 월말 계획 · 실적 (대시보드 S-커브와 같은 계산), 눈금 = 프로젝트 실제 기간
+    //  기준일의 계획 · 실적도 한 점으로 (기준일이 월말과 겹치면 한 번만)
     const ends = [c.startDate];
     for (let last = DayUtil.monthEnd(c.startDate); last < c.endDate; last = DayUtil.monthEnd(DayUtil.addDays(last, 1))) ends.push(last);
     ends.push(c.endDate);
-    const inside = c.refDate > c.startDate && c.refDate < c.endDate;
-    const pts = WBSEngine.curve(ends, c.refDate);
-    const planPts = pts.map(v => [xOf(v.date), 1 - v.plan / 100]);
-    if (inside) { planPts.push([xOf(c.refDate), 1 - Math.min(100, c.totalPlan) / 100]); planPts.sort((a, b) => a[0] - b[0]); }   // 기준일의 계획도 — 실적 끝점과 같은 날로 견줌
-    const actPts = pts.filter(v => v.actual !== null).map(v => [xOf(v.date), 1 - Math.min(100, v.actual) / 100]);
-    if (inside) actPts.push([xOf(c.refDate), 1 - Math.min(100, c.totalAct) / 100]);
+    if (c.refDate > c.startDate && c.refDate < c.endDate && !ends.includes(c.refDate)) ends.push(c.refDate);
+    const pts = WBSEngine.curve(ends.sort(), c.refDate), now = (v, k, total) => 1 - Math.min(100, v.date === c.refDate ? parseFloat(total) || 0 : v[k]) / 100;
+    const planPts = pts.map(v => [xOf(v.date), now(v, "plan", c.totalPlan)]);
+    const actPts = pts.filter(v => v.actual !== null).map(v => [xOf(v.date), now(v, "actual", c.totalAct)]);
     axis.cells.forEach(c2 => { if (c2.label) els.push(T(gx + gw * c2.x0, gy + gh + 0.04, gw * (c2.x1 - c2.x0), 0.18, [p(c2.label, 6.8, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true })); });
+    const estTo = pts.reduce((n, v, i) => (v.est ? i : n), -1);
     els.push({ t: "poly", x: gx, y: gy, w: gw, h: gh, pts: planPts, color: "94A3B8", width: 1.8 });
-    if (actPts.length >= 2) els.push({ t: "poly", x: gx, y: gy, w: gw, h: gh, pts: actPts, color: CLR.DIV_L, width: 2.5 });
-    els.push(T(gx, gy + gh + 0.22, gw, 0.18, [p(`─ 계획 공정률    ─ 실적 공정률 (기준일 ${Metrics.f1(c.totalAct)}%)`, 7.0, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
+    els.push(...ExecDeck.actualLines({ x: gx, y: gy, w: gw, h: gh, color: CLR.DIV_L, width: 2.5 }, actPts, estTo));
+    els.push(T(gx, gy + gh + 0.22, gw, 0.18, [p(`─ 계획 공정률    ─ 실적 공정률 (기준일 ${Metrics.f1(c.totalAct)}%)${estTo >= 0 ? "    점선 = 주별 기록 전의 추정" : ""}`, 7.0, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
 
     // Right: Subsystem Integrated Matrix
     secHead(els, 6.40, 2.16, 6.58, "서브시스템별 진척 · 요구사항 · VOC · 결함 통합 현황", { badge: "전체 자동 집계" });
@@ -414,7 +414,7 @@ MilestoneDeck.BASE = {
         issRows, [1.35, 2.95, 2.00], { aligns: ["ctr", "l", "l"], size: 7.4, highlightCol: 0 });
 
       secHead(els, 6.68, 6.08, 6.30, "차기 핵심 추진 계획", { badge: "WBS 자동" });
-      const upTasks = c.wbs.filter(t => t.system === s.code && t.isLeaf && !Metrics.isDone(t));
+      const upTasks = WBSEngine.tasksOf(c.wbs).filter(t => t.system === s.code && !Metrics.isDone(t));
       const nextStr = upTasks.length ? upTasks.slice(0, 3).map(t => `• ${t.name} (${String(t.pEnd || "").slice(5)} 목표, ${Metrics.f1(t.aProg)}%)`).concat(restText(upTasks, 3) || []).join("\n") : "• 잔여 과업 완료 및 운영 이관 점검";
       els.push(R(6.68, 6.36, 6.30, 0.66, CLR.BG_SUB, { line: CLR.LINE_D, lineW: 0.7 }));
       els.push(T(6.78, 6.39, 6.10, 0.60, linesP(nextStr, 7.3, { color: CLR.BODY }), { tight: true }));

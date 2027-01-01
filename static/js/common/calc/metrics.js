@@ -77,9 +77,9 @@ var Metrics = {
   datesReversed(t) { return !!(t && t.aStart && t.aEnd && t.aEnd < t.aStart); },
   taskDueSoon(t, refDate, days) { return !!t.pEnd && !this.taskDone(t) && t.pEnd >= refDate && t.pEnd <= DayUtil.addDays(refDate, days); },
   taskStats(leaves, refDate) {
-    const by = { completed: 0, delayed: 0, progress: 0, ready: 0 }, lateList = [];
-    (leaves || []).forEach(t => { const c = WBSEngine.getTaskStatus(t, refDate).code; by[c]++; if (c === "delayed") lateList.push(t); });
-    return { total: (leaves || []).length, done: by.completed, late: by.delayed, prog: by.progress, ready: by.ready, lateList };
+    const by = { completed: 0, delayed: 0, progress: 0, ready: 0 }, lateList = [], list = WBSEngine.tasksOf(leaves);
+    list.forEach(t => { const c = WBSEngine.getTaskStatus(t, refDate).code; by[c]++; if (c === "delayed") lateList.push(t); });
+    return { total: list.length, done: by.completed, late: by.delayed, prog: by.progress, ready: by.ready, lateList };
   },
   // 가중치 칸의 합 (서브시스템 · 단계 — 100 이어야 함), 소수 첫째 자리
   weightSum(list) { return this._round((list || []).reduce((a, x) => a + (parseFloat(x && x.weight) || 0), 0), 1); },
@@ -89,8 +89,8 @@ var Metrics = {
   // 아직 내지 않은 산출물 (지연 · 임박 알림의 대상) — 실제 제출일이 있으면 검토 중이어도 낸 것
   delivWaiting(d) { return this.DELIV_DONE.indexOf(d.status) === -1 && !d.doneDate; },
   delivLate(d, refDate) { return this.delivWaiting(d) && this.isPast(d.dueDate, refDate); },
-  // Task 가 끝난 날 — 완료는 실적 100% 하나로 판정 (100% 가 아니면 실제 종료일이 적혀 있어도 "", 100% 인데 종료일이 비면 계획 종료일)
-  taskDoneDay(t) { return (parseFloat(t && t.aProg) || 0) >= 100 ? String(t.aEnd || t.pEnd || "").trim() : ""; },
+  // Task 가 끝난 날 — 완료는 실적 100% 하나로 판정 (100% 가 아니면 실제 종료일이 적혀 있어도 "", 100% 인데 종료일이 비면 "" — 화면이 「종료일 없음」으로 알림)
+  taskDoneDay(t) { return (parseFloat(t && t.aProg) || 0) >= 100 ? String(t.aEnd || "").trim() : ""; },
   // 실제로 시작했나 — 실적(%)으로만 판정 (2026-12-30 사용자: 실제 시작일을 적었어도 실적이 0 이면 시작한 것이 아님)
   taskStarted(t) { return (parseFloat(t && t.aProg) || 0) > 0; },
   DELIV_ING: ["작성중", "검토요청"],
@@ -234,7 +234,7 @@ var Metrics = {
   // 이번 주 실적 미입력: 기준일까지 시작한 완료 전 Leaf 인데 이번 주에 실적을 넣지 않음
   //  실적 기록 시각(aAt — Workgroup 서버가 실적이 바뀔 때 붙임)이 있으면 그 날이 주 시작보다 앞일 때, 없으면 실적이 0 일 때
   actualMissing(t, weekStart, rep) {
-    if (!t || !t.isLeaf || !t.pStart || t.pStart > rep || (parseFloat(t.aProg) || 0) >= 100) return false;
+    if (!t || !t.isLeaf || !WBSEngine.planned(t) || t.pStart > rep || (parseFloat(t.aProg) || 0) >= 100) return false;
     return t.aAt ? String(t.aAt).slice(0, 10) < weekStart : !((parseFloat(t.aProg) || 0) > 0);
   },
   defectStats(list, refDate) {

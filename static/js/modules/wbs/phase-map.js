@@ -121,12 +121,13 @@ Object.assign(WBSEngine, {
     return hit;
   },
   // 단계 행들의 가중치 = 유형(SDLC · 개선과제) 설정의 단계 가중치 — 단계 가중치를 정하는 곳은 유형 설정 하나 (WBS 는 받아 씀)
+  //  WBS 에서 0 으로 둔 단계는 0 그대로 (그 서브시스템이 하지 않는 단계, 2027-01 사용자) — 모두 0 이면 정하지 않은 것으로 보고 설정 값으로
   //  설정에서 0 인 단계는 0(진척에서 뺌), 어느 단계인지 모르는 줄은 찾은 단계의 평균. 정할 수 없으면(하나도 못 찾음 · 모두 0) null
   phaseTypeWeights(rows, phases) {
     const ws = this._phaseHits(rows, phases).map(p => (p ? Math.max(0, parseFloat(p.weight) || 0) : null)), pos = ws.filter(w => w > 0);
     if (!pos.length) return null;
-    const avg = Math.round(pos.reduce((a, b) => a + b, 0) / pos.length * 10) / 10;
-    return ws.map(w => (w === null ? avg : w));
+    const avg = Math.round(pos.reduce((a, b) => a + b, 0) / pos.length * 10) / 10, used = rows.some(t => this.manualWOf(t) > 0);
+    return ws.map((w, i) => (used && this.manualWOf(rows[i]) === 0 ? 0 : w === null ? avg : w));
   },
   // 비율이 설정과 다른 단계 행 → Map(행 → 설정 가중치). groups = L1 마다의 L2 행, ws = 모든 행의 설정 가중치(순서대로)
   //  몫은 형제끼리 비율이므로 합이 달라도(100 · 50) 비율이 같으면 같은 것

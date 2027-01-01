@@ -251,7 +251,7 @@ function renderSubsystemsMetaTable() {
   const domains = getProjectDomains();
 
   VList.render(tbody, subsystemsMeta.map((sub, idx) => ({ sub, idx })), { key: x => x.sub.code || x.sub.name, rowOf: x => x.sub, row: ({ sub, idx }) => {
-    const linkedTasks = wbsData.filter(d => d.system === sub.name && d.isLeaf);
+    const linkedTasks = WBSEngine.tasksOf(wbsData).filter(d => d.system === sub.name);
     const taskCount = linkedTasks.length;
     const aProg = WBSEngine.sysProgress(sub.name).actual;
 
@@ -283,7 +283,7 @@ function renderSubsystemsMetaTable() {
         </select>`}
         ${sub.type === "REQ" ? SdlcBoard.warnHtml("REQ", SdlcBoard._reqActive()) : SdlcBoard.warnHtml("SDLC", sub.sdlcCode)}
       </td>
-      <td><input class="lw-65" type="number" value="${sub.weight}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "weight", "$num", "rebuildAll")}"></td>
+      <td><input class="lw-65" type="number" value="${TextUtil.isBlank(sub.weight) ? "" : sub.weight}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "weight", "$num", "rebuildAll")}">${TextUtil.isBlank(sub.weight) ? `<span class="weight-none" title="가중치가 비어 전체 진척률에서 빠집니다">가중치 없음</span>` : ""}</td>
       <td><input class="lw-85" type="text" value="${escapeHtml(sub.pm || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "pm", "$value", "persistChanges")}"></td>
       <td><input class="u-w100 u-fs-xs" type="text" value="${escapeHtml(sub.desc || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "desc", "$value", "persistChanges")}"></td>
       <td class="u-tc"><b>${taskCount}</b>개</td>

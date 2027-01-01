@@ -12,7 +12,7 @@ var ReqProgress = {
   collect(systems) {
     const ref = projectConfig.reportDate, tasks = new Map(), reqs = new Map();
     const push = (m, k, x) => { if (!m.has(k)) m.set(k, []); m.get(k).push(x); };
-    wbsData.forEach(t => { if (t.isLeaf) push(tasks, t.system, t); });
+    WBSEngine.tasksOf(wbsData).forEach(t => push(tasks, t.system, t));
     reqMasterData.forEach(r => { if (r) push(reqs, r.system, r); });
     const refOnly = new Set(WbsRef.rows.map(r => r.system));
     return systems.filter(s => !WBSEngine.isMgmtSystem(s) && (tasks.has(s) || reqs.has(s)) && !(refOnly.has(s) && !tasks.has(s)))

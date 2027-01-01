@@ -436,15 +436,16 @@ class SaveJob:
         changed = self.accepted.get("wbsData")
         if not changed:
             return
-        start_day = to_int((self._view("projectConfig")[0] or {}).get("weekStartDay"), 1)
+        cfg = self._view("projectConfig")[0] or {}
+        now = now_dt(str(cfg.get("timezone") or "").strip())   # 오늘 · 주차는 그 프로젝트의 시간대로 (화면 DayUtil 과 같음)
         rows, revs = self._view("actualsData")
         rows, touched = week_actual.record(
             self._view("wbsData")[0],
             self.current["wbsData"][0],
             rows,
             list(changed),
-            week_actual.week_end(now_dt().date(), start_day),
-            (now_str(), self.user.get("name") or self.user["empNo"]),
+            week_actual.week_end(now.date(), to_int(cfg.get("weekStartDay"), 1)),
+            (now.strftime("%Y-%m-%d %H:%M:%S"), self.user.get("name") or self.user["empNo"]),
         )
         if not touched:
             return

@@ -49,9 +49,9 @@ const RULES = {
     for (let i = 0; i < a.length; i++) {
       const kids = childrenOf(a, i).filter(t => t.isLeaf);
       if (!kids.length) continue;
-      const v = kids.map(t => +t.aProg || 0), p = +a[i].aProg || 0;
+      const val = t => (ctx.WBSEngine.planned(t) ? +t.aProg || 0 : 0), v = kids.map(val), p = +a[i].aProg || 0;
       if (p < Math.min(...v) - 1 || p > Math.max(...v)) return `${a[i].id} ${p} not within ${v}`;
-      if (p === 100 && kids.some(t => (+t.aProg || 0) < 100 && t._adjPct > 0)) return `${a[i].id} shows 100 with an unfinished counted child`;   // 가중치 0 은 「빠짐」이라 셈하지 않음
+      if (p === 100 && kids.some(t => val(t) < 100 && t._adjPct > 0)) return `${a[i].id} shows 100 with an unfinished counted child`;   // 가중치 0 은 「빠짐」이라 셈하지 않음
       if (!Number.isFinite(p) || !Number.isFinite(+a[i].pProg)) return `${a[i].id} not a number`;
     }
   },
@@ -60,13 +60,14 @@ const RULES = {
     src.forEach(t => { if (blank) t.pStart = t.pEnd = ""; });
     const a = calc(ctx, src);
     for (let i = 0; i < a.length; i++) {
-      const kids = childrenOf(a, i).filter(t => t.isLeaf), s = kids.map(t => t.pStart).filter(Boolean).sort(), e = kids.map(t => t.pEnd).filter(Boolean).sort();
-      if (kids.length && (a[i].pStart !== (s[0] || "") || a[i].pEnd !== (e.pop() || ""))) return `${a[i].id} ${a[i].pStart}~${a[i].pEnd}`;
+      const all = childrenOf(a, i).filter(t => t.isLeaf), kids = ctx.WBSEngine.tasksOf(all), s = kids.map(t => t.pStart).filter(Boolean).sort(), e = kids.map(t => t.pEnd).filter(Boolean).sort();
+      if (all.length && (a[i].pStart !== (s[0] || "") || a[i].pEnd !== (e.pop() || ""))) return `${a[i].id} ${a[i].pStart}~${a[i].pEnd}`;
     }
   },
   "status: done is never delayed; past the end date and not done is always delayed; late is judged by the plan shown for that day, whatever the actual start and end dates say; once the plan has begun it is never 'not started'"(r, ctx) {
     const a = calc(ctx, makeWbs(r, ctx)), D = ctx.projectConfig.reportDate;
-    for (const t of a.filter(x => x.isLeaf)) {
+    if (a.some(x => x.isLeaf && !ctx.WBSEngine.planned(x) && ctx.WBSEngine.getTaskStatus(x, D).code !== "none")) return "a Task without planned dates has a status";
+    for (const t of ctx.WBSEngine.tasksOf(a)) {
       const s = ctx.WBSEngine.getTaskStatus(t, D).code, p = +t.aProg || 0;
       if (p >= 100 && s !== "completed") return `${t.id} 100 is ${s}`;
       if (p < 100 && t.pEnd && t.pEnd < D && s !== "delayed") return `${t.id} past end is ${s}`;
@@ -106,8 +107,8 @@ const RULES = {
     } finally { [P.progressBasis, P.wbsWeightMode] = was; }
   },
   "S-curve: a finished Task's past actual moves only on working days when the plan counts working days"(r, ctx) {
-    const P = ctx.projectConfig, was = P.progressBasis, s = ctx.DayUtil.addDays("2027-01-04", 7 * r.int(20)), L = new Map([[{ aStart: s, aEnd: ctx.DayUtil.addDays(s, 18), aProg: 100 }, 1]]);
-    const at = d => ctx.WBSEngine.actualSums(L, [ctx.DayUtil.addDays(s, d)], "2027-12-31")[0];
+    const P = ctx.projectConfig, was = P.progressBasis, s = ctx.DayUtil.addDays("2027-01-04", 7 * r.int(20)), L = new Map([[{ pStart: s, pEnd: s, aStart: s, aEnd: ctx.DayUtil.addDays(s, 18), aProg: 100 }, 1]]);
+    const at = d => ctx.WBSEngine.actualSums(L, [ctx.DayUtil.addDays(s, d)], "2027-12-31").sums[0];
     try {
       P.progressBasis = "BUSINESS"; if (at(4) !== at(6) || !(at(7) >= at(6)) || at(18) !== 100) return `${s}: Fri ${at(4)}, Sun ${at(6)}`;
       P.progressBasis = "CALENDAR"; if (!(at(6) > at(4))) return `${s}: calendar Fri ${at(4)}, Sun ${at(6)}`;

@@ -39,7 +39,7 @@ var MilestoneDeck = {
     const subStats = order.map(sys => {
       const meta = subs.find(s => (s.name || s.code) === sys) || {};
       const lv1 = wbs.find(t => t.system === sys && t.level === 1);
-      const leaves = allRows.filter(t => t.system === sys && t.isLeaf);
+      const leaves = WBSEngine.tasksOf(allRows).filter(t => t.system === sys);
       const { plan: pProg, actual: aProg, rate, raw } = WBSEngine.sysProgress(sys);
       const delayed = Metrics.taskStats(leaves, refDate).lateList;
       const sReqs = reqs.filter(r => r.system === sys);
@@ -62,7 +62,7 @@ var MilestoneDeck = {
     return {
       projName, fileCode, refDate, startDate, endDate, order, subs, subStats, wbs, reqs, vocs, mtgs, milestones,
       totalPlan, totalAct, totalRate, allDelayed, allDefsOpen,
-      reqN: Metrics.reqStats(reqs), taskN: Metrics.taskStats(allRows.filter(t => t.isLeaf), refDate)   // Task 건수 = 최하위 Task (화면 · 주간보고와 같음)
+      reqN: Metrics.reqStats(reqs), taskN: Metrics.taskStats(allRows, refDate)   // Task 건수 = 최하위 Task (화면 · 주간보고와 같음)
     };
   },
 

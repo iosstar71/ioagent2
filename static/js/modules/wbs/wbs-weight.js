@@ -87,8 +87,8 @@ var WbsWeight = {
     return WBSEngine.phaseWeightIssues(data || wbsData || [], sys => WBSEngine.phasesOfSystem(sys));
   },
   issueText(list) {
-    return (list || []).map(x => x.k === "zero" ? I18N.t("⚠️ 가중치 0 — 이 단계는 진척 계산에서 빠지고 다른 단계가 몫을 가져갑니다")
-      : x.k === "allZero" ? I18N.t("⚠️ 단계 가중치가 모두 0 — 계획 기간 비율로 나눕니다")
+    return (list || []).map(x => x.k === "zero" ? I18N.t("⚠️ 가중치 0 — 진척 계산에서 빠집니다")
+      : x.k === "allZero" ? I18N.t("⚠️ 가중치가 모두 0 — 똑같이 나눕니다")
       : x.k === "big" ? I18N.tf("⚠️ 다른 단계보다 {n}배 큼", { n: x.n })
       : x.k === "type" ? I18N.tf("⚠️ 유형 설정의 단계 가중치({n})와 다름 — [⚖️ 가중치 맞추기]로 맞춤", { n: x.w })
       : x.k === "share" ? I18N.t("⚠️ 합이 100 — 비율(%)로 보임 (Task 가중치는 소요일수에 곱하는 값)")
@@ -101,18 +101,26 @@ var WbsWeight = {
     const sib = (data || []).filter(t => t && t !== row && this._sys(t) === this._sys(row) && (t.level || 1) === (row.level || 1)).map(t => this.wOf(t)).filter(w => w > 0);
     return sib.length ? this.r1(sib.reduce((a, b) => a + b, 0) / sib.length) : 1;
   },
-  // 자동 모드의 L1 가중치 입력 (한 서브시스템에 L1 이 여럿일 때의 비율). 빈 칸 = 1. 단계(L2)는 유형 설정에서만 정함
+  // 자동 모드의 L1 가중치 입력 (한 서브시스템에 L1 이 여럿일 때의 비율). 빈 칸 = 1
+  //  단계(L2)는 유형 설정에서 정하고, 여기서는 0(이 서브시스템이 하지 않는 단계)과 되돌리기(0 → 다른 값 = 유형 값)만
   setPhase(idx, value) {
     const row = wbsData[idx];
     if (!row || !Permission.canEditUpper(row.level)) return;
     if (WBSEngine.weightMode() === "MANUAL") return this.set(idx, value);
-    if (row.level !== 1) return showToast(this.phaseTip(), "warning");
     const raw = String(value === undefined || value === null ? "" : value).trim();
+    if (row.level !== 1) {
+      const off = raw !== "" && parseFloat(raw) === 0, was = WBSEngine.manualWOf(row) === 0;
+      if (!off && was) row.weight = 1;
+      if (off) row.weight = 0;
+      WBSEngine.applyPhaseWeights(wbsData, row.system);
+      rebuildAll();
+      return showToast(off ? I18N.tf("[{id}] 하지 않는 단계로 두어 진척률에서 뺍니다.", { id: row.id }) : this.phaseTip(), off ? undefined : "warning");
+    }
     row.weight = raw === "" ? 1 : this.r1(Math.max(0, parseFloat(raw) || 0));
     rebuildAll();
     showToast(I18N.tf("⚖️ [{id}] 단계 가중치 {w} · 보정가중치 {adj}%", { id: row.id, w: row.weight, adj: (row._adjPct || 0).toFixed(2) }));
   },
-  phaseTip() { return I18N.t("단계 가중치는 [프로젝트 설정 › 서브시스템]의 유형에서 정합니다 (엑셀 업로드 · [⚖️ 가중치 맞추기] 때 WBS 에 반영)"); },
+  phaseTip() { return I18N.t("단계 가중치는 [프로젝트 설정 › 서브시스템]의 유형에서 정합니다. 이 서브시스템이 하지 않는 단계면 여기에 0을 넣으세요."); },
   // 단계(L2)가 생기거나 연결 · 유형이 바뀌는 모든 길(엑셀 올리기 · 붙여넣기 · 양식 · 이동 · 매핑 · 유형 바꾸기 · 가중치 맞추기)이 부르는 한 곳:
   //  표준 단계 연결 → 단계 가중치 = 유형 설정 값. 고칠 수 없는 서브시스템(담당 밖 · 체크아웃 안 함)은 그대로. 돌려줌: 가중치가 바뀐 단계 수
   linkPhases(systems, data) {
@@ -447,7 +455,7 @@ var WbsWeight = {
     const longRows = longTasks.length ? longTasks.map(t => `<tr>
         <td class="u-tc"><input type="checkbox" class="wwt-long-chk" data-wwt-chk="${data.indexOf(t)}" checked></td>
         <td class="u-tc"><b data-i18n-skip>${esc(t.system)}</b></td><td class="u-tc"><code>${esc(t.id)}</code></td><td data-i18n-skip>${esc(t.name)}</td>
-        <td class="u-tr wbs-num-cell">${t._effDays || 1}</td>
+        <td class="u-tr wbs-num-cell">${t._effDays || 0}</td>
         <td class="u-tr wbs-num-cell"><input type="number" min="0" step="0.25" value="${WBSEngine.scoreOf(t).toFixed(2)}" data-wwt-idx="${data.indexOf(t)}" class="wbs-in-w wbs-in-score"></td>
         <td class="u-tr wbs-num-cell">${(t._adjPct || 0).toFixed(2)}%</td></tr>`).join("")
       : `<tr><td colspan="7" class="u-tc u-c-muted">${esc(I18N.tf("{n}일 이상인 장기 최하위 Task가 없습니다.", { n: threshold }))}</td></tr>`;

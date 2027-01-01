@@ -104,12 +104,12 @@ var WeeklyReportManager = {
   //  b) 지연 Task (미완료) — 계획종료일이 금주보다 앞인데 미완료인 오래 밀린 Task 포함
   //  c) 실적 진행 중 (금주까지 시작, 미완료)  d) 금주에 실적 완료
   isTaskInWeek(task, wStart, wEnd) {
-    if (!task || !task.isLeaf) return false;
-    const aE = Metrics.taskDoneDay(task);
+    if (!task || !task.isLeaf || !WBSEngine.planned(task)) return false;
+    const aE = Metrics.taskDoneDay(task), open = !Metrics.taskDone(task);   // 100% 인데 종료일이 빈 Task 는 계획한 주에만 (언제까지나 나오지 않게)
     const doneBefore = Boolean(aE && aE < wStart);
     const condA = Boolean(task.pStart && task.pEnd && task.pStart <= wEnd && task.pEnd >= wStart && !doneBefore);
-    const condB = Boolean(!aE && (task.status === "지연" || this.isOverdue(task, wStart)));
-    const condC = Boolean(Metrics.taskStarted(task) && task.aStart && task.aStart <= wEnd && !aE);
+    const condB = Boolean(open && (task.status === "지연" || this.isOverdue(task, wStart)));
+    const condC = Boolean(Metrics.taskStarted(task) && task.aStart && task.aStart <= wEnd && open);
     const condD = Boolean(aE && aE >= wStart && aE <= wEnd);
     return condA || condB || condC || condD;
   },
@@ -128,10 +128,10 @@ var WeeklyReportManager = {
 
   // 차주 표시 태스크: 계획시작일이 차주까지이고 금주까지 실적 미완료
   isNextWeekTask(task, nStart, nEnd, wEnd) {
-    if (!task || !task.isLeaf) return false;
-    const aE = Metrics.taskDoneDay(task);
+    if (!task || !task.isLeaf || !WBSEngine.planned(task)) return false;
+    const aE = Metrics.taskDoneDay(task), open = !Metrics.taskDone(task);
     const cutoff = wEnd || (nStart ? WBSEngine.addDays(nStart, -1) : "");
-    return Boolean(task.pStart && task.pStart <= nEnd && (!aE || (cutoff ? aE > cutoff : true)));
+    return Boolean(task.pStart && task.pStart <= nEnd && (open || (cutoff ? aE > cutoff : true)));
   },
 
   // 같은 주차의 서브시스템 보고서(작성 완료본)에서 상세 내용 취합
@@ -505,7 +505,7 @@ var WeeklyReportManager = {
   _candidateTasks(kind) {
     const systems = this.scopeSystems(this.scope, this.scopeValue);
     const used = this.taskFinder(this._listOf(kind));
-    return wbsData.filter(t => t.isLeaf && systems.includes(t.system) && !used({ wbsUid: t._uid, wbsId: t.id }));
+    return WBSEngine.tasksOf(wbsData).filter(t => systems.includes(t.system) && !used({ wbsUid: t._uid, wbsId: t.id }));
   },
   addWbsItem(kind) {
     if (!this._checkSize(400)) return;
@@ -576,6 +576,7 @@ var WeeklyReportManager = {
     rep.revision = (parseInt(rep.revision, 10) || 0) + 1;
     rep.snapshot = WeeklyExport.takeSnapshot(rep);
     delete rep.updateNote;
+    delete rep.numAt;
     const copy = JSON.parse(JSON.stringify(rep));
     const idx = weeklyReportsData.findIndex(r => r.id === rep.id);
     if (idx !== -1) weeklyReportsData[idx] = copy;

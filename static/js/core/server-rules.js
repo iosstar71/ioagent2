@@ -81,8 +81,7 @@ var ServerRules = {
 
   // 작성 완료한 주간보고의 숫자만 고치기 (지난 주차 실적을 나중에 등록 → [업데이트]): 그 보고서를 쓸 수 없는 PL 도 담당 서브시스템의 실적이 바뀌었으면
   //  저장본에 숫자 칸만 얹음 → 저장할 보고서, 해당 없으면 null. 사람이 쓴 글 · 목록은 들어온 값과 상관없이 저장본 그대로 (Python permission.report_numbers)
-  REPORT_METRICS: ["totalPlan", "totalActual", "achieveRate", "subsystemRows", "sysRaw"],
-  REPORT_PARTS: ["sdlc", "reqProg", "delayed", "baseline"],
+  REPORT_METRICS: ["totalPlan", "totalActual", "achieveRate"],
   REPORT_TASK: ["pProg", "aProg", "aStart", "aEnd", "status"],
   reportNumbers(user, inc, prev) {
     const done = r => !!r && typeof r === "object" && !Array.isArray(r) && (r.status || "DONE") === "DONE" && !!r.snapshot, note = inc && inc.updateNote;
@@ -91,17 +90,33 @@ var ServerRules = {
     if (!note.sys.every(s => SubsysList.has(user.subsystem, s))) return null;
     const put = (to, from, keys) => { keys.forEach(k => { if (from && k in from) to[k] = from[k]; }); return to; };
     const out = Object.assign({}, prev), body = t => String(t.detail || "").replace(/^⚠\uFE0F?\s*/, ""), auto = t => !!t.name && body(t).startsWith(String(t.name));
-    out.snapshot = put(Object.assign({}, prev.snapshot), inc.snapshot, this.REPORT_PARTS);
-    out.snapshot.metrics = put(Object.assign({}, prev.snapshot.metrics), inc.snapshot.metrics, this.REPORT_METRICS);
+    const own = s => SubsysList.has(user.subsystem, s);
+    out.snapshot = this._ownNumbers(put(Object.assign({}, prev.snapshot), inc.snapshot, ["baseline"]), inc.snapshot, own);
+    out.snapshot.metrics = put(out.snapshot.metrics, inc.snapshot.metrics, this.REPORT_METRICS);
     const byId = new Map(this._list(inc.currentWeekTasks).map(t => [t.id, t]));
     out.currentWeekTasks = this._list(prev.currentWeekTasks).map(t => {
       const n = byId.get(t.id);
-      if (!n || t.manual) return t;
+      if (!n || t.manual || !own(t.system)) return t;
       const row = put(Object.assign({}, t), n, this.REPORT_TASK);
       if (auto(t) && body(n).startsWith(String(t.name))) row.detail = n.detail;
       return row;
     });
-    return Object.assign(out, { revision: (parseInt(prev.revision, 10) || 0) + 1, updatedAt: inc.updatedAt || "", updatedBy: user.empNo || "", updateNote: note });
+    return Object.assign(out, { revision: (parseInt(prev.revision, 10) || 0) + 1, updatedBy: user.empNo || "", updateNote: note,
+      numAt: Object.assign({}, prev.numAt, ...note.sys.map(s => ({ [s]: String((inc.numAt || {})[s] || "") }))) });
+  },
+  // 서브시스템마다 한 줄인 숫자(진척 · 단계별 · 요구사항별 · 지연)는 담당 서브시스템의 줄만 바꿈
+  _ownNumbers(snap, inc, own) {
+    const list = this._list.bind(this), rowSys = r => r[1], put = (was, rows, sys) => {
+      const next = new Map(list(rows).filter(r => r && own(sys(r))).map(r => [sys(r), r]));
+      return list(was).map(r => next.get(sys(r)) || r);
+    };
+    const m = snap.metrics || {}, im = inc.metrics || {}, raw = im.sysRaw || {};
+    snap.metrics = Object.assign({}, m, { subsystemRows: put(m.subsystemRows, im.subsystemRows, rowSys),
+      sysRaw: Object.assign({}, m.sysRaw, ...Object.keys(raw).filter(own).map(k => ({ [k]: raw[k] }))) });
+    snap.sdlc = list(snap.sdlc).map(g => { const n = list(inc.sdlc).find(x => x.name === g.name); return n ? Object.assign({}, g, { rows: put(g.rows, n.rows, rowSys) }) : g; });
+    snap.reqProg = put(snap.reqProg, inc.reqProg, r => r.sys);
+    snap.delayed = list(snap.delayed).filter(r => !own(r.system)).concat(list(inc.delayed).filter(r => own(r.system)));
+    return snap;
   },
 
   clampProgress(key, value) {

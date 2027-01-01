@@ -174,7 +174,7 @@ MilestoneDeck.EXTRA = {
 
   // ---- 단계별 진척 · 기준선 대비 ----
   progress(K) {
-    const c = K.c, leaves = c.wbs.filter(t => t.isLeaf);
+    const c = K.c, leaves = WBSEngine.tasksOf(c.wbs);
     const shifted = leaves.filter(t => t.bEnd && t.pEnd && t.pEnd > t.bEnd);
     this._slide(K, "단계별 진척 · 기준선 대비 일정", `전체 계획 ${Metrics.f1(c.totalPlan)}% · 실적 ${Metrics.f1(c.totalAct)}% · 기준선보다 늦어진 Task ${shifted.length}건`, els => {
       K.secHead(els, 0.35, 1.12, 6.15, "서브시스템별 진척", { badge: "WBS 자동" });
@@ -194,9 +194,9 @@ MilestoneDeck.EXTRA = {
   // ---- 요구사항 추적 · 이행 ----
   rtm(K) {
     const c = K.c, done = K.typeId === "completion";
-    const linked = r => c.wbs.filter(t => t.isLeaf && String(t.reqId || "") === String(r.id));
+    const linked = r => WBSEngine.tasksOf(c.wbs).filter(t => String(t.reqId || "") === String(r.id));
     const rows = c.subStats.map(s => {
-      const L = s.reqs, withW = L.filter(r => linked(r).length), avg = Metrics.reqProgress(L, c.wbs.filter(t => t.isLeaf && t.system === s.code), c.refDate).a;   // 요구사항별 진척 화면과 같은 값
+      const L = s.reqs, withW = L.filter(r => linked(r).length), avg = Metrics.reqProgress(L, WBSEngine.tasksOf(c.wbs).filter(t => t.system === s.code), c.refDate).a;   // 요구사항별 진척 화면과 같은 값
       return [s.code, `${L.length}건`, `${s.reqsDone}건`, `${s.reqsProg}건`, `${s.reqsWait}건`, `${withW.length}건`, avg === null ? "-" : `${Metrics.f1(avg)}%`, Metrics.pctText(s.reqsDone, L.length)];
     });
     const { total: tot, done: tDone, openList: open } = c.reqN;

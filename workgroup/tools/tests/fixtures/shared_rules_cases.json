@@ -16200,7 +16200,7 @@
   },
   {
    "fn": "reportNumbers",
-   "name": "a PL updates the numbers of the whole-project report; text and lists stay as saved",
+   "name": "a PL updates only the rows of the subsystems they lead, and the totals; text, lists and other subsystems stay as saved",
    "args": {
     "user": {
      "empNo": "l1",
@@ -16220,13 +16220,67 @@
        "totalActual": 45,
        "integratedRows": [
         9
-       ]
+       ],
+       "subsystemRows": [
+        [
+         "D",
+         "A",
+         45
+        ],
+        [
+         "D",
+         "B",
+         99
+        ]
+       ],
+       "sysRaw": {
+        "A": {
+         "a": 45
+        },
+        "B": {
+         "a": 99
+        }
+       }
       },
       "milestones": [
        "x"
       ],
       "sdlc": [
-       "s"
+       {
+        "name": "T",
+        "rows": [
+         [
+          "D",
+          "A",
+          "new"
+         ],
+         [
+          "D",
+          "B",
+          "new"
+         ]
+        ]
+       }
+      ],
+      "reqProg": [
+       {
+        "sys": "A",
+        "a": 45
+       },
+       {
+        "sys": "B",
+        "a": 99
+       }
+      ],
+      "delayed": [
+       {
+        "system": "A",
+        "id": "n"
+       },
+       {
+        "system": "B",
+        "id": "n"
+       }
       ]
      },
      "currentWeekTasks": [
@@ -16237,7 +16291,8 @@
        "aProg": 45,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+       "detail": "Build 진행 중 (현재 진척률 45.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16246,7 +16301,8 @@
        "aProg": 45,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+       "detail": "Build 진행 중 (현재 진척률 45.0%)",
+       "system": "A"
       },
       {
        "id": "CT-9",
@@ -16255,7 +16311,17 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
+      },
+      {
+       "id": "CT-3",
+       "name": "Other",
+       "system": "B",
+       "aProg": 99,
+       "pProg": 50,
+       "status": "완료",
+       "detail": "Other 완료"
       }
      ],
      "updateNote": {
@@ -16264,6 +16330,10 @@
       "sys": [
        "A"
       ]
+     },
+     "numAt": {
+      "A": "2027-01-12 10:00:00",
+      "B": "2027-01-12 10:00:00"
      }
     },
     "stored": {
@@ -16278,10 +16348,67 @@
        "totalActual": 30,
        "integratedRows": [
         1
-       ]
+       ],
+       "subsystemRows": [
+        [
+         "D",
+         "A",
+         30
+        ],
+        [
+         "D",
+         "B",
+         20
+        ]
+       ],
+       "sysRaw": {
+        "A": {
+         "a": 30
+        },
+        "B": {
+         "a": 20
+        }
+       }
       },
       "milestones": [
        "m"
+      ],
+      "sdlc": [
+       {
+        "name": "T",
+        "rows": [
+         [
+          "D",
+          "A",
+          "old"
+         ],
+         [
+          "D",
+          "B",
+          "old"
+         ]
+        ]
+       }
+      ],
+      "reqProg": [
+       {
+        "sys": "A",
+        "a": 30
+       },
+       {
+        "sys": "B",
+        "a": 20
+       }
+      ],
+      "delayed": [
+       {
+        "system": "A",
+        "id": "o"
+       },
+       {
+        "system": "B",
+        "id": "o"
+       }
       ]
      },
      "currentWeekTasks": [
@@ -16292,7 +16419,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16301,9 +16429,22 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "by hand"
+       "detail": "by hand",
+       "system": "A"
+      },
+      {
+       "id": "CT-3",
+       "name": "Other",
+       "system": "B",
+       "aProg": 20,
+       "pProg": 50,
+       "status": "지연",
+       "detail": "Other 지연"
       }
-     ]
+     ],
+     "numAt": {
+      "B": "2027-01-11 09:00:00"
+     }
     }
    },
    "want": {
@@ -16312,19 +16453,73 @@
     "status": "DONE",
     "revision": 3,
     "currentWeekSummary": "written",
-    "updatedAt": "2",
+    "updatedAt": "1",
     "snapshot": {
      "metrics": {
       "totalActual": 45,
       "integratedRows": [
        1
-      ]
+      ],
+      "subsystemRows": [
+       [
+        "D",
+        "A",
+        45
+       ],
+       [
+        "D",
+        "B",
+        20
+       ]
+      ],
+      "sysRaw": {
+       "A": {
+        "a": 45
+       },
+       "B": {
+        "a": 20
+       }
+      }
      },
      "milestones": [
       "m"
      ],
      "sdlc": [
-      "s"
+      {
+       "name": "T",
+       "rows": [
+        [
+         "D",
+         "A",
+         "new"
+        ],
+        [
+         "D",
+         "B",
+         "old"
+        ]
+       ]
+      }
+     ],
+     "reqProg": [
+      {
+       "sys": "A",
+       "a": 45
+      },
+      {
+       "sys": "B",
+       "a": 20
+      }
+     ],
+     "delayed": [
+      {
+       "system": "B",
+       "id": "o"
+      },
+      {
+       "system": "A",
+       "id": "n"
+      }
      ]
     },
     "currentWeekTasks": [
@@ -16335,7 +16530,8 @@
       "aProg": 45,
       "pProg": 50,
       "status": "진행",
-      "detail": "Build 진행 중 (현재 진척률 45.0%)"
+      "detail": "Build 진행 중 (현재 진척률 45.0%)",
+      "system": "A"
      },
      {
       "id": "CT-2",
@@ -16344,7 +16540,17 @@
       "aProg": 45,
       "pProg": 50,
       "status": "진행",
-      "detail": "by hand"
+      "detail": "by hand",
+      "system": "A"
+     },
+     {
+      "id": "CT-3",
+      "name": "Other",
+      "system": "B",
+      "aProg": 20,
+      "pProg": 50,
+      "status": "지연",
+      "detail": "Other 지연"
      }
     ],
     "updatedBy": "l1",
@@ -16354,6 +16560,10 @@
      "sys": [
       "A"
      ]
+    },
+    "numAt": {
+     "A": "2027-01-12 10:00:00",
+     "B": "2027-01-11 09:00:00"
     }
    }
   },
@@ -16396,7 +16606,8 @@
        "aProg": 45,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+       "detail": "Build 진행 중 (현재 진척률 45.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16405,7 +16616,8 @@
        "aProg": 45,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+       "detail": "Build 진행 중 (현재 진척률 45.0%)",
+       "system": "A"
       },
       {
        "id": "CT-9",
@@ -16414,7 +16626,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
       }
      ],
      "updateNote": {
@@ -16452,7 +16665,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16461,7 +16675,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "by hand"
+       "detail": "by hand",
+       "system": "A"
       }
      ]
     }
@@ -16507,7 +16722,8 @@
        "aProg": 45,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+       "detail": "Build 진행 중 (현재 진척률 45.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16516,7 +16732,8 @@
        "aProg": 45,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+       "detail": "Build 진행 중 (현재 진척률 45.0%)",
+       "system": "A"
       },
       {
        "id": "CT-9",
@@ -16525,7 +16742,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
       }
      ],
      "updateNote": {
@@ -16562,7 +16780,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16571,7 +16790,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "by hand"
+       "detail": "by hand",
+       "system": "A"
       }
      ]
     }
@@ -16614,7 +16834,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16623,7 +16844,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "by hand"
+       "detail": "by hand",
+       "system": "A"
       }
      ]
     },
@@ -16653,7 +16875,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16662,7 +16885,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "by hand"
+       "detail": "by hand",
+       "system": "A"
       }
      ]
     }
@@ -16708,7 +16932,8 @@
        "aProg": 45,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+       "detail": "Build 진행 중 (현재 진척률 45.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16717,7 +16942,8 @@
        "aProg": 45,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 45.0%)"
+       "detail": "Build 진행 중 (현재 진척률 45.0%)",
+       "system": "A"
       },
       {
        "id": "CT-9",
@@ -16726,7 +16952,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
       }
      ],
      "updateNote": {
@@ -16763,7 +16990,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "Build 진행 중 (현재 진척률 30.0%)"
+       "detail": "Build 진행 중 (현재 진척률 30.0%)",
+       "system": "A"
       },
       {
        "id": "CT-2",
@@ -16772,7 +17000,8 @@
        "aProg": 30,
        "pProg": 50,
        "status": "진행",
-       "detail": "by hand"
+       "detail": "by hand",
+       "system": "A"
       }
      ]
     }

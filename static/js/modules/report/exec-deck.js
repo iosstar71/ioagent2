@@ -204,47 +204,27 @@ var ExecDeck = {
 
   scurve(c) {
     const plan = (c.data.planCurve && c.data.planCurve.length ? c.data.planCurve : WeeklyExport._planCurve());
-    const labels = plan.map(x => x.label);
-    const repIndex = plan.findIndex(x => x.w === c.wObj.weekNum);
-    const known = {};
-    (weeklyReportsData || []).forEach(r => {
-      if ((r.status || "DONE") !== "DONE" || (r.scope || "ALL") !== "ALL" ||   // 서브시스템 보고서의 합계는 쓴 사람이 보는 범위만일 수 있음
-        !r.snapshot || !r.snapshot.metrics || r.weekNo > c.wObj.weekNum) return;
-      const i = plan.findIndex(x => x.w === r.weekNo);
-      if (i >= 0 && !WeekView.pastWeek(r.endDate)) known[i] = parseFloat(r.snapshot.metrics.totalActual) || 0;   // 주별 실적을 기록한 주는 그 기록으로
-    });
-    const last = repIndex >= 0 ? repIndex : plan.length - 1;
-    known[last] = parseFloat(c.m.totalActual) || 0;
-    const idx = Object.keys(known).map(Number).sort((a, b) => a - b);
-    // 저장한 보고서가 없는 주는 Task 의 실적 날짜로 되짚은 값 (화면 S-커브와 같은 계산), 앞뒤 저장본의 값 사이로 — 직선으로 이으면 초반 달성률이 크게 틀어짐
-    const ends = this._weekEnds(plan.map(x => x.w)), back = WBSEngine.curve(ends, c.data.reportDate || projectConfig.reportDate);
-    const actual = plan.map((x, i) => {
-      if (i > last) return null;
-      if (known[i] !== undefined) return known[i];
-      if (WeekView.pastWeek(ends[i])) return back[i].actual || 0;
-      const prev = idx.filter(k => k < i).pop(), next = idx.find(k => k > i);
-      return Math.min(next === undefined ? 100 : known[next], Math.max(prev === undefined ? 0 : known[prev], back[i].actual || 0));
-    });
-    // 기준 주차의 계획은 보고서의 계획 값(기준일까지) — 실적과 같은 날로 견줌 (화면 S-커브와 같은 규칙)
-    //  누적 값이라 앞은 그보다 크지 않고 뒤는 작지 않게 (예전에 저장한 주간보고에는 다른 계산의 곡선이 들어 있음)
-    const plans = this._fitPlan(plan.map(x => x.p), repIndex, c.m.totalPlan);
-    return { labels, weeks: plan.map(x => x.w), last, plan: plans, actual, known: idx.filter(i => i <= last), repIndex, planNow: plans[last] || 0, actNow: known[last] };
+    const weeks = plan.map(x => x.w), repIndex = weeks.indexOf(c.wObj.weekNum), last = repIndex >= 0 ? repIndex : plan.length - 1;
+    const sc = { labels: plan.map(x => x.label), weeks, last, repIndex };
+    return Object.assign(sc, this.sysCurve(sc, "", c.m.totalPlan, c.m.totalActual, c.data.reportDate || projectConfig.reportDate), { actNow: parseFloat(c.m.totalActual) || 0 });
   },
   _weekEnds(nums) {
     const ends = new Map(WeeklyReportManager.getAllWeeks().map(w => [w.weekNum, w.endDate]));
     return nums.map(w => ends.get(w) || "");
   },
-  _fitPlan(ps, repIndex, refPlan) {
-    const at = parseFloat(refPlan);
-    return ps.map((v, i) => repIndex < 0 || isNaN(at) ? v : i < repIndex ? Math.min(v, at) : i > repIndex ? Math.max(v, at) : at);
-  },
-  // 서브시스템 하나의 S-커브 — 그 서브시스템의 Task 로 계산(화면 S-커브와 같은 함수), 기준 주차는 그 보고서의 계획 · 실적 값
+  // S-커브 (sys 가 비면 전체, 있으면 그 서브시스템) — 화면 S-커브와 같은 함수, 기준 주차만 그 보고서의 계획 · 실적 값. estTo = 추정(점선)인 마지막 주
   sysCurve(sc, sys, plan, actual, refDate) {
-    const ends = this._weekEnds(sc.weeks), pts = WBSEngine.curve(ends, refDate, sys), now = parseFloat(actual) || 0;
+    const pts = WBSEngine.curve(this._weekEnds(sc.weeks), refDate, sys), at = (i, v, now) => (i === sc.last ? parseFloat(now) || 0 : v);
     return {
-      plan: this._fitPlan(pts.map(v => v.plan), sc.repIndex, plan),
-      actual: pts.map((v, i) => i > sc.last ? null : i === sc.last || v.actual === null ? now : WeekView.pastWeek(ends[i]) ? v.actual : Math.min(now, v.actual))
+      plan: pts.map((v, i) => at(i, v.plan, plan)),
+      actual: pts.map((v, i) => i > sc.last ? null : at(i, v.actual || 0, actual)),
+      estTo: pts.reduce((n, v, i) => (v.est && i < sc.last ? i : n), -1)
     };
+  },
+  // 실적 선: 추정 구간은 점선, 그 뒤는 실선 (pts = 첫 점부터의 [x, y])
+  actualLines(box, pts, estTo) {
+    const mid = Math.min(pts.length - 1, estTo + 1), cut = estTo >= 0 ? [[pts.slice(0, mid + 1), true], [pts.slice(mid), false]] : [[pts, false]];
+    return cut.filter(([p]) => p.length > 1).map(([p, dash]) => Object.assign({ t: "poly", pts: p }, box, dash ? { dash: true } : {}));
   },
 
   // Task 내용에서 프로그램이 넣은 문구는 빼고 사람이 쓴 글만
@@ -451,7 +431,7 @@ var ExecDeck = {
         const path = `<a:path w="${PW}" h="${PH}"><a:moveTo>${pts[0]}</a:moveTo>${pts.slice(1).map(q => `<a:lnTo>${q}</a:lnTo>`).join("")}</a:path>`;
         return `<p:sp><p:nvSpPr><p:cNvPr id="${nid}" name="Line ${nid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${EX(el.x)}" y="${E(el.y)}"/><a:ext cx="${EX(el.w)}" cy="${E(el.h)}"/></a:xfrm>` +
           `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst>${path}</a:pathLst></a:custGeom><a:noFill/>` +
-          `<a:ln w="${Math.round((el.width || 2) * 12700)}" cap="rnd"><a:solidFill><a:srgbClr val="${el.color}"/></a:solidFill><a:round/></a:ln></p:spPr></p:sp>`;
+          `<a:ln w="${Math.round((el.width || 2) * 12700)}" cap="rnd"><a:solidFill><a:srgbClr val="${el.color}"/></a:solidFill>${el.dash ? '<a:prstDash val="sysDash"/>' : ""}<a:round/></a:ln></p:spPr></p:sp>`;
       }
       if (el.t === "rect") return `<p:sp><p:nvSpPr><p:cNvPr id="${nid}" name="Shape ${nid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${geo}${fill}${line}</p:spPr></p:sp>`;
       const insX = el.tight ? 8000 : 32000, insY = el.tight ? 6000 : 20000, spc = el.tight ? 0 : 140;
@@ -525,7 +505,7 @@ var ExecDeck = {
       if (e.t === "table") return ExecDeck.tableBoxes(e).map(el).join("");
       const bw = e.lineW ? `${e.lineW}pt` : "1px";
       const box = `left:${pxX(e.x)};top:${px(e.y)};width:${pxX(e.w)};height:${px(e.h)};${e.fill ? `background:#${e.fill};` : ""}${e.line ? `border:${bw} solid #${e.line};` : ""}`;
-      if (e.t === "poly") return `<svg class="r" style="left:${pxX(e.x)};top:${px(e.y)};width:${pxX(e.w)};height:${px(e.h)};overflow:visible" viewBox="0 0 1000 1000" preserveAspectRatio="none"><polyline points="${e.pts.map(([a, b]) => `${(a * 1000).toFixed(1)},${(b * 1000).toFixed(1)}`).join(" ")}" fill="none" stroke="#${e.color}" stroke-width="${(e.width || 2) * 1.33}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+      if (e.t === "poly") return `<svg class="r" style="left:${pxX(e.x)};top:${px(e.y)};width:${pxX(e.w)};height:${px(e.h)};overflow:visible" viewBox="0 0 1000 1000" preserveAspectRatio="none"><polyline points="${e.pts.map(([a, b]) => `${(a * 1000).toFixed(1)},${(b * 1000).toFixed(1)}`).join(" ")}" fill="none" stroke="#${e.color}"${e.dash ? ' stroke-dasharray="5 4"' : ""} stroke-width="${(e.width || 2) * 1.33}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
       if (e.t === "rect") {
         let extra = "";
         if (e.shape === "ellipse") extra = "border-radius:50%;";

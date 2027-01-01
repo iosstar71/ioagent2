@@ -48,7 +48,8 @@ function renderWbsTable() {
   const hol = errRows.filter(t => WBSEngine.isHoliday(t.pStart, projectConfig.holidays) || WBSEngine.isHoliday(t.pEnd, projectConfig.holidays)).length;
   const out = (d) => WBSEngine.isDateOutOfRange(d, projectConfig.projectStartDate, projectConfig.projectEndDate);
   const dte = errRows.filter(t => isDateReversed(t.pStart, t.pEnd) || isDateReversed(t.aStart, t.aEnd) || out(t.pStart) || out(t.pEnd) || out(t.aStart) || out(t.aEnd)).length;
-  /** @type {Array<[string, number, string]>} */ ([["wbsHolidayErrChip", hol, "휴일"], ["wbsDateErrChip", dte, "날짜"]]).forEach(([id, n, lbl]) => {
+  const noPlan = wbsData.filter(t => WBSEngine.noPlan(t) && inScopeSys(String(t.system || "").trim())).length, noEnd = errRows.filter(wbsNoEnd).length;
+  /** @type {Array<[string, number, string]>} */ ([["wbsHolidayErrChip", hol, "휴일"], ["wbsDateErrChip", dte, "날짜"], ["wbsNoPlanErrChip", noPlan, "일정 없음"], ["wbsNoEndErrChip", noEnd, "종료일 없음"]]).forEach(([id, n, lbl]) => {
     const el = document.getElementById(id);
     if (el) { el.hidden = !n; el.textContent = `${lbl} ${n}건`; }
   });
@@ -96,6 +97,12 @@ function wbsLockRow(html, actOpen) {
     .replace(/<button(?![^>]*\b(?:wbs-id-link|wbs-open-btn|lock-keep)\b)([^>]*)>/g, (m, a) => (actOpen && /\bwbs-fill-btn\b/.test(a)) || /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`)
     .replace(/<tr class="/, `<tr class="${actOpen ? "wbs-mine " : ""}`);
 }
+// 실적은 100% 인데 실제 종료일이 빈 Task (완료한 주에 나타나지 않으므로 알림)
+function wbsNoEnd(t) { return !!t.isLeaf && WBSEngine.planned(t) && Metrics.taskDone(t) && !t.aEnd; }
+// 계획일 칸이 비어 있을 때의 안내 (빈칸이 아니거나 알릴 것이 없으면 "")
+function wbsNoPlanTip(row) {
+  return !WBSEngine.noPlan(row) ? "" : row.level === 2 ? "⚠️ 이 단계에 일정이 없습니다 — 일정을 1개 이상 넣거나, 하지 않는 단계면 가중치를 0으로 두세요" : "⚠️ 계획 일정 없음 — 진척률 · 건수에서 빠집니다";
+}
 function wbsRowHtmlRaw(row, idx, ctx) {
     const { view, predWarn, depMarks, wWarn, maxLvl } = ctx;
     const pStartOutOfRange = WBSEngine.isDateOutOfRange(row.pStart, projectConfig.projectStartDate, projectConfig.projectEndDate);
@@ -106,7 +113,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
     const cls = [`wbs-row-lvl-${row.level}`, view && view.heads.has(row) ? "wbs-group-head" : "", `task-state-${status.code}`].filter(Boolean).join(" ");
 
     const pRev = isDateReversed(row.pStart, row.pEnd), aRev = isDateReversed(row.aStart, row.aEnd);
-    const isLeaf = row.isLeaf;
+    const isLeaf = row.isLeaf, planTip = wbsNoPlanTip(row), noEnd = wbsNoEnd(row);
 
     const isStartHoliday = WBSEngine.isHoliday(row.pStart, projectConfig.holidays);
     const isEndHoliday = WBSEngine.isHoliday(row.pEnd, projectConfig.holidays);
@@ -140,7 +147,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
         </div>
       </td>
       <td class="u-tc"><span class="status-tag ${status.cssClass}">${status.label}</span>${predWarn.has(row) ? `<span class="status-tag tag-pred" title="${escapeAttr(WbsStatusView.tip(predWarn.get(row)))}">⛓ 선행 지연</span>` : ""}${WbsStatusView.depTag(row, depMarks)}</td>
-      <td class="col-w-fold u-tr wbs-num-cell">${typeof row._effDays === "number" ? row._effDays : 1}</td>
+      <td class="col-w-fold u-tr wbs-num-cell">${typeof row._effDays === "number" ? row._effDays : 0}</td>
       <td class="col-w-fold u-tr wbs-num-cell">${(() => {
         const isAuto = WBSEngine.weightMode() !== "MANUAL";
         if (!isAuto) {
@@ -148,7 +155,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
         }
         if (row.level <= 2) {   // 서브시스템 · 단계의 몫 = 이 가중치(같은 묶음끼리 비율) — 하위 Task 점수 합은 툴팁으로
           const sumTip = I18N.tf("단계 가중치 (같은 서브시스템 · 같은 레벨끼리 비율) · 하위 Task 가중치 합 {n}", { n: (row._sumWeight || 0).toFixed(2) }) + (row.level === 2 ? "\n" + WbsWeight.phaseTip() : "");
-          return `<input type="number" min="0" step="0.1" placeholder="1"${row.level === 1 && Permission.canEditUpper(1) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : row.weight}" class="wbs-in-w wbs-in-phase${wWarn.has(row) ? " weight-warn" : ""}" title="${escapeAttr(wWarn.has(row) ? wWarn.get(row) : sumTip)}" data-change="WbsWeight.setPhase" data-change-args="${UiEvents.args(idx, "$value")}">`;
+          return `<input type="number" min="0" step="0.1" placeholder="1"${Permission.canEditUpper(row.level) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : row.weight}" class="wbs-in-w wbs-in-phase${wWarn.has(row) ? " weight-warn" : ""}" title="${escapeAttr(wWarn.has(row) ? wWarn.get(row) : sumTip)}" data-change="WbsWeight.setPhase" data-change-args="${UiEvents.args(idx, "$value")}">`;
         }
         if (isLeaf) {
           const sc = WBSEngine.scoreOf(row);
@@ -163,8 +170,8 @@ function wbsRowHtmlRaw(row, idx, ctx) {
       <td>
         <div class="date-input-wrap">
           <input type="date" value="${row.pStart || ""}" data-dow="${pStartDay || ""}" ${isLeaf ? "" : "readonly"}
-                 class="${pStartOutOfRange ? "date-out-of-range" : ""} ${isStartHoliday ? "holiday-date-highlight" : ""} ${pRev ? "date-reversed" : ""}"
-                 title="${pRev ? "⚠️ 계획시작일이 계획종료일보다 늦습니다 (일정 역전)" : (pStartOutOfRange ? "⚠️ 프로젝트 기간 이탈 오류" : (isStartHoliday ? "휴일(주말/공휴일) 경고" : ""))}"
+                 class="${pStartOutOfRange ? "date-out-of-range" : ""} ${isStartHoliday ? "holiday-date-highlight" : ""} ${pRev ? "date-reversed" : ""}${planTip && !row.pStart ? " date-missing" : ""}"
+                 title="${planTip && !row.pStart ? planTip : pRev ? "⚠️ 계획시작일이 계획종료일보다 늦습니다 (일정 역전)" : (pStartOutOfRange ? "⚠️ 프로젝트 기간 이탈 오류" : (isStartHoliday ? "휴일(주말/공휴일) 경고" : ""))}"
                  data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "pStart", "$value", "rebuildAll")}">
           <span class="wbs-dow ${pStartDay === "토" ? "day-sat" : (pStartDay === "일" ? "day-sun" : "")}">${pStartDay || ""}</span>
         </div>
@@ -173,8 +180,8 @@ function wbsRowHtmlRaw(row, idx, ctx) {
       <td>
         <div class="date-input-wrap">
           <input type="date" value="${row.pEnd || ""}" data-dow="${pEndDay || ""}" ${isLeaf ? "" : "readonly"}
-                 class="${pEndOutOfRange ? "date-out-of-range" : ""} ${isEndHoliday ? "holiday-date-highlight" : ""} ${pRev ? "date-reversed" : ""}"
-                 title="${pRev ? "⚠️ 계획시작일이 계획종료일보다 늦습니다 (일정 역전)" : (pEndOutOfRange ? "⚠️ 프로젝트 기간 이탈 오류" : (isEndHoliday ? "휴일(주말/공휴일) 경고" : ""))}"
+                 class="${pEndOutOfRange ? "date-out-of-range" : ""} ${isEndHoliday ? "holiday-date-highlight" : ""} ${pRev ? "date-reversed" : ""}${planTip && !row.pEnd ? " date-missing" : ""}"
+                 title="${planTip && !row.pEnd ? planTip : pRev ? "⚠️ 계획시작일이 계획종료일보다 늦습니다 (일정 역전)" : (pEndOutOfRange ? "⚠️ 프로젝트 기간 이탈 오류" : (isEndHoliday ? "휴일(주말/공휴일) 경고" : ""))}"
                  data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "pEnd", "$value", "rebuildAll")}">
           <span class="wbs-dow ${pEndDay === "토" ? "day-sat" : (pEndDay === "일" ? "day-sun" : "")}">${pEndDay || ""}</span>
         </div>
@@ -192,7 +199,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
       <td>
         <div class="date-input-wrap">
           <input type="date" value="${row.aEnd || ""}" data-dow="${aEndDay || ""}" ${isLeaf ? "" : "readonly"}
-                 class="wbs-act ${aEndOutOfRange ? "date-out-of-range" : ""} ${aRev ? "date-reversed" : ""}"${aRev ? ` title="⚠️ 실제 시작일이 실제 종료일보다 늦습니다 (일정 역전)"` : ""}
+                 class="wbs-act ${aEndOutOfRange ? "date-out-of-range" : ""} ${aRev ? "date-reversed" : ""}${noEnd ? " date-missing" : ""}"${noEnd ? ` title="⚠️ 실적 100% 인데 실제 종료일이 없습니다"` : aRev ? ` title="⚠️ 실제 시작일이 실제 종료일보다 늦습니다 (일정 역전)"` : ""}
                  data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "aEnd", "$value", "rebuildAll")}">
           <span class="wbs-dow ${aEndDay === "토" ? "day-sat" : (aEndDay === "일" ? "day-sun" : "")}">${aEndDay || ""}</span>
         </div>

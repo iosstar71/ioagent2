@@ -32,15 +32,15 @@ const DashboardChart = {
     const actualCurve = [];
     const achieveRates = [];
 
-    // 최하위 Task 기준으로 주차마다 계획 · 실적을 다시 계산 (실적은 실적시작 · 완료일로 되짚음 — 지난 주 실제 흐름)
+    // 최하위 Task 기준으로 주차마다 계획 · 실적을 다시 계산 (실적 = 그 주에 등록한 값, 기록 전의 주는 추정 — 점선)
     const leaves = WBSEngine.leafShares(WBSEngine.rootShares(roots), rows);
-    const repIso = DayUtil.iso(repDate), first = WeekView._first();
+    const repIso = DayUtil.iso(repDate);
     const ends = weeks.map(wk => DayUtil.iso(wk.end));
     const repIdx = weeks.reduce((n, wk, i) => (wk.start <= repDate ? i : n), -1);   // 기준일이 든 주 (기간이 지났으면 마지막 주)
     const liveRef = repIso === projectConfig.reportDate;   // 지난 주차 보기면 Task 의 계획(%)이 그날 값이 아니므로 날짜로 계산
     const ats = weeks.map((wk, i) => wk.start <= repDate ? (ends[i] < repIso ? ends[i] : repIso) : null);
     const [repPlan] = WBSEngine.planSums(leaves, [repIso]);
-    const pSums = WBSEngine.planSums(leaves, ends), aSums = WBSEngine.actualSums(leaves, ats, repIso);
+    const pSums = WBSEngine.planSums(leaves, ends), act = WBSEngine.actualSums(leaves, ats, repIso);
     weeks.forEach((wk, idx) => {
       // 기준일이 든 주는 계획도 기준일까지 — 실적은 기준일, 계획은 주말로 견주면 달성률이 배너보다 낮게 나옴
       //  정수로 만든 뒤 나누지 않음 — 초반에는 계획 1.4 → 1, 실적 1.6 → 2 가 되어 달성률이 150% 로 뜀
@@ -49,7 +49,7 @@ const DashboardChart = {
 
       if (wk.start <= repDate) {
         const at = ats[idx];
-        const actVal = at === repIso ? currentActual : first && at >= first ? aSums[idx] : Math.min(currentActual, aSums[idx]);   // 등록한 주는 그 값 그대로
+        const actVal = at === repIso ? currentActual : act.sums[idx];
         actualCurve.push(actVal);
         achieveRates.push(WBSEngine.progressOf(weekPlan, actVal).rate);
       } else {
@@ -57,7 +57,7 @@ const DashboardChart = {
         achieveRates.push(null);
       }
     });
-    return { achieveRates, repIdx, planCurve, actualCurve };
+    return { achieveRates, repIdx, planCurve, actualCurve, estTo: act.est.lastIndexOf(true) };   // estTo: 추정인 마지막 주
   },
 
   // 가로 눈금선과 비율 글자 — 진척률 · 달성률이 같은 눈금(0 ~ 130%)이라 축은 하나, 무엇인지는 범례(_drawLegend)에만
@@ -77,14 +77,15 @@ const DashboardChart = {
   },
 
   // 범례 → 끝나는 x
-  _drawLegend(ctx, C, pad) {
+  _drawLegend(ctx, C, pad, est) {
     let x = pad.left;
     ctx.font = "11px sans-serif";
     ctx.textAlign = "left";
-    [["계획", C.plan, 3], ["실적", C.actual, 4], ["달성률", C.rateFill, 10, C.rateLine]].forEach(([name, fill, th, line]) => {
+    [["계획", C.plan, 3], ["실적", C.actual, 4]].concat(est ? [["실적 추정 (주별 기록 전)", C.actual, 4, "", 1]] : [], [["달성률", C.rateFill, 10, C.rateLine]]).forEach(([name, fill, th, line, dash]) => {
       const bw = line ? 10 : 18, text = I18N.t(name);
       ctx.fillStyle = fill;
-      ctx.fillRect(x, 10 - th / 2, bw, th);
+      if (dash) [0, 7, 14].forEach(d => ctx.fillRect(x + d, 10 - th / 2, 4, th));
+      else ctx.fillRect(x, 10 - th / 2, bw, th);
       if (line) { ctx.strokeStyle = line; ctx.lineWidth = 0.8; ctx.strokeRect(x, 10 - th / 2, bw, th); }
       ctx.fillStyle = C.axis;
       ctx.fillText(text, x + bw + 5, 14);
@@ -125,7 +126,7 @@ const DashboardChart = {
   },
 
   // 계획(회색) · 실적(굵은 선) 곡선
-  _drawLines({ ctx, C, planCurve, pad, stepX, h, actualCurve }) {
+  _drawLines({ ctx, C, planCurve, pad, stepX, h, actualCurve, estTo }) {
     // 4. 누적 계획 진척률 곡선 (전 기간 1월~12월 회색 실선)
     ctx.beginPath();
     ctx.lineWidth = 2.2;
@@ -149,23 +150,18 @@ const DashboardChart = {
     });
 
     // 5. 누적 실적 진척률 곡선 (녹색 실선 및 포인트)
-    ctx.beginPath();
     ctx.lineWidth = 2.8;
     ctx.strokeStyle = C.actual;
-    let firstActual = true;
-    actualCurve.forEach((val, i) => {
-      if (val !== null) {
-        const x = pad.left + i * stepX;
-        const y = pad.top + h - (h * (val / Metrics.RATE_AXIS));
-        if (firstActual) {
-          ctx.moveTo(x, y);
-          firstActual = false;
-        } else {
-          ctx.lineTo(x, y);
-        }
-      }
-    });
-    ctx.stroke();
+    // 주별 기록 전의 추정 구간은 점선, 그 뒤는 실선
+    const at = i => [pad.left + i * stepX, pad.top + h - (h * (actualCurve[i] / Metrics.RATE_AXIS))], line = (from, to, dash) => {
+      ctx.beginPath();
+      ctx.setLineDash(dash);
+      for (let i = from; i <= to; i++) { if (i === from) ctx.moveTo(...at(i)); else ctx.lineTo(...at(i)); }
+      ctx.stroke();
+    };
+    const last = actualCurve.filter(v => v !== null).length - 1, mid = Math.min(last, estTo + 1);
+    if (estTo >= 0) line(0, mid, [5, 4]);
+    line(estTo >= 0 ? mid : 0, last, []);
 
     actualCurve.forEach((val, i) => {
       if (val !== null) {
@@ -279,7 +275,7 @@ const DashboardChart = {
     const now = WBSEngine.weightedProgress(roots);
     const currentActual = now.actual;
 
-    const { achieveRates, repIdx, planCurve, actualCurve } = this._series({ roots, rows: wbsData, repDate, weeks, now, currentActual });
+    const { achieveRates, repIdx, planCurve, actualCurve, estTo } = this._series({ roots, rows: wbsData, repDate, weeks, now, currentActual });
 
     const C = ChartTheme.get();
     this._drawAxes(ctx, C, pad, h, w);
@@ -292,12 +288,12 @@ const DashboardChart = {
 
     this._drawRateBars({ achieveRates, pad, stepX, h, ctx, C, barWidth, repIdx, rateFontSize });
 
-    this._drawLines({ ctx, C, planCurve, pad, stepX, h, actualCurve });
+    this._drawLines({ ctx, C, planCurve, pad, stepX, h, actualCurve, estTo });
 
     this._drawWeekLabels({ ctx, C, xLabelFontSize, weeks, pad, stepX, h });
 
     // 맨 윗줄: 왼쪽 범례, 오른쪽 전체 기간 (좁으면 기간은 뺌)
-    const legendEnd = this._drawLegend(ctx, C, pad);
+    const legendEnd = this._drawLegend(ctx, C, pad, estTo >= 0);
     ctx.fillStyle = C.axis;
     ctx.font = "9.5px sans-serif";
     ctx.textAlign = "right";

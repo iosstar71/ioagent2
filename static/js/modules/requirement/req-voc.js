@@ -43,7 +43,7 @@ var ReqList = {
   },
   // 엑셀에서 읽은 행 (열 정의대로 읽은 뒤) — 구분은 추가 / 초기 두 가지
   fromExcel(r) { r.origin = /추가|added/i.test(String(r.origin || "")) ? "추가" : "초기"; return r; },
-  _tasks(r) { return wbsData.filter(t => t.reqId === r.id && t.isLeaf); },
+  _tasks(r) { return r.id ? WBSEngine.tasksOf(wbsData).filter(t => t.reqId === r.id) : []; },
   cellTasks(r) { const n = ReqList._tasks(r).length; return n ? `<b>${n}</b>개` : `<b class="u-c-warning">${I18N.t("Task 없음")}</b>`; },
   cellAvg(r) { const t = ReqList._tasks(r); return t.length ? `<b>${Metrics.f1(WBSEngine.leafProgress(t).actual)}%</b>` : "-"; },
   cellAttach(r) { return AttachManager.listCell("req", r); },

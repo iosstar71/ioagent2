@@ -117,6 +117,21 @@ module.exports = async () => {
     projectConfig.reportDate = wk(1); rebuildAll(); const was = one().aProg; one().aProg = 70; rebuildAll(); const a = [one().aProg, live().aProg];
     one().aProg = was; rebuildAll(); const r = [a, one().aProg === was, live().aProg === was]; projectConfig.reportDate = today; rebuildAll(); return same(r, [[70, 70], true, true]);
   });
+  await T("the S-curve at a 기준일 that is the last day of a week is the progress of the screen, not twice the value", () => {
+    projectConfig.reportDate = wk(1); rebuildAll(); const a = WBSEngine.curve([wk(1)], wk(1), A)[0].actual, b = WBSEngine.sysProgress(A).raw.a; projectConfig.reportDate = today; rebuildAll();
+    return Math.abs(a - b) > 0.011 ? [a, b] : undefined;
+  });
+  await T("the dashed (estimated) part of the S-curve ends where the weekly record begins", () => same([add(wk(4), -7), wk(4), wk(1)].map(d => WBSEngine.curve([d], today, A)[0].est), [true, false, false]));
+  await T("a past week set to 0% keeps the actual start of later work, and does not show a finish date after that week", () => {
+    const keepRow = cp(one()); projectConfig.reportDate = wk(2); rebuildAll(); const t = one(); t.aProg = 0; fillActualDates(t, { aProg: 40, aStart: t.aStart, aEnd: t.aEnd }); rebuildAll();
+    const a = [one().aStart, live().aStart === keepRow.aStart, live().aProg === keepRow.aProg]; one().aProg = 100; rebuildAll();
+    projectConfig.reportDate = today; rebuildAll(); one().aProg = 100; one().aEnd = today; rebuildAll(); projectConfig.reportDate = wk(2); rebuildAll(); const b = one().aEnd;
+    projectConfig.reportDate = today; actualsData = rows(); Object.assign(one(), keepRow); rebuildAll(); return same([a, b], [["", true, true], ""]);
+  });
+  await T("a report of this week written while a past week is shown uses the actuals of now", () => {
+    const keepRow = cp(one()); Object.assign(one(), { aProg: 70, aEnd: "" }); rebuildAll(); const now = one().aProg; projectConfig.reportDate = wk(4); rebuildAll(); const shown = one().aProg, r = WeeklyReportManager.buildReport(WeeklyReportManager.getAllWeeks().find(w => w.endDate === W0), "ALL", ""), back = [one().aProg === shown, projectConfig.reportDate === wk(4)];
+    projectConfig.reportDate = today; rebuildAll(); actualsData = rows(); Object.assign(one(), keepRow); rebuildAll(); return same([shown !== now, (r.currentWeekTasks.find(x => x.wbsUid === L[0]._uid) || {}).aProg === now, r.reportDate === today].concat(back), [true, true, true, true, true]);
+  });
   await T("bulk changes are closed while a past week is shown", () => {
     projectConfig.reportDate = wk(1); rebuildAll(); const pick = UiH.clickEl; let n = 0; UiH.clickEl = () => { n++; };
     try { WbsSheetEditor.open(A); MergeTable.pick(); } finally { UiH.clickEl = pick; projectConfig.reportDate = today; rebuildAll(); }
@@ -146,6 +161,15 @@ module.exports = async () => {
       await WeeklyReportManager.updateStale(); const r = rep(1, "ALL"), ok = [s.ok, s.blocked || 0, n, total(r) !== was, r.revision, WeekView.staleReports().length];
       r.currentWeekSummary = "바꿔치기"; Partition.touch(); await quiet(); await SyncManager.save(["weeklyReportsData"], { notify: false });
       return same(ok.concat(rep(1, "ALL").currentWeekSummary), [true, 0, 2, true, 2, 0, "사람이 쓴 요약"]);
+    });
+    await T("two PLs changed the same week: one updates their own rows and the total, the other's change stays marked; a domain report is updated too", async () => {
+      AuthManager.currentUser = me; miss([]); write(); const all = rep(1, "ALL"), dom = WBSEngine.getSubsystemDomain(A);
+      weeklyReportsData.push(Object.assign(cp(all), { id: all.id + "-D", scope: "DOMAIN", scopeValue: dom })); Partition.touch(); await quiet(); await SyncManager.save(null, { notify: false }); await wait(1100);
+      const old = cp(rep(1, "ALL")), row = (r, s) => r.snapshot.metrics.subsystemRows.find(x => x[1] === s)[7];
+      projectConfig.reportDate = wk(1); rebuildAll(); one().aProg = 80; other().aProg = 80; rebuildAll(); projectConfig.reportDate = today; rebuildAll(); await quiet(); await SyncManager.save(["wbsData", "actualsData"], { notify: false });
+      const both = WeekView.changedAfter(rep(1, "ALL")).sort(); as("LEAD", A); await WeeklyReportManager.updateStale(); const r = rep(1, "ALL"), d = rep(1, "DOMAIN", dom);
+      const got = [both.length, row(r, A) !== row(old, A), row(r, B) === row(old, B), total(r) !== total(old), WeekView.changedAfter(r), d.revision, WeekView.changedAfter(d).includes(A)];
+      as("LEAD", B); await WeeklyReportManager.updateStale(); return same(got.concat([row(rep(1, "ALL"), B) !== row(old, B), WeekView.changedAfter(rep(1, "ALL"))]), [2, true, true, true, [B], 2, false, true, []]);
     });
   }
   AuthManager.currentUser = me; WeekRegister.leave(); if (box()) box().style.display = "none";

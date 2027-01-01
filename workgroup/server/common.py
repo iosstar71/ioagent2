@@ -117,9 +117,10 @@ def tz_unknown() -> bool:
     return TZ is None and bool(tz_name())
 
 
-def now_dt() -> datetime.datetime:
-    """프로젝트 시간대의 지금 (시간대 표시 없는 datetime — 기록 · 파일 이름용)"""
-    return datetime.datetime.now(TZ).replace(tzinfo=None) if TZ else datetime.datetime.now()
+def now_dt(zone: str = "") -> datetime.datetime:
+    """app.ini 시간대의 지금 (시간대 표시 없는 datetime — 기록 · 파일 이름용). zone = 프로젝트 설정의 시간대가 있으면 그것으로"""
+    tz = (project_tz(zone) if zone else None) or TZ
+    return datetime.datetime.now(tz).replace(tzinfo=None) if tz else datetime.datetime.now()
 
 
 def from_ts(ts: float) -> datetime.datetime:

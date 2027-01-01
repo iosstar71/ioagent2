@@ -208,12 +208,12 @@ async function localMain() {
     const t1 = { pStart: "2027-01-04", pEnd: wk.end, pProg: 100, aProg: 0, aStart: "" };
     const t2 = { pStart: "2027-01-04", pEnd: "2027-02-01", pProg: 100, aProg: 0, aStart: "2027-12-01" };
     applyPlanToActual(t1); applyPlanToActual(t2);
-    const st = WBSEngine.getTaskStatus({ pProg: 50, aProg: 49.1 }, rep).label;
-    const late = WBSEngine.getTaskStatus({ pProg: 50, aProg: 49 }, rep).label;
+    const st = WBSEngine.getTaskStatus({ pProg: 50, aProg: 49.1, pStart: rep, pEnd: "2099-12-31" }, rep).label;
+    const late = WBSEngine.getTaskStatus({ pProg: 50, aProg: 49, pStart: rep, pEnd: "2099-12-31" }, rep).label;
     const ph = (WbsPhase.fill(subsystemsMeta.map(m => m.name)), [...document.querySelectorAll("#wbsPhaseFilter option")].length);
-    return { t1: t1.aEnd === wk.end, t2: t2.aEnd === rep, t2s: t2.aStart === "2027-12-01" && isDateReversed(t2.aStart, t2.aEnd), st, late, ph };
+    return { t1: t1.aEnd === rep && t1.aStart === rep, t2: t2.aEnd === rep, t2s: t2.aStart === "2027-12-01" && isDateReversed(t2.aStart, t2.aEnd), st, late, ph };
   });
-  check("100% apply: plan end in report week -> plan end date", act.t1);
+  check("100% apply: blank actual dates -> report date", act.t1);
   check("100% apply: otherwise -> report date; an existing actual start is kept and shown as reversed", act.t2 && act.t2s);
   check("Delayed from 1%p behind plan (default setting); 0.9%p is not delayed", act.st !== "지연" && act.late === "지연", JSON.stringify(act));
   check("WBS stage filter lists the SDLC stages", act.ph > 2, JSON.stringify(act));

@@ -510,7 +510,7 @@ async function main() {
     await enterNewProject(wc, "admin", WPW, "가중치 시험 프로젝트");
     await wc.evaluate(() => {
       projectConfig.wbsWeightMode = "MANUAL";   // 수동 가중치 시험 (SimpleL 기본은 점수 방식)
-      projectConfig.reportDate = "2026-11-15";
+      Object.assign(projectConfig, { reportDate: "2026-11-15", projectStartDate: "2026-01-01", projectEndDate: "2026-12-31" });   // 처음 값은 올해 — 해가 바뀌어도 같은 시험
       subsystemsMeta = [{ domain: "기본분야", code: "A", name: "A", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 70, pm: "" }, { domain: "기본분야", code: "B", name: "B", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 30, pm: "" }];
       wbsData = [{ level: 1, system: "A", name: "A", weight: 100 }, { level: 2, system: "A", name: "a1", weight: 60 },
         { level: 3, system: "A", name: "a11", weight: 30, pStart: "2026-11-01", pEnd: "2026-11-10", aProg: 100 }, { level: 3, system: "A", name: "a12", weight: 30, pStart: "2026-11-11", pEnd: "2026-11-30", aProg: 0 },
@@ -686,8 +686,8 @@ async function main() {
     await wc.waitForTimeout(500);
     const ap = await wc.evaluate(() => { const g = n => { const t = wbsData.find(x => x.name === n); return [t.aProg, t.aStart || "", t.aEnd || ""].join("|"); };
       return { t1: g("t1"), t2: g("t2"), t3: g("t3"), t4: g("t4"), t5: g("t5"), rev: document.querySelectorAll("#wbsTableBody input.date-reversed").length }; });
-    check("Bulk actual apply: every Task with plan > 0; start = week start if planned earlier (else plan start); end = plan end in the week, else the report date",
-      ap.t1 === "100|2026-11-16|2026-11-18" && ap.t2 === "66.7|2026-11-17|" && ap.t3 === "100|2026-11-16|2026-11-17" && /^0?\|\|$/.test(ap.t4), JSON.stringify(ap));
+    check("Bulk actual apply: every Task with plan > 0; blank actual dates = the report date",
+      ap.t1 === "100|2026-11-18|2026-11-18" && ap.t2 === "66.7|2026-11-18|" && ap.t3 === "100|2026-11-18|2026-11-18" && /^0?\|\|$/.test(ap.t4), JSON.stringify(ap));
     check("Existing actual dates are kept; a start later than the end is coloured as reversed", ap.t5 === "100|2026-11-20|2026-11-18" && ap.rev === 2, JSON.stringify(ap));
     const chips = await wc.evaluate(() => {
       wbsData.find(t => t.name === "t4").pStart = "2026-11-28";   // 토요일 → 휴일
@@ -706,7 +706,7 @@ async function main() {
     await wc.selectOption("#wbsPhaseFilter", "ALL"); await wc.waitForTimeout(200);
     check("WBS stage filter (top of the filters) shows only that stage's Tasks with their upper Tasks", ph.opts.startsWith("ALL,분석,설계") && ph.rows === "A 구축,설계,t3,t4,t5", JSON.stringify(ph));
     const jr = await wc.evaluate(() => {
-      const st = (p, a, pEnd) => WBSEngine.getTaskStatus({ pProg: p, aProg: a, pEnd }, "2026-11-18").label;
+      const st = (p, a, pEnd) => WBSEngine.getTaskStatus({ pProg: p, aProg: a, pStart: "2026-09-01", pEnd }, "2026-11-18").label;
       const r = { gap3: st(50, 49.1, "2026-12-01"), gap5: st(50, 49, "2026-12-01"), overdue: st(100, 97, "2026-11-10") };
       projectConfig.delayGap = 0.5; r.gap3b = st(50, 49.1, "2026-12-01"); delete projectConfig.delayGap;
       const W = (t) => WeeklyReportManager.isTaskInWeek(Object.assign({ isLeaf: true }, t), "2026-11-16", "2026-11-22");
@@ -1346,10 +1346,10 @@ async function main() {
       E.close();
       const l2 = wbsData.filter(t => t.system === sys && t.level === 2);
       l2.forEach(t => { t.weight = 1; }); l2[0].weight = 0; rebuildAll();
-      const zero = (WbsWeight.phaseIssues(wbsData).get(l2[0]) || []).some(x => x.k === "zero");
+      const zero = !(WbsWeight.phaseIssues(wbsData).get(l2[0]) || []).some(x => x.k === "zero");
       const std = WBSEngine.phasesOfSystem(sys); l2.forEach((t, i) => { if (std[i]) t.name = std[i].name; delete t.phaseKey; });   // 표준 단계 이름이면 [가중치 맞추기] 버튼이 유형 설정 값으로
       WbsWeight.tidy(); document.querySelector('#wbsWeightToolsModal [data-wwt="match"]')?.click(); document.getElementById("wbsWeightToolsModal")?.remove();
-      const n = Math.min(l2.length, std.length), fixed = l2.slice(0, n).map(t => t.weight).join() === std.slice(0, n).map(p => p.weight).join(), typed = !(WbsWeight.phaseIssues(wbsData).get(l2[0]) || []).length;
+      const n = Math.min(l2.length, std.length), fixed = l2.slice(0, n).map(t => t.weight).join() === std.slice(0, n).map((p, i) => i ? p.weight : 0).join(), typed = !(WbsWeight.phaseIssues(wbsData).get(l2[0]) || []).length;
       const pi = wbsData.findIndex(t => t.system === sys && t.level === 3 && !t.isLeaf), kids = getSubtreeEndIndex(pi) - pi - 1, n1 = wbsData.length;
       deleteWbsRow(pi);
       const asked = document.getElementById("confirmDialogModal").style.display === "flex" && wbsData.length === n1;
@@ -1357,7 +1357,7 @@ async function main() {
       const gone = wbsData.length === n1 - kids - 1;
       return { order, levels, allNew, otherSame, phaseW, over, repl, zero, fixed, typed, asked, gone, kids };
     });
-    check("WBS sheet paste: pasted order and levels make the tree, other subsystems' rows are never matched (new phase gets a weight); overwrite · replace-all; phase weight 0 flagged, [Tidy weights] takes the weights of the type; deleting a parent asks and removes its subtree",
+    check("WBS sheet paste: pasted order and levels make the tree, other subsystems' rows are never matched (new phase gets a weight); overwrite · replace-all; phase weight 0 = a phase not done: no warning, kept by [Tidy weights], the others take the weights of the type; deleting a parent asks and removes its subtree",
       Object.keys(wp).every(k => k === "kids" ? wp.kids > 0 : wp[k] === true), JSON.stringify(wp));
     // WBS 엑셀 편집: 삽입 · 삭제 · 복사해 끼워 넣기 · 실행 취소, [정리해 보기] = 반영 결과, 고른 서브시스템만 바뀜, ID 는 못 고침
     const ws = await sx.evaluate(async () => {

@@ -263,7 +263,7 @@ const ReportExporter = {
       const domain = meta.domain || WBSEngine.getSubsystemDomain(sys);
       const { plan: pVal, actual: aVal, rate, raw } = WBSEngine.sysProgress(sys);
       sysRaw[sys] = raw;
-      const leafTasks = allRows.filter(d => d.system === sys && d.isLeaf);
+      const leafTasks = WBSEngine.tasksOf(allRows).filter(d => d.system === sys);
       const delCnt = Metrics.taskStats(leafTasks, repDate).late;
       const sdlcSpec = WBSEngine.getSubsystemSdlcSpec(sys);
       const typeLabel = meta.type === "REQ" ? "개선타입(REQ)" : (sdlcSpec ? sdlcSpec.name : "표준SDLC");
@@ -274,7 +274,7 @@ const ReportExporter = {
     const sdlcGroups = WBSEngine.phaseGroups(allSystems).map(({ spec, systems: groupSystems }) => {
       const rows = groupSystems.map(sys => {
         const domain = WBSEngine.getSubsystemDomain(sys);
-        const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
+        const sysTasks = WBSEngine.tasksOf(wbsData).filter(d => d.system === sys);
         const row = [domain, sys];
         spec.phases.forEach(ph => {
           const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IOSTAR-PM SimpleL v0.11.0 — 사용자 매뉴얼</title>
+  <title>IOSTAR-PM SimpleL v0.11.1 — 사용자 매뉴얼</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUjKj0mLEMbJjEAAAAnNlEAAH8jKj0jHTAvSW+0VvwE/P4jKj0vxvtIM3IiKDwnLUHBU/4bZHhOpfhtRqytTPQbXG4G0tsP5PQjKjwmLUE3OGMvl8lYN4ZmOpiJd/cdSFsKydYhXXhzPKmKSc6EXNa0Zf8UnK8byfAQ1uskJDwoKEMlLUAkMDwoNUNDg8Z1Xs1hd9V1kf1qo/+UaPSHhP+mcv8bHigWc4IUgY4bn8INq7YTvtgiaYEt1f8h7P9RabJMnfBGv/9pbdN0ifmBRL+bSOGUWuMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsk0ebAAAAgHRSTlP9//8A/wLZ/////5b//y8v//////////+hmP///////////////////xUT0RUT/////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALf39SIAAAF0SURBVHjahVPXksIwDJRlh/QeSkIIcMDRO1zv7f8/6ZzAMEkgwZ7xg3fllSUtUCpQavpTyK2pbyYQ8GPmA4GzRcCfcRAEalYuwAmlYlIB6LwIjxlzLtEoxDmjQcGE0mWCSspwokLlwm0q5gSLKQIixmcmqG2ffg9MkgKOB2ltVlcexORClJrOZr3bEib/pN4gNeU+ERFt7dNZfUUuk2U9LcLaR6mhtmBxmn9ZHJ461eSFx9cm3AGS/kDXSZoxUmxgjDBNk/Bdwv4gJHKIqTRrSvW2PmpKmkPYd7QcuNizbs4IGid8MAyivYvo5gkHCceRAHWXq/9aYTqHjmLHSeJis+Il5LsleyRL6CZTxda7ZfzNlme1Mt98rncPbZCi/bbX82SeQaYXw7fuoV0Y9GXZ8rxsPED1hR2Ljsj0MFukfLsxbjfJTwQpHJirI2eUD61xfeyFSZlxJgK3nlFsPSO2nkDH6mXzquPYvInHDfXMHhXVSKB/ASkXCeYmbS8AAAAASUVORK5CYII=">
   <style>
     * { box-sizing: border-box; }
@@ -37,7 +37,7 @@
   <header>
     <div>
       <h1>IOSTAR-PM SimpleL 사용자 매뉴얼</h1>
-      <p>IOSTAR-PM SimpleL v0.11.0 · 서버 없이 이 PC 에서 쓰는 프로젝트 관리</p>
+      <p>IOSTAR-PM SimpleL v0.11.1 · 서버 없이 이 PC 에서 쓰는 프로젝트 관리</p>
     </div>
     <button type="button" class="btn-print" onclick="window.print()">🖨 인쇄 / PDF 저장</button>
   </header>
@@ -167,6 +167,8 @@
 <ol>
 <li><b>처음 만들기</b>: [템플릿 추가] 로 표준 단계를 넣거나 다른 WBS 를 복사하고, [엑셀 편집 (WBS)] 창에 쓰던 엑셀을 붙여넣거나, [+ Task 추가] 로 한 줄씩 넣습니다.</li>
 <li><b>일정 · 담당자 · 가중치 점수</b>는 맨 아래(최하위) Task 에만 넣습니다. 상위의 날짜와 진척률은 하위로 계산되고, 하위에 날짜가 하나도 없으면 상위도 빈칸입니다.</li>
+<li><b>계획 시작일 · 종료일이 모두 있어야</b> 진척률과 건수에 들어갑니다. 빠진 칸은 빨간색으로, 건수는 표 위에 「일정 없음」으로 보입니다.</li>
+<li><b>단계(L2)마다 일정이 1개 이상</b> 있어야 합니다. 이 서브시스템이 하지 않는 단계는 등록해 두고 가중치 칸에 0 을 넣으면 진척률에서 빠집니다.</li>
 <li><b>실적</b>: 실제 시작 · 실적(%)을 넣고, 끝나면 100% 와 실제 종료를 넣습니다.</li>
 <li><b>주별 실적</b>: 실적은 주마다 따로 남습니다. 맨 위의 기준일을 지난 날로 바꾸면 그 주에 등록한 실적이 보입니다. 등록하지 않은 주는 앞 주의 실적이 그대로 이어집니다.</li>
 <li><b>빠진 주 등록</b>: 기준일을 바꿀 때 「미등록 실적 안내」가 나오면 [실적 등록 (WBS 화면)] 을 누릅니다. 빠진 주부터 차례로 열리고, 실적을 넣어 [저장] 하면 다음 주로 넘어갑니다. 바뀐 실적이 없으면 [변동 없음] 을 누릅니다. PM 은 모든 서브시스템, PL 은 담당 서브시스템만 등록합니다.</li>

@@ -262,22 +262,21 @@ function autoAdjustWbsHolidays() {
 
 // 계획 → 실적 반영 공통 규칙 (기준일이 속한 주차 = 기준 주차)
 //  - 실적 진척률 = 계획 진척률 (이미 실적이 계획보다 앞서 있으면 그대로)
-//  - 실적시작일 (비어 있을 때만): 계획시작일이 기준 주차보다 앞이면 기준 주차 시작일, 기준 주차 안이면 계획시작일
-//  - 실적종료일 (100% 이고 비어 있을 때만): 계획종료일이 기준 주차 안이면 계획종료일, 기준 주차보다 앞이면 기준일
+//  - 실제 시작일 · 종료일(100%): 비어 있을 때만 기준일로 채우고 알림 — 실제와 다르면 고치도록
 //  - 이미 입력된 실적시작 · 종료일은 바꾸지 않음 (시작 > 종료로 뒤집히면 표에 색으로 표시)
 function applyPlanToActual(task) {
   const p = parseFloat(task.pProg) || 0;
   if (p > (parseFloat(task.aProg) || 0)) task.aProg = p;
   fillActualDates(task);
 }
-// 실적 입력 규칙: 실적이 0 보다 크면 실제 시작일, 100% 면 실제 종료일 (비어 있을 때만 기준 주차로 채움)
+// 실적 입력 규칙: 실적이 0 보다 크면 실제 시작일, 100% 면 실제 종료일 (비어 있을 때만 기준일로 채우고 알림)
 //  was = 고치기 전 행(실적 · 실제 날짜): 100% 에서 내려가면 실제 종료일을, 0% 가 되면 실제 시작일도 비움 (남겨 두면 끝난 · 시작한 Task 로 봄)
 //   함께 적어 넣은 날짜(고치기 전과 다른 날짜)는 그대로 둠
 function fillActualDates(task, was) {
   const rep = projectConfig.reportDate;
-  const wk = WBSEngine.getWeekRange(rep, projectConfig.weekStartDay);
   const a = parseFloat(task.aProg) || 0;
-  if (a > 0 && !task.aStart) task.aStart = task.pStart && task.pStart >= wk.start && task.pStart <= rep ? task.pStart : (task.pStart && task.pStart < wk.start ? wk.start : rep);
+  const fill = f => { if (!task[f]) { task[f] = rep; ActualFill.add(task, rep); } };
+  if (a > 0) fill("aStart");
   const before = was ? parseFloat(was.aProg) || 0 : 0, kept = f => (task[f] || "") === (was[f] || "");
   if (a === 0 && before > 0 && task.aStart && kept("aStart")) {
     showToast(I18N.tf("ℹ️ [{id}] 실적이 0% 가 되어 실제 시작일({d})을 비웠습니다.", { id: task.id, d: task.aStart }));
@@ -287,8 +286,21 @@ function fillActualDates(task, was) {
     showToast(I18N.tf("ℹ️ [{id}] 실적이 100% 아래로 내려가 실제 종료일({d})을 비웠습니다.", { id: task.id, d: task.aEnd }));
     task.aEnd = "";
   }
-  if (a >= 100 && !task.aEnd) task.aEnd = task.pEnd && task.pEnd >= wk.start && task.pEnd <= wk.end ? task.pEnd : rep;
+  if (a >= 100) fill("aEnd");
 }
+// 실제 날짜를 채운 Task 를 모아 알림 한 번으로 (여러 건을 한꺼번에 반영해도)
+var ActualFill = {
+  _ids: new Set(),
+  add(task, day) {
+    if (!this._ids.size) setTimeout(() => this._notice(day), 0);
+    this._ids.add(task._uid || task.id);
+  },
+  _notice(day) {
+    const n = this._ids.size;
+    this._ids.clear();
+    showToast(I18N.tf("ℹ️ Task {n}건의 빈 실제 시작 · 종료일을 기준일({d})로 채웠습니다. 실제와 다르면 고쳐 주세요.", { n, d: day }));
+  }
+};
 // 시작일이 종료일보다 늦은 (뒤집힌) 일정
 function isDateReversed(s, e) { return Boolean(s && e && s > e); }
 

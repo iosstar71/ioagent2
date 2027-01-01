@@ -143,7 +143,21 @@ function eq(name, got, want) {
   const ctx = load(), E = ctx.WBSEngine, rows = [{ id: "1", level: 1, system: "A" }, { id: "1.1", level: 2, system: "A" }, { id: "1.1.1", level: 3, system: "A", aProg: 100, aStart: "2027-01-01", aEnd: "2027-01-05", pStart: "2027-01-01", pEnd: "2027-01-05", weightScore: 1 },
     { id: "1.1.2", level: 3, system: "A", aProg: 0, pStart: "2027-01-01", pEnd: "2027-01-05", weightScore: 0 }];
   ctx.projectConfig.wbsWeightMode = "AUTO_SCORE"; E.markLeafNodes(rows); E.rollup(rows);
-  eq("rollup: a parent at 100% gets its finish date even when a Task left out (weight 0) is unfinished", [rows[1].aProg, rows[1].aEnd], [100, "2027-01-05"]);
+  eq("rollup: a parent gets its finish date only when every Task is finished, whatever the weights (a Task with weight 0 too)", [rows[1].aProg, rows[1].aEnd], [100, ""]);
+  Object.assign(rows[3], { aProg: 100, aStart: "2027-01-02", aEnd: "2027-01-08" }); E.rollup(rows);
+  eq("rollup: ... and the latest finish counts, weight 0 or not", rows[1].aEnd, "2027-01-08");
+  // 계획 일정이 없는 Task 는 없는 Task (진척 · 가중치 · 일자 · 건수), 일정이 하나도 없는 단계는 몫을 가진 채 0%, 가중치 0 이면 빠짐
+  const np = w3 => [{ id: "1", level: 1 }, { id: "1.1", level: 2, weight: 50 }, { id: "1.1.1", level: 3, pStart: "2027-01-01", pEnd: "2027-01-05", aProg: 100, aStart: "2027-01-01", aEnd: "2027-01-05" },
+    { id: "1.1.2", level: 3, pStart: "2027-01-01", pEnd: "", aProg: 40, aStart: "2026-12-01" }, { id: "1.2", level: 2, weight: w3 }, { id: "1.2.1", level: 3, aProg: 100 }].map(t => Object.assign({ system: "A" }, t));
+  const nrun = w3 => { const d = np(w3); E.markLeafNodes(d); E.calculatePlanProgress(d, "2027-02-01"); E.rollup(d); return d; }, n1 = nrun(50), n2 = nrun(0);
+  eq("no planned dates: the Task does not count (progress, dates, number of Tasks, days)", [n1[1].pProg, n1[1].aProg, n1[1].aStart, n1[1].aEnd, n1[3]._effDays, ctx.Metrics.taskStats(n1.filter(t => t.isLeaf), "2027-02-01").total, E.getTaskStatus(n1[3], "2027-02-01").code], [100, 100, "2027-01-01", "2027-01-05", 0, 1, "none"]);
+  eq("no planned dates in a phase: it keeps its share at 0%; with weight 0 it is left out", [[n1[0].pProg, n1[0].aProg], [n2[0].pProg, n2[0].aProg]], [[50, 50], [100, 100]]);
+  eq("noPlan: a Task without dates, and a phase without any schedule unless its weight is 0", [n1, n2].map(d => d.filter(t => E.noPlan(t)).map(t => t.id)), [["1.1.2", "1.2", "1.2.1"], ["1.1.2", "1.2.1"]]);
+  const l2 = [{ id: "1", level: 1 }, { id: "1.1", level: 2, weight: 60, pStart: "2027-01-01", pEnd: "2027-01-10", aProg: 50, aStart: "2027-01-01" }, { id: "1.2", level: 2, weight: 40, pStart: "2027-01-11", pEnd: "2027-01-20" }].map(t => Object.assign({ system: "A" }, t));
+  E.markLeafNodes(l2); E.calculatePlanProgress(l2, "2027-01-10"); E.rollup(l2);
+  eq("a WBS of subsystem and phases only works: progress by phase weight, dates", [l2[0].pProg, l2[0].aProg, l2[0].pStart, l2[0].pEnd], [60, 30, "2027-01-01", "2027-01-20"]);
+  eq("taskDoneDay: 100% without a finish date is blank, not the planned end", ctx.Metrics.taskDoneDay({ aProg: 100, pEnd: "2027-01-05" }), "");
+  eq("progressOf: the rate always comes from the plan and actual shown", E.progressOf("50.0%", "45.0%").rate, 90);
   eq("staffing: no plan up to the month = no rate, not 0%", [ctx.Metrics.staffSums([{ plan: { "2027-05": 1 }, actual: {} }], "2027-01").rate, ctx.Metrics.rateText(null)], [null, "-"]);
 }
 
@@ -246,13 +260,13 @@ function eq(name, got, want) {
   eq("achievement level: default 90 / 80", [90, 89.9, 80, 79.9].map(v => M.rateLevel(v, M.rateRule(null))), ["ok", "warn", "warn", "bad"]);
   eq("achievement level: project limits; reversed or empty limits fall back to the default", [M.rateRule({ rateRule: { ok: 95, warn: 85 } }), M.rateRule({ rateRule: { ok: 70, warn: 80 } }), M.rateRule({ rateRule: {} })],
     [{ ok: 95, warn: 85 }, { ok: 90, warn: 80 }, { ok: 90, warn: 80 }]);
-  const am = t => M.actualMissing(Object.assign({ isLeaf: true, pStart: "2027-03-01" }, t), "2027-03-08", "2027-03-10");
-  eq("actualMissing: started & open; aAt before week start or (no aAt) actual 0; not future / done",
-    [am({ aProg: 0 }), am({ aProg: 30 }), am({ aProg: 30, aAt: "2027-03-05 10:00" }), am({ aProg: 30, aAt: "2027-03-09 10:00" }), am({ pStart: "2027-03-11" }), am({ aProg: 100 })],
-    [true, false, true, false, false, false]);
+  const am = t => M.actualMissing(Object.assign({ isLeaf: true, pStart: "2027-03-01", pEnd: "2027-03-31" }, t), "2027-03-08", "2027-03-10");
+  eq("actualMissing: started & open; aAt before week start or (no aAt) actual 0; not future / done / without a schedule",
+    [am({ aProg: 0 }), am({ aProg: 30 }), am({ aProg: 30, aAt: "2027-03-05 10:00" }), am({ aProg: 30, aAt: "2027-03-09 10:00" }), am({ pStart: "2027-03-11" }), am({ aProg: 100 }), am({ pEnd: "" })],
+    [true, false, true, false, false, false, false]);
   eq("achv: actual / plan", M.achv(40, 30), 75);
   eq("achv: plan 0 -> none, shown as a dash and not judged late", [M.achv(0, 0), M.achv(0, 5), M.rateText(M.achv(0, 5)), M.rateLevel(M.achv(0, 5)), M.rateText(87.9), M.rateText(0)], [null, null, "-", "ok", "87.9%", "0.0%"]);
-  eq("achv of a saved report: as saved, a dash when its plan was 0 (older reports hold 100)", (E => [E.progressOf("0.0%", "0.0%", "100.0%").rate, E.progressOf("49.0%", "45.0%", "91.8%").rate, E.progressOf(50, 45).rate])(load().WBSEngine), [null, 91.8, 90]);
+  eq("achv of a saved report: always from its plan and actual, a dash when its plan was 0", (E => [E.progressOf("0.0%", "0.0%").rate, E.progressOf("49.0%", "45.0%").rate, E.progressOf(50, 45).rate])(load().WBSEngine), [null, 91.8, 90]);
   eq("achv: 1 decimal", M.achv(3, 1, 1), 33.3);
   eq("achv: strings", M.achv("50", "45"), 90);
   eq("pct: total 0 -> 0", M.pct(3, 0), 0);
@@ -339,12 +353,12 @@ function eq(name, got, want) {
   const { WBSEngine: E } = load({});
   const rows = (ws, sys = "A") => [{ system: sys, level: 1, name: "root", weight: 100 }].concat(ws.map((w, i) => ({ system: sys, level: 2, name: "p" + i, weight: w })));
   const kinds = (data, ph) => { const m = E.phaseWeightIssues(data, ph); return data.map(t => (m.get(t) || []).map(x => x.k + (x.n ? x.n : "") + (x.m ? "/" + x.m : "")).join(",")); };
-  eq("phaseWeightIssues: a 0 phase is left out", kinds(rows([1, 0, 1, 1])), ["", "", "zero", "", ""]);
-  eq("phaseWeightIssues: all 0 -> period ratio", kinds(rows([0, 0])), ["", "allZero", "allZero"]);
+  eq("phaseWeightIssues: a 0 phase is a phase the subsystem does not do — nothing to warn about", kinds(rows([1, 0, 1, 1])), ["", "", "", "", ""]);
+  eq("phaseWeightIssues: all 0 -> equal shares", kinds(rows([0, 0])), ["", "allZero", "allZero"]);
   eq("phaseWeightIssues: one phase far bigger than the others", kinds(rows([60, 1, 1, 1])), ["", "big60", "", "", ""]);
   eq("phaseWeightIssues: blank weight = 1, type weights are fine", [kinds(rows(["", "", ""])), kinds(rows([20, 40, 25, 15]))].map(x => x.join("")), ["", ""]);
   eq("phaseWeightIssues: phase count differs from the type", kinds(rows([1, 1]), () => [{}, {}, {}, {}])[0], "count2/4");
-  eq("phaseWeightIssues: each subsystem is its own group", kinds(rows([1, 1]).concat(rows([0, 1], "B")))[4], "zero");
+  eq("phaseWeightIssues: each subsystem is its own group", kinds(rows([1, 1]).concat(rows([0, 0], "B"))), ["", "", "", "", "allZero", "allZero"]);
   const ph = [{ name: "요구사항정의", weight: 20, keywords: ["요구사항", "정의"] }, { name: "과제요구사항 개발", weight: 40, keywords: ["개발"] }, { name: "이행/안정화", weight: 15, keywords: ["이행"] }];
   eq("phaseTypeWeights: same name first, then keyword; unknown = average of found",
     E.phaseTypeWeights([{ name: "과제요구사항 개발" }, { name: "요구사항정의" }, { name: "이행 준비" }, { name: "기타" }], ph), [40, 20, 15, 25]);
@@ -443,11 +457,11 @@ function eq(name, got, want) {
   eq("rollup: parent dates from children", [data[0].pStart, data[0].pEnd, data[0].aEnd], ["2027-01-01", "2027-02-28", ""]);
   // 상위 일자 = 날짜가 있는 하위만으로, 하나도 없으면 빈칸 (엑셀에 적혀 온 상위 날짜 · 예전 값을 남기지 않음)
   const dates = kids => { const d = [{ id: "S-1", system: "S", level: 1, name: "L1", pStart: "2020-01-01", pEnd: "2020-12-31", aStart: "2020-01-01", aEnd: "2020-12-31" }].concat(kids.map((k, i) => ({ id: `S-1.${i + 1}`, system: "S", level: 2, pStart: k[0], pEnd: k[1], aStart: k[2] || "" }))); E.rollup(d); return [d[0].pStart, d[0].pEnd, d[0].aStart, d[0].aEnd].join("|"); };
-  eq("rollup: only children that have a date count; none = blank parent", [dates([["", ""], ["2027-03-02", "2027-03-05", "2027-03-03"]]), dates([["", ""], ["", ""]]), dates([["2027-03-02", ""], ["", "2027-03-09"]])], ["2027-03-02|2027-03-05|2027-03-03|", "|||", "2027-03-02|2027-03-09||"]);
-  // 단계(L2) 가중치가 모두 0 (빈 칸을 0 으로 올린 자료) → 상위가 0% 로 굳지 않고 계획 기간(일수) 비율로 (31일 : 28일)
+  eq("rollup: only children that have a date count; none = blank parent", [dates([["", ""], ["2027-03-02", "2027-03-05", "2027-03-03"]]), dates([["", ""], ["", ""]]), dates([["2027-03-02", ""], ["", "2027-03-09"]])], ["2027-03-02|2027-03-05|2027-03-03|", "|||", "|||"]);
+  // 단계(L2) 가중치가 모두 0 (빈 칸을 0 으로 올린 자료) → 상위가 0% 로 굳지 않고 똑같이 나눔
   data[1].weight = 0; data[2].weight = 0;
   E.rollup(data);
-  eq("rollup: all phase weights 0 -> by planned days, not 0%", [data[0].pProg, data[0].aProg, data[1]._adjPct > 0], [76.3, 62, true]);
+  eq("rollup: all phase weights 0 -> equal shares, not 0%", [data[0].pProg, data[0].aProg, data[1]._adjPct > 0], [75, 60, true]);
   data[1].weight = 0; data[2].weight = 70;
   E.rollup(data);
   eq("rollup: one phase weight 0 still means excluded", [data[0].pProg, data[0].aProg], [50, 20]);
@@ -582,7 +596,7 @@ function eq(name, got, want) {
   eq("stabilization type: VOC inside stabilization, then performance · data consistency, then close", [D.SDLC_STAB.phases.map(p => [p.key, p.name, p.weight]), D.SDLC_STAB.phases.slice(0, 2).map(p => ctx.Metrics.stageGuess(p))],
     [[["p1", "안정화", 45], ["p4", "성능·데이터 정합성 개선", 35], ["p3", "운영 확정", 20]], ["안정화", "안정화"]]);
   const W = [{ level: 1, system: "A", isLeaf: false, weight: 1, pProg: 60, aProg: 40 }, { level: 1, system: "A", isLeaf: false, weight: 1, pProg: 20, aProg: 0 }, { level: 3, system: "B", isLeaf: true, weight: 1, pProg: 30, aProg: 10 }];
-  eq("sysProgress: every top row of the subsystem counts; without one the Tasks do", ["A", "B", "C"].map(s => { const v = E.sysProgress(s, W); return [v.plan, v.actual, v.raw.p, v.raw.a]; }), [[40, 20, 40, 20], [30, 10, 30, 10], [0, 0, 0, 0]]);
+  eq("sysProgress: every top row of the subsystem counts", ["A", "B", "C"].map(s => { const v = E.sysProgress(s, W); return [v.plan, v.actual, v.raw.p, v.raw.a]; }), [[40, 20, 40, 20], [0, 0, 0, 0], [0, 0, 0, 0]]);
 }
 
 // ---- 요구사항별 진척 · 단계별 묶음 (모든 유형) ----
@@ -591,7 +605,7 @@ function eq(name, got, want) {
     subsystemsMeta: [{ name: "O", type: "REQ" }, { name: "A", type: "SDLC", sdlcCode: "T3" }, { name: "B", type: "SDLC", sdlcCode: "T3" }],
     ReqPhaseManager: { typeName: () => "개선형", getPhases: () => [{ key: "r", name: "요건" }] } });
   E.weightMode = () => "MANUAL";
-  const t = (reqId, weight, pProg, aProg, pEnd, aStart) => ({ level: 4, isLeaf: true, reqId, weight, pProg, aProg, pEnd, aStart });
+  const t = (reqId, weight, pProg, aProg, pEnd, aStart) => ({ level: 4, isLeaf: true, reqId, weight, pProg, aProg, pStart: pEnd && (pEnd < "2027-03-01" ? "2027-01-01" : pProg ? "2027-02-15" : "2027-04-01"), pEnd, aStart });
   const reqs = [["R1", "완료"], ["R2", "진행"], ["R3", "진행"], ["R4", "진행전"], ["R5", "진행"], ["R6", "보류"], ["R7", "삭제"], ["R8", "진행"]].map(x => ({ id: x[0], status: x[1] }));
   const leaves = [t("R1", 1, 100, 100, "2027-01-31"), t("R2", 3, 100, 50, "2027-02-10"), t("R2", 1, 100, 100, "2027-02-01"), t("R3", 1, 50, 50, "2027-03-31"), t("R4", 1, 0, 0, "2027-04-30"),
     t("R7", 1, 0, 0, "2027-01-01"), t("", 1, 0, 0, "2027-01-01"), t("X9", 1, 0, 0, ""), t("R8", 1, 0, 0, "2027-04-30", "2027-02-20")];
@@ -608,8 +622,8 @@ function eq(name, got, want) {
   const rz = (rows, cfg) => { const { WBSEngine: Q } = load({ projectConfig: cfg || {} }); Q.markLeafNodes(rows); Q.calculatePlanProgress(rows, "2027-02-01"); Q.rollup(rows); return rows; };
   const zero = () => [z("1", 1), z("1.1", 2), z("1.1.1", 3), z("1.1.1.1", 4, 100, 0), z("1.1.1.2", 4, 100, 0), z("1.1.2", 3, 40, 1)];
   eq("score 0 for all siblings: the parent follows its children (100%), and stays out of the level above", rz(zero()).slice(0, 3).map(x => x.aProg), [40, 40, 100]);
-  eq("score 0 for all siblings: by planned days; a single 0 still means left out", [rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 0, 15)])[1].aProg, rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 1, 15)])[1].aProg], [25, 0]);
-  eq("score 0 for all siblings: average by Task (requirement · phase table) agrees with the WBS", load().WBSEngine.leafProgress(rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 0, 15)]).slice(2)).actual, 25);
+  eq("score 0 for all siblings: equal shares; a single 0 still means left out", [rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 0, 15)])[1].aProg, rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 1, 15)])[1].aProg], [50, 0]);
+  eq("score 0 for all siblings: average by Task (requirement · phase table) agrees with the WBS", load().WBSEngine.leafProgress(rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 0, 15)]).slice(2)).actual, 50);
   const { WBSEngine: P } = load({ subsystemsMeta: [{ name: "사업관리", type: "SDLC", sdlcCode: "SDLC_PMO" }, { name: "PMO", code: "PMO", sdlcCode: "X1" }, { name: "MES", code: "MES", sdlcCode: "SDLC_WATERFALL" }] });
   eq("isMgmtSystem: PMO type or PMO code — left out of progress by requirement", ["사업관리", "PMO", "MES"].map(s => P.isMgmtSystem(s)), [true, true, false]);
   const W0 = [{ level: 1, system: "PMO", weight: 0, pProg: 100, aProg: 100 }, { level: 1, system: "MES", weight: 20, pProg: 50, aProg: 40 }];
@@ -641,11 +655,11 @@ function eq(name, got, want) {
   const { Baseline: B } = load();
   const cfg = {};
   const data = [{ id: "1", level: 1, isLeaf: false, system: "A" }, { id: "1.1", level: 2, isLeaf: true, system: "A", pStart: "2026-03-02", pEnd: "2026-03-10" },
-    { id: "1.2", level: 2, isLeaf: true, system: "A", pStart: "2026-03-11", pEnd: "2026-03-20" }, { id: "1.3", level: 2, isLeaf: true, system: "A" }];
+    { id: "1.2", level: 2, isLeaf: true, system: "A", pStart: "2026-03-11", pEnd: "2026-03-20" }, { id: "1.3", level: 2, isLeaf: true, system: "A" }];   // 확정한 뒤 일정을 넣음
   eq("no baseline → summary.has false", B.summary(data, cfg).has, false);
   const no = B.confirm(data, cfg, "pm", "kick-off", "2026-03-01");
   eq("confirm: number 1, leaves with dates copied, parent rolled up", [no, data[1].bEnd, data[3].bHist, data[0].bStart, data[0].bEnd], [1, "2026-03-10", undefined, "2026-03-02", "2026-03-20"]);
-  data[2].pEnd = "2026-03-25";
+  data[2].pEnd = "2026-03-25"; Object.assign(data[3], { pStart: "2026-03-20", pEnd: "2026-03-25" });
   B.annotate(data, cfg);
   const s1 = B.summary(data, cfg);
   eq("summary: end +5 days (calendar), 1 shifted, 1 added after", [s1.endVar, s1.shifted, s1.added], [5, 1, 1]);

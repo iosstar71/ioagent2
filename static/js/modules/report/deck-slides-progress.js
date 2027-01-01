@@ -141,6 +141,7 @@ Object.assign(ExecDeck.SLIDES, {
 
       els.push(R(0.36, 0.86, 7.36, 3.74, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
       els.push(T(0.50, 0.94, 2.35, 0.24, [p("■ 공정 S-커브", TYPO.SUB, { bold: true, color: CLR.INK })]));
+      if (sc.estTo >= 0) els.push(T(2.95, 0.94, 2.25, 0.24, [p("점선 = 주별 기록 전의 추정 실적", TYPO.CAP, { color: CLR.SUB, align: "r" })], { anchor: "ctr" }));
       els.push(R(5.30, 1.05, 0.24, 0.03, "9CA3AF"));
       els.push(T(5.58, 0.94, 0.42, 0.24, [p("계획", TYPO.CAP, { color: CLR.SUB })], { anchor: "ctr" }));
       els.push(R(6.08, 1.04, 0.24, 0.045, CLR.INK));
@@ -188,8 +189,8 @@ Object.assign(ExecDeck.SLIDES, {
       }
       if (sc.plan.length > 1) els.push({ t: "poly", x: gx, y: gy, w: gw, h: gh, color: "9CA3AF", width: 1.8, pts: sc.plan.map((v, i) => [i / n, 1 - v / top]) });
       const actPts = sc.actual.map((v, i) => v === null ? null : [i / n, 1 - v / top]).filter(Boolean);
-      if (actPts.length > 1) els.push({ t: "poly", x: gx, y: gy, w: gw, h: gh, color: CLR.INK, width: 2.3, pts: actPts });
-      sc.known.forEach(i => els.push(R(gx + gw * i / n - 0.045, gy + gh - gh * sc.actual[i] / top - 0.045, 0.09, 0.09, CLR.INK, { shape: "ellipse", line: "FFFFFF" })));
+      els.push(...this.actualLines({ x: gx, y: gy, w: gw, h: gh, color: CLR.INK, width: 2.3 }, actPts, sc.estTo));
+      els.push(R(gx + gw * sc.last / n - 0.045, gy + gh - gh * sc.actNow / top - 0.045, 0.09, 0.09, CLR.INK, { shape: "ellipse", line: "FFFFFF" }));
 
       const sx = 7.86, sw = W - sx - 0.36;
       els.push(R(sx, 0.86, sw, 3.74, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
@@ -227,7 +228,7 @@ Object.assign(ExecDeck.SLIDES, {
         const pPts = own.plan.map((v, i) => [i / n, 1 - Math.min(100, v) / top]);
         const aPts = own.actual.map((v, i) => v === null ? null : [i / n, 1 - Math.min(100, v) / top]).filter(Boolean);
         if (pPts.length > 1) dst.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: "9CA3AF", width: 1.3, pts: pPts });
-        if (aPts.length > 1) dst.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: rateLevel(sr) !== "ok" ? CLR.WARN : CLR.INK, width: 1.9, pts: aPts });
+        dst.push(...this.actualLines({ x: cgx, y: cgy, w: cgw, h: cgh, color: rateLevel(sr) !== "ok" ? CLR.WARN : CLR.INK, width: 1.9 }, aPts, own.estTo));
         if (sc.repIndex >= 0) dst.push(R(cgx + cgw * sc.repIndex / n, cgy, 0.015, cgh, CLR.REF));
         // 기준일의 값: 기준일 선 오른쪽의 빈 곳(그 폭에서 곡선 아래 · 위 가운데 넓은 쪽), 오른쪽이 좁으면 왼쪽
         const bx = cgx + cgw * Math.max(0, sc.repIndex) / n, vw = 1.04, vh = 0.50, vx = bx + 0.06 + vw <= cgx + cgw ? bx + 0.06 : bx - 0.06 - vw;
@@ -393,7 +394,7 @@ Object.assign(ExecDeck.SLIDES, {
       };
       const sdlcRows = g => {
         const parse = s2 => { const mm = String(s2).match(/([\d.]+)%\s*\/\s*([\d.]+)%\s*\((?:([\d.]+)%|-)\)/); if (mm && +mm[1] <= 0 && +mm[2] <= 0) return { text: "-", color: CLR.SUB };   // 계획 전 (화면과 같게)
-          const rt = mm ? WBSEngine.progressOf(mm[1], mm[2], mm[3]).rate : null;
+          const rt = mm ? WBSEngine.progressOf(mm[1], mm[2]).rate : null;
           return mm ? { text: `${Metrics.f1(mm[1])}%/${Metrics.f1(mm[2])}% (${Metrics.rateText(rt)})`, color: rateColor(rt) } : { text: String(s2) }; };
         return g.rows.map(r => [r[0], { text: r[1], bold: true }].concat(r.slice(2).map(parse)));
       };

@@ -526,9 +526,10 @@ body.report-edit .rv-bar { background: var(--warn-bg); }
 .g-pkg-menu .g-menu-item { display: block; text-align: left; }
 .g-pkg-hint { display: block; font-size: var(--fs-2xs); color: var(--muted); font-weight: normal; margin-top: 1px; }
 /* WBS 오류 (가중치 · 휴일 · 날짜 역전 · 기간 이탈) — 모두 같은 색 */
-.date-out-of-range, .holiday-date-highlight, input.date-out-of-range, input.holiday-date-highlight, input.weight-warn, input.date-reversed {
+.date-out-of-range, .holiday-date-highlight, input.date-out-of-range, input.holiday-date-highlight, input.weight-warn, input.date-reversed, input.date-missing {
   background: var(--rose-50); border: 1.5px solid var(--rose-600); color: var(--rose-700); font-weight: bold;
 }
+.weight-none { display: block; color: var(--bad); font-size: var(--fs-xs); }
 .wbs-err-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px; border-radius: 999px; background: var(--rose-50); color: var(--rose-700); border: 1px solid var(--rose-600); font-size: var(--fs-xs); font-weight: bold; white-space: nowrap; align-self: center; }
 /* 화면 제목 옆 한 줄 설명 — 배너는 한 줄(48) : 설명은 남는 폭만큼, 넘치면 … (전체 글은 title) */
 .page-head-main { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 14px; flex: 1 1 0; }
@@ -1392,7 +1393,7 @@ table:is(#wbsTable, .vl-on) .lz-ed-number { text-align: right; }
 table:is(#wbsTable, .vl-on) .lz-ed-date[data-dow="토"] { color: var(--c1); }
 table:is(#wbsTable, .vl-on) .lz-ed-date[data-dow="일"] { color: var(--bad); }
 table:is(#wbsTable, .vl-on) .lz-ed.wbs-owner { width: 92px; }
-table:is(#wbsTable, .vl-on) .lz-ed.date-out-of-range, table:is(#wbsTable, .vl-on) .lz-ed.date-reversed, table:is(#wbsTable, .vl-on) .lz-ed.weight-warn { border-color: var(--bad); background: var(--bad-bg); }
+table:is(#wbsTable, .vl-on) .lz-ed.date-out-of-range, table:is(#wbsTable, .vl-on) .lz-ed.date-reversed, table:is(#wbsTable, .vl-on) .lz-ed.date-missing, table:is(#wbsTable, .vl-on) .lz-ed.weight-warn { border-color: var(--bad); background: var(--bad-bg); }
 table:is(#wbsTable, .vl-on) .lz-ed.holiday-date-highlight { background: var(--warn-bg); }
 /* 보이는 줄만 그리는 상자(WBS 표 · Gantt): 글자 칸 ↔ 입력칸이 바뀌며 줄 높이가 조금 달라져도 브라우저가 스크롤을 옮기지 않게
    (옮기면 줄을 다시 그리며 열어 둔 입력칸이 닫힘) */

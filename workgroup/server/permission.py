@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 from .common import AuthError, to_float, to_int
@@ -510,13 +511,52 @@ def scope_view(key: str, rows: Any, revs: dict | None, user: dict, cfg: dict, de
     return kept, out_revs
 
 
-REPORT_METRICS = ("totalPlan", "totalActual", "achieveRate", "subsystemRows", "sysRaw")
-REPORT_PARTS = ("sdlc", "reqProg", "delayed", "baseline")
+REPORT_METRICS = ("totalPlan", "totalActual", "achieveRate")
 REPORT_TASK = ("pProg", "aProg", "aStart", "aEnd", "status")
 
 
 def _put(target: dict, source: Any, keys: tuple) -> dict:
     return {**target, **{k: source[k] for k in keys if isinstance(source, dict) and k in source}}
+
+
+def _dicts(rows: Any) -> list:
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
+def _row_sys(row: Any) -> Any:
+    """표 한 줄(목록 · dict)의 서브시스템"""
+    if isinstance(row, dict):
+        return row.get("sys")
+    return row[1] if isinstance(row, list) and len(row) > 1 else None
+
+
+def _own_rows(stored: Any, incoming: Any, own: Callable[[Any], bool]) -> list:
+    """서브시스템마다 한 줄인 표: 담당 서브시스템의 줄만 들어온 값으로"""
+    fresh = {_row_sys(r): r for r in incoming or [] if own(_row_sys(r))} if isinstance(incoming, list) else {}
+    return [fresh.get(_row_sys(r), r) for r in stored or []]
+
+
+def _own_numbers(snap: dict, incoming: dict, own: Callable[[Any], bool]) -> dict:
+    """주간보고 숫자 가운데 서브시스템별인 것 (화면 ServerRules._ownNumbers 와 같음) — 다른 서브시스템의 줄은 저장된 것 그대로"""
+    now, new = snap.get("metrics") or {}, incoming.get("metrics") or {}
+    raw = {k: v for k, v in (new.get("sysRaw") or {}).items() if own(k)}
+    groups = {g.get("name"): g for g in _dicts(incoming.get("sdlc"))}
+    return {
+        **snap,
+        "metrics": {
+            **now,
+            "subsystemRows": _own_rows(now.get("subsystemRows"), new.get("subsystemRows"), own),
+            "sysRaw": {**(now.get("sysRaw") or {}), **raw},
+        },
+        "sdlc": [
+            {**g, "rows": _own_rows(g.get("rows"), groups[g.get("name")].get("rows"), own)}
+            if g.get("name") in groups else g
+            for g in _dicts(snap.get("sdlc"))
+        ],
+        "reqProg": _own_rows(snap.get("reqProg"), incoming.get("reqProg"), own),
+        "delayed": [r for r in _dicts(snap.get("delayed")) if not own(r.get("system"))]
+        + [r for r in _dicts(incoming.get("delayed")) if own(r.get("system"))],
+    }
 
 
 def _report_task(stored: dict, incoming: dict | None) -> dict:
@@ -551,17 +591,22 @@ def report_numbers(user: dict, incoming: Any, stored: Any) -> dict | None:
     """작성 완료한 주간보고의 숫자만 고치기 → 저장본에 숫자 칸만 얹은 보고서, 해당 없으면 None (화면 ServerRules.reportNumbers)"""
     if not _numbers_note(user, incoming, stored):
         return None
-    snap = _put(stored["snapshot"], incoming["snapshot"], REPORT_PARTS)
-    snap["metrics"] = _put(stored["snapshot"].get("metrics") or {}, incoming["snapshot"].get("metrics"), REPORT_METRICS)
-    fresh = {t.get("id"): t for t in incoming.get("currentWeekTasks") or [] if isinstance(t, dict)}
+    def own(system: Any) -> bool:
+        return owns(user.get("subsystem"), system)
+
+    source, note = incoming["snapshot"], incoming["updateNote"]
+    snap = _own_numbers(_put(stored["snapshot"], source, ("baseline",)), source, own)
+    snap["metrics"] = _put(snap["metrics"], source.get("metrics"), REPORT_METRICS)
+    fresh = {t.get("id"): t for t in _dicts(incoming.get("currentWeekTasks")) if own(t.get("system"))}
+    stamps = incoming.get("numAt") if isinstance(incoming.get("numAt"), dict) else {}
     return {
         **stored,
         "snapshot": snap,
         "currentWeekTasks": [_report_task(t, fresh.get(t.get("id"))) for t in stored.get("currentWeekTasks") or []],
         "revision": to_int(stored.get("revision")) + 1,
-        "updatedAt": incoming.get("updatedAt") or "",
         "updatedBy": user.get("empNo") or "",
-        "updateNote": incoming["updateNote"],
+        "updateNote": note,
+        "numAt": {**(stored.get("numAt") or {}), **{s: str(stamps.get(s) or "") for s in note["sys"]}},
     }
 
 

@@ -1050,7 +1050,7 @@ module.exports = async () => {
           if (Math.abs(own.plan[i] - ui.v.planCurve[j]) > 1 || (own.actual[i] === null) !== (ui.v.actualCurve[j] === null) || Math.abs(own.actual[i] - ui.v.actualCurve[j]) > 1) bad.push([r[1], w, own.plan[i], ui.v.planCurve[j], own.actual[i], ui.v.actualCurve[j]]);
         });
         // 달성률은 반올림 전 값으로 — 초반 주에 계획 1.4 · 실적 1.6 을 1 · 2 로 만들어 나누면 150% 로 뜀
-        const lv = WBSEngine.leafShares(WBSEngine.rootShares(wbsData.filter(t => t.system === r[1] && t.level === 1))), P = WBSEngine.planSums(lv, ui.ends), A = WBSEngine.actualSums(lv, ui.ends, at);
+        const lv = WBSEngine.leafShares(WBSEngine.rootShares(wbsData.filter(t => t.system === r[1] && t.level === 1))), P = WBSEngine.planSums(lv, ui.ends), A = WBSEngine.actualSums(lv, ui.ends, at).sums;
         ui.v.achieveRates.forEach((v, j) => { const want = Metrics.achv(P[j], A[j]); if (v !== null && ui.ends[j] < at && Math.abs(v - want) > 3) bad.push([r[1], j, "rate", v, want]); });
         // 마지막 Task 가 끝나기 전에 계획이 100% 가 되지 않음 (전체 곡선을 비율로 늘리면 앞 단계에서 이미 100% 를 찍음)
         const lastEnd = wbsData.filter(t => t.system === r[1] && t.isLeaf).map(t => t.pEnd || "").sort().pop(), full = own.plan.findIndex(v => v >= 100), fe = (ends.find(x => x.weekNum === sc.weeks[full]) || {}).endDate;
@@ -1166,6 +1166,33 @@ module.exports = async () => {
     const run = (row, was) => { const t = Object.assign({ id: "9", isLeaf: true, aStart: "", aEnd: "" }, row); fillActualDates(t, was); return [t.aStart, t.aEnd]; }, was = { aProg: 100, aStart: "2027-01-04", aEnd: "2027-01-08" };
     const r = [run({ aProg: 0, aStart: was.aStart, aEnd: was.aEnd }, was), run({ aProg: 0, aStart: "2027-01-05" }, was), run({ aProg: 50, aStart: was.aStart, aEnd: was.aEnd }, was)];
     if (JSON.stringify(r) !== JSON.stringify([["", ""], ["2027-01-05", ""], ["2027-01-04", ""]])) return r;
+  });
+  await T("blank actual dates are filled with the 기준일 and told once; typed dates stay", async () => {
+    const seen = [], toast = window.showToast, D = projectConfig.reportDate; window.showToast = m => { seen.push(String(m)); };
+    const a = { id: "8", isLeaf: true, aProg: 100, pStart: DayUtil.addDays(D, -30), pEnd: DayUtil.addDays(D, 5) }, b = { id: "9", isLeaf: true, aProg: 50, aStart: "2027-01-02" };
+    try { fillActualDates(a); fillActualDates(b); await wait(30); } finally { window.showToast = toast; }
+    const r = [a.aStart === D, a.aEnd === D, b.aStart, seen.filter(m => m.includes("기준일")).length]; if (JSON.stringify(r) !== JSON.stringify([true, true, "2027-01-02", 1])) return r;
+  });
+  await T("a Task without planned dates is left out everywhere and marked in the WBS; a phase without a schedule too, until its weight is 0 (typed in the WBS, kept when weights are matched)", async () => {
+    const rows = cp(wbsData), N = () => WBSEngine.tasksOf(wbsData).length, chip = id => { const e = document.getElementById(id); return e.hidden ? "" : e.textContent; }, out2 = [];
+    try {
+      GShell.go("tab-wbs"); await wait(200);
+      const sys = subsystemsMeta.map(s => s.name).find(n => wbsData.filter(t => t.system === n && t.level === 2).length > 2 && WBSEngine.phasesOfSystem(n).length), n0 = N(), P = wbsData.filter(t => t.system === sys && t.level === 2)[1], kids = wbsData.filter(t => t.isLeaf && String(t.id).startsWith(P.id + "."));
+      kids[0].pEnd = ""; rebuildAll(); renderWbsTable(); out2.push([n0 - N(), chip("wbsNoPlanErrChip").includes("1"), WBSEngine.getTaskStatus(kids[0], projectConfig.reportDate).code]);
+      kids.forEach(t => { t.pStart = t.pEnd = ""; }); rebuildAll(); out2.push([P.pStart, P.pProg, P.aProg, WBSEngine.noPlan(P)]);
+      const i = wbsData.indexOf(P); WbsWeight.setPhase(i, "0"); out2.push([P.weight, WBSEngine.noPlan(P), P._adjPct]);
+      WbsWeight.linkPhases([sys]); out2.push([P.weight, [...WbsWeight.phaseIssues(wbsData).keys()].includes(P)]);
+      WbsWeight.setPhase(i, "5"); out2.push(P.weight > 0);
+      const l1 = wbsData.filter(t => t.system === sys && t.level === 1)[0], D = projectConfig.reportDate;
+      wbsData = wbsData.filter(t => t.system !== sys || t.level <= 2); wbsData.filter(t => t.system === sys && t.level === 2).forEach((t, k) => { Object.assign(t, { pStart: DayUtil.addDays(D, k ? 1 : -9), pEnd: DayUtil.addDays(D, k ? 10 : 0), aProg: k ? 0 : 100, aStart: k ? "" : D, aEnd: k ? "" : D }); });
+      rebuildAll(); const v = WBSEngine.sysProgress(sys), c = WBSEngine.curve([D, DayUtil.addDays(D, 10)], D, sys); out2.push([v.plan > 0 && v.rate === 100, Math.abs(c[0].plan - v.raw.p) < 0.011, c[1].plan, l1.pEnd === DayUtil.addDays(D, 10)]);
+    } finally { wbsData = rows; rebuildAll(); }
+    if (JSON.stringify(out2) !== JSON.stringify([[1, true, "none"], ["", 0, 0, true], [0, false, 0], [0, false], true, [true, true, 100, true]])) return out2;
+  });
+  await T("the PPT S-curve is the screen's S-curve — saved reports do not bend it", () => {
+    const wk = WeeklyReportManager.findWeekForDate(projectConfig.reportDate), keepR = weeklyReportsData, c = ExecDeck.collect(wk.weekNum), a = ExecDeck.scurve(c), ends = ExecDeck._weekEnds(a.weeks);
+    const scr = WBSEngine.curve(ends, c.data.reportDate), bad = a.actual.findIndex((v, i) => i < a.last && Math.abs(v - scr[i].actual) > 0.011);
+    try { weeklyReportsData = [{ id: "x", status: "DONE", scope: "ALL", weekNo: wk.weekNum - 2, endDate: ends[a.last - 2], snapshot: { metrics: { totalActual: 99 } } }]; const b = ExecDeck.scurve(c); if (bad >= 0 || JSON.stringify(a.actual) !== JSON.stringify(b.actual)) return { bad, a: a.actual, b: b.actual }; } finally { weeklyReportsData = keepR; }
   });
   await T("a reversed actual finish is saved but told on [Save]", async () => {
     const t = leaf(), seen = [], toast = window.showToast; Object.assign(t, { aStart: "2027-01-10", aEnd: "2027-01-05", aProg: 100 }); Partition.touch(); window.showToast = m => { seen.push(String(m)); };

@@ -179,7 +179,7 @@ var Baseline = {
   summary(data, cfg, systems) {
     const b = this.current(cfg);
     if (!b) return { has: false };
-    const leaves = (data || []).filter(t => t && t.isLeaf && (!systems || systems.indexOf(t.system) !== -1));
+    const leaves = WBSEngine.tasksOf(data).filter(t => (!systems || systems.indexOf(t.system) !== -1));
     const based = leaves.filter(t => t.bEnd);
     const ends = based.map(t => t.pEnd).filter(Boolean).sort(), bends = (data || []).filter(t => t && t.bEnd && (!systems || systems.indexOf(t.system) !== -1)).map(t => t.bEnd).sort();   // 상위가 된 Task 의 기준선도
     const endVar = ends.length && bends.length ? this.diffDays(ends[ends.length - 1], bends[bends.length - 1], cfg) : 0;

@@ -56,6 +56,7 @@
   | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 모든 화면 파일을 검사. 자료 칸을 바꾸면 `types.js` 도 고치고 `python tools/check_types.py` 오류 0 (개발 때만, 배포본에 안 들어감) |
   | 화면 설정(app.ini) | `conf/app.ini` → `python tools/app_config.py` 가 `static/js/config/app-config.js` 생성 |
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
+  | 일정이 없는 Task(없는 Task 로 봄) · 일정이 없는 단계 · 하지 않는 단계(가중치 0) | `WBSEngine.planned` · `tasksOf`(건수 · 목록은 모두 이것으로) · `counted` · `noPlan` (`progress.js`), 단계 0 유지 `phaseTypeWeights` (`phase-map.js`) · 입력 `WbsWeight.setPhase` |
   | **진척률 표준 계산 (한 곳)** · 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `common/calc/progress.js` (Task `taskProgress` · 서브시스템 `sysProgress` · 전체 `weightedProgress` · 묶음 `leafProgress` · 서브시스템 여럿 `mixProgress` · 날짜마다 `curve`, 몫 `WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
   | 달성률 · 비율 · 건수 기준 · **상태 판정** | `common/calc/metrics.js` (`Metrics` — 달성률 글자는 `rateText`(계획 0 = 「-」), 달성률의 정상 · 주의 · 지연은 `rateLevel(값, rateRule)` 만, 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
 | [Workgroup] 보관(사용 중지) 프로젝트 보기 전용 | 서버 `permission.require_active` (프로젝트를 바꾸는 API 는 모두 부름 — 시험 `test_64` 가 전수 확인), 화면 `ProjectContext.readOnly` |

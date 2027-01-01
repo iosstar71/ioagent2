@@ -202,7 +202,7 @@ var SimpleEnhancements = {
       };
     },
     wbs() {
-      const d = WeeklyExport.data({}).delayed, leaves = wbsData.filter(t => t.isLeaf).length;
+      const d = WeeklyExport.data({}).delayed, leaves = WBSEngine.tasksOf(wbsData).length;
       return {
         title: "WBS 일정 및 지연 Task 현황", sum: `전체 Task ${leaves}건  ·  지연 Task ${d.length}건`, empty: "지연 중인 Task 가 없습니다.",
         cols: [["서브시스템", 1.2], ["WBS ID", 1.1], ["Task 명", 4.6, "l"], ["담당자", 1.3], ["계획 종료", 1.2], ["계획 / 실적", 1.3]],

@@ -52,7 +52,7 @@ var MailReport = {
       const row = (d.metrics.subsystemRows || []).find(r => r[1] === sys) || [];   // 서브시스템별 진척 (PPT · 보기와 같은 값)
       const meta = subs.find(s => (s.name || s.code) === sys) || {};
       const lv1 = wbs.find(t => t.system === sys && t.level === 1);
-      const leaves = wbs.filter(t => t.system === sys && t.isLeaf);
+      const leaves = WBSEngine.tasksOf(wbs).filter(t => t.system === sys);
       const { plan: pProg, actual: aProg, rate } = WBSEngine.rowProgress(row);
       const delayed = (data.delayed || []).filter(t => t.system === sys);
       const rep = sysReps[sys] || null;

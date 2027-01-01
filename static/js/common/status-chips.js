@@ -21,7 +21,7 @@ var WbsStatusChips = {
     if (!box) return;
     const val = id => { const el = document.getElementById(id); return el ? el.value : "ALL"; };
     const dF = val("wbsDomainFilter"), sF = val("wbsSubsystemFilter"), cur = val("wbsStatusFilter") || "ALL";
-    const leaves = wbsData.filter(t => t.isLeaf && Scope.match(t.system, dF, sF));
+    const leaves = WBSEngine.tasksOf(wbsData).filter(t => Scope.match(t.system, dF, sF));
     const cnt = { ALL: leaves.length };
     leaves.forEach(t => { const l = DayUtil.status(t).label; cnt[l] = (cnt[l] || 0) + 1; });
     const pw = WBSEngine.predWarnings(wbsData, DayUtil.rep());

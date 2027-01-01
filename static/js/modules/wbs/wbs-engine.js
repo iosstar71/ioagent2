@@ -278,7 +278,7 @@ const WBSEngine = {
   },
 
   // 단계(L1 · L2) 가중치 점검 — 자동 모드에서도 서브시스템 · 단계 몫은 L1 · L2 행의 가중치 칸(형제끼리 비율)으로 정해짐
-  //  돌려줌: Map(행 → [{ k, n, m }]) — zero: 0 이라 빠짐(다른 단계가 몫을 가져감) · allZero: 모두 0(기간 비율)
+  //  돌려줌: Map(행 → [{ k, n, m }]) — zero: L1 이 0 이라 빠짐(단계 L2 의 0 은 「하지 않는 단계」라 정상) · allZero: 모두 0(똑같이 나눔)
   //  · big: 다른 단계 가운데값의 n 배 넘음 · count: 단계 n 개인데 유형 단계는 m 개 (L1 행에)
   //  phasesOf(서브시스템) 를 주면 단계 수도 봄
   phaseWeightIssues(data, phasesOf) {
@@ -305,7 +305,7 @@ const WBSEngine = {
       const ws = g.rows.map(num), pos = ws.filter(w => w > 0);
       if (g.rows.length >= 2) {
         if (!pos.length) g.rows.forEach(t => add(t, { k: "allZero" }));
-        else g.rows.forEach((t, i) => { if (ws[i] === 0) add(t, { k: "zero" }); });
+        else g.rows.forEach((t, i) => { if (ws[i] === 0 && !g.parent) add(t, { k: "zero" }); });
         if (pos.length >= 3) {
           const sorted = pos.slice().sort((a, b) => a - b), med = sorted[Math.floor((sorted.length - 1) / 2)];
           g.rows.forEach((t, i) => { if (med > 0 && ws[i] > med * 3 && !fromType.has(t)) add(t, { k: "big", n: Math.round(ws[i] / med) }); });
@@ -322,7 +322,7 @@ const WBSEngine = {
 
   // Task 가중치(점수) 점검 — 엑셀에서 다른 뜻의 「가중치」를 복사해 온 경우 (자동 모드, 번호 · 계산이 끝난 자료로)
   //  점수는 소요일수에 곱하는 값(보통 1)이라, 비율(%)이나 일수를 넣으면 진척률이 틀어짐
-  //  돌려줌: Map(행 → [{ k, n }]) — share: 상위 하나 아래의 합이 100 (비율로 보임) · days: 소요일수와 같은 값 (두 번 곱해짐) · bigScore: 그 서브시스템 가운데값의 n 배
+  //  돌려줌: Map(행 → [{ k, n }]) — allZero: 형제가 모두 0 (똑같이 나눔) · share: 상위 하나 아래의 합이 100 (비율로 보임) · days: 소요일수와 같은 값 (두 번 곱해짐) · bigScore: 그 서브시스템 가운데값의 n 배
   scoreIssues(data) {
     const out = new Map(), rows = (data || []).filter(Boolean), leaf = t => t.isLeaf && (parseInt(t.level, 10) || 1) > 2;
     if (this.weightMode() === "MANUAL") return out;
@@ -330,6 +330,8 @@ const WBSEngine = {
     const desc = this.descendants(rows);
     rows.forEach(p => {
       const kids = (desc.get(String(p.id)) || []).filter(leaf), ws = kids.map(t => this.scoreOf(t));
+      const own = kids.filter(t => t.level === p.level + 1);
+      if (own.length && own.every(t => this.scoreOf(t) === 0)) own.forEach(t => add(t, { k: "allZero" }));
       if (kids.length < 2 || Math.max(...ws) < 5 || ws.filter(w => w === 1).length * 2 >= ws.length) return;
       if (Math.abs(ws.reduce((a, b) => a + b, 0) - 100) <= 0.5) kids.forEach(t => add(t, { k: "share" }));
     });

@@ -5,6 +5,18 @@ Java 서버처럼 이 서버를 옮겨 만드는 쪽이 **바뀐 것만 골라 �
 
 적을 것: API 경로 · 요청과 답의 칸 · DB 표 · **권한과 저장 규칙 · 오류 코드 · app.ini 설정 뜻**. 구조만 바꾸었으면 「동작 바뀜 없음」이라고 적습니다.
 
+## 0.11.1 (0.11.0 과 견줌)
+
+API 경로 · DB 표는 그대로입니다. 주간보고 숫자 업데이트와 주별 실적의 「이번 주」가 바뀌었습니다.
+
+| 무엇 | 0.11.0 | 0.11.1 | 어디 |
+|---|---|---|---|
+| PL 이 쓸 수 없는 작성 완료 주간보고의 숫자 업데이트 | 들어온 숫자를 모두 저장본에 얹음 (다른 서브시스템의 줄도) | 서브시스템마다 한 줄인 숫자(`metrics.subsystemRows` · `metrics.sysRaw` · `sdlc[].rows` · `reqProg` · `delayed` · `currentWeekTasks`)는 담당 서브시스템의 줄만. 전체 숫자(`totalPlan` · `totalActual` · `achieveRate` · `baseline`)는 전처럼 받음 | `permission.report_numbers` · `_own_numbers` |
+| 숫자를 업데이트한 시각 | `updatedAt` 을 바꿈 | `updatedAt`(작성 완료 시각)은 그대로 두고 `numAt: {서브시스템: 시각}` 에 적음. `updateNote.sys` 의 서브시스템만 받음 | 〃 |
+| 주별 실적의 「이번 주」와 `_upd` 시각 | app.ini `timezone` | `projectConfig.timezone` 이 있으면 그 시간대, 없으면 app.ini | `store.SaveJob.write_actuals` · `common.now_dt(zone)` |
+
+공통 시험 사례 `reportNumbers` 를 이 규칙으로 고쳤습니다.
+
 ## 0.11.0 (0.10.3 과 견줌)
 
 API 경로 · DB 표의 모양은 그대로입니다. 자료 묶음 하나(`actualsData`)와 저장할 때의 규칙 두 가지가 늘었습니다.

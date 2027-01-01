@@ -42,7 +42,7 @@ var CheckList = {
   _collect(systems) {
     const rep = DayUtil.rep();
     const soon = DayUtil.addDays(rep, this.DUE_DAYS);
-    const leaves = (wbsData || []).filter(t => t.isLeaf && this._inScope(systems, t.system));
+    const leaves = WBSEngine.tasksOf(wbsData).filter(t => this._inScope(systems, t.system));
     const delayed = leaves.filter(t => DayUtil.status(t).code === "delayed")
       .map(t => ({ t, gap: WBSEngine.taskProgress(t).gap }))
       .sort((a, b) => a.gap - b.gap);

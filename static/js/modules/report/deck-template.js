@@ -71,7 +71,7 @@ var DeckTemplate = {
     const { open: actOpen, late: actDel } = Metrics.actionStats(SimpleEnhancements.collectAllActions(), refDate);
 
     const wbsAll = (Array.isArray(wbsData) ? wbsData : []);
-    const leaves = wbsAll.filter(t => t && t.isLeaf !== false);
+    const leaves = WBSEngine.tasksOf(wbsAll);
     const delayed = data.delayed || [];
     const sysList = (getAllSubsystemNames());
 

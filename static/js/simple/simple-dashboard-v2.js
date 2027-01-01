@@ -204,7 +204,7 @@ var SimpleDashboardV2 = {
     const esc = this._esc.bind(this);
 
     const tasks = (Array.isArray(wbsData) ? wbsData : []).filter(t => t && inScope(t.system));
-    const leaves = tasks.filter(t => t.isLeaf !== false);
+    const leaves = WBSEngine.tasksOf(tasks);
     const roots = tasks.filter(t => t.level === 1);
     const wp = WBSEngine.weightedProgress(roots);
     const achv = wp.rate, gap = wp.gap;
@@ -329,7 +329,7 @@ var SimpleDashboardV2 = {
     // 지연에서 보류는 뺌 — 요구사항 · VOC · 결함 모두 (목록의 「지연」 단추 · 단계별 진척 · 보고서와 같음, Metrics.vocLate)
     const reqDelayed = reqs.filter(r => {
       if (Metrics.isDone(r) || Metrics.isHold(r)) return false;
-      const linked = wbsAll.filter(t => t && t.isLeaf !== false && t.reqId === r.id);
+      const linked = WBSEngine.tasksOf(wbsAll).filter(t => t.reqId === r.id);
       return linked.some(t => Metrics.reqLateTask(t, refDate));
     });
 
@@ -348,7 +348,7 @@ var SimpleDashboardV2 = {
 
     const delayItems = [];
     reqDelayed.forEach(r => {
-      const linked = wbsAll.filter(t => t && t.isLeaf !== false && t.reqId === r.id && Metrics.reqLateTask(t, refDate));
+      const linked = WBSEngine.tasksOf(wbsAll).filter(t => t.reqId === r.id && Metrics.reqLateTask(t, refDate));
       const earliest = linked.map(t => t.pEnd).filter(Boolean).sort()[0] || "";
       const diff = earliest ? this._diffDays(earliest, refDate) : null;
       delayItems.push({

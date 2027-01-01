@@ -103,7 +103,7 @@ const PhaseMatrix = {
   // 단계별 진척표의 서브시스템 한 줄 — 소계 줄이 합칠 값은 totalStats 에 모음 (WBSEngine.mixProgress)
   _phaseRowHtml(sys, phases, totalStats) {
     const domain = WBSEngine.getSubsystemDomain(sys);
-    const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
+    const sysTasks = WBSEngine.tasksOf(wbsData).filter(d => d.system === sys);
 
     let phTds = "";
     phases.forEach(ph => {

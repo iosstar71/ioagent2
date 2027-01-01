@@ -47,7 +47,7 @@ var WeekView = {
       const from = begun[String(t.system || "")];
       if (t._ov || !from || from > w) return;
       const live = { a: t.aProg, s: t.aStart || "", e: t.aEnd || "" }, a = WeekActual.at(index, chain, w);
-      t._ov = { w, live, a, s: live.s && live.s <= w ? live.s : "", e: a >= 100 ? live.e : "" };
+      t._ov = { w, live, a, s: live.s && live.s <= w ? live.s : "", e: a >= 100 && live.e <= w ? live.e : "" };
       t.aProg = a; t.aStart = t._ov.s; t.aEnd = t._ov.e;
     });
   },
@@ -84,7 +84,7 @@ var WeekView = {
       row.done = true;
       if (!later) o.live.a = a;
     }
-    if (s !== o.s) o.live.s = s;
+    if (s !== o.s && (s || !later)) o.live.s = s;
     if (e !== o.e && (e || !later)) o.live.e = e;
     Object.assign(o, { a, s, e });
   },
@@ -115,12 +115,12 @@ var WeekView = {
     return out;
   },
   // 그날(보고서 주차의 마지막 날)의 실적으로 계산해 그 자리에서 되돌림 — 지난 주 보고서를 나중에 쓰거나 고칠 때.
-  //  기록이 없는 주 · 이번 주는 지금 화면 그대로
+  //  기록이 없는 주 · 이번 주는 지금 실적으로 (지난 주를 보는 중이면 지금 실적으로 되돌려 — 기준일은 오늘)
   //  exact: 같은 주를 보는 중이어도 그 날짜로 (계획은 날짜마다 다름)
   asOf(day, fn, exact) {
     const w = this.pastWeek(day), was = projectConfig.reportDate;
-    if (!w || (exact ? day === was : w === this.week())) return fn();
-    projectConfig.reportDate = day;
+    if (!day || (w ? (exact ? day === was : w === this.week()) : !this.week())) return fn();
+    projectConfig.reportDate = w ? day : DayUtil.today();
     this._recalc();
     try { return fn(); } finally { projectConfig.reportDate = was; this._recalc(); }
   },
@@ -145,14 +145,14 @@ var WeekView = {
     });
     return out;
   },
-  _active(t, a, week) { return a < 100 && (a > 0 || (!!t.pStart && t.pStart <= week)); },
+  _active(t, a, week) { return WBSEngine.planned(t) && a < 100 && (a > 0 || t.pStart <= week); },
 
   // ---- 작성 완료 뒤 실적이 바뀐 주간보고 ----
   // 이 보고서의 숫자를 바꾼 등록 (지난 주 실적을 작성 완료보다 나중에 등록) → 서브시스템 이름들
   changedAfter(rep) {
     if (!rep || rep.status === "DRAFT" || !rep.updatedAt || !this.pastWeek(rep.endDate)) return [];
-    const at = DayUtil.norm(rep.updatedAt), systems = this._systemsOf(rep), index = this._index();
-    return [...new Set(this.rows().filter(r => r._upd && r.week <= rep.endDate && systems.includes(r.system) && DayUtil.norm(r._upd) > at
+    const since = s => DayUtil.norm((rep.numAt || {})[s] || rep.updatedAt), systems = this._systemsOf(rep), index = this._index();   // numAt: 숫자를 업데이트한 시각 (서브시스템마다 — 다른 PL 의 것은 그대로 남음)
+    return [...new Set(this.rows().filter(r => r._upd && r.week <= rep.endDate && systems.includes(r.system) && DayUtil.norm(r._upd) > since(r.system)
       && String(r._upd).slice(0, 10) > r.week && Object.keys(r.v || {}).some(u => this._lastWeek(index.get(u), rep.endDate) === r.week)).map(r => r.system))];
   },
   // 목록의 보고서마다 부르므로 기록이 그대로면 다시 만들지 않음
